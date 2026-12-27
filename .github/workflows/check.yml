@@ -39,3 +39,36 @@ jobs:
             build/RailShooterLab.html
             build/SHA256SUMS
           if-no-files-found: error
+      - name: Stage the arcade and verified offline edition
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          cp -R site build/public
+          test -s build/public/index.html
+          cp build/RailShooterLab.html build/SHA256SUMS build/public/
+          cp LICENSE build/public/LICENSE.txt
+          sed 's|site/assets/|assets/|g' NOTICE > build/public/NOTICE.txt
+          cd build/public
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: build/public
+
+  publish:
+    name: Publish Rail Shooter Lab
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: games
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

@@ -1,12 +1,16 @@
 # Rail Shooter Lab
 
+**[Play Rail Shooter Lab](https://qsolkcb.github.io/RailShooterLab/)** · [Offline HTML](https://qsolkcb.github.io/RailShooterLab/RailShooterLab.html) · [SHA256SUMS](https://qsolkcb.github.io/RailShooterLab/SHA256SUMS)
+
 **Two original arcade games with a shared 120 Hz clock and frame-by-frame review.** Shoot your way down an industrial pier in **Pier Zero** or fly through an orbital blockade in **Starwake**. Both run locally in a browser, including graphics, fonts and sound effects.
 
 ![The game selector with Pier Zero and Starwake](docs/arcade.webp)
 
 ## Play
 
-Download the **RailShooterLab-offline** artifact from a [successful build](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml), extract it and open `RailShooterLab.html`. The optional checksum check is `sha256sum -c SHA256SUMS` inside the extracted directory.
+Open the [arcade](https://qsolkcb.github.io/RailShooterLab/) and choose **Pier Zero** or **Starwake**. For offline play, right-click **Offline HTML** above, choose **Save link as** and open `RailShooterLab.html` in your browser. To verify the download, save **SHA256SUMS** in the same directory and run `sha256sum -c SHA256SUMS`.
+
+The [GitHub Actions workflow](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml) publishes both editions to GitHub Pages after the tests, replays and reproducible build checks pass on `main`. Pull requests run the checks without deploying.
 
 From a checkout, either build that file with Bun or serve the source directly with Python. No package installation is needed for the games.
 
