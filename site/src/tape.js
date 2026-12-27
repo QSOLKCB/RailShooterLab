@@ -24,7 +24,10 @@ export function record(tape, tick, input) {
 export function reader(run) {
   let s, row
   if (
-    run.format !== 'railshooterlab.run/1' ||
+    !(
+      (run.format === 'railshooterlab.run/1' && !Object.hasOwn(run, 'start')) ||
+      (run.format === 'railshooterlab.run/2' && [0, 3, 6].includes(run.start))
+    ) ||
     !Number.isInteger(run.ticks) ||
     run.ticks < 1 ||
     run.ticks > 120 * 600 ||
@@ -47,7 +50,7 @@ export function reader(run) {
   return (tick) => {
     if (!Number.isInteger(tick) || tick < 0 || tick > run.ticks) throw Error('Tick outside this run')
     if (!s || tick < s.ticks) {
-      s = create(run.game, run.mode)
+      s = create(run.game, run.mode, run.format === 'railshooterlab.run/1' ? 1 : run.start)
       row = 0
     }
     while (s.ticks < tick) {

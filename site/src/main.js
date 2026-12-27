@@ -1,4 +1,4 @@
-import { create, step, summary, names, STEP, W, H, presets } from './sim.js'
+import { create, step, summary, names, STEP, W, H, presets, starts, stages } from './sim.js'
 import { render } from './view.js'
 import { reader, record } from './tape.js'
 import { audio, sound } from './audio.js'
@@ -17,7 +17,8 @@ let state = null,
   frame = 0,
   last = 0,
   lag = 0
-let difficulty = 'Arcade',
+let start = 0,
+  difficulty = 'Arcade',
   speed = 100,
   muted = false,
   shake = !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -25,6 +26,7 @@ let saved = {}
 try {
   const prefs = JSON.parse(localStorage.getItem(key))
   if (prefs) {
+    if (Number.isInteger(prefs.start) && Object.hasOwn(starts, prefs.start)) start = prefs.start
     if (Object.hasOwn(presets, prefs.difficulty)) difficulty = prefs.difficulty
     if ([70, 85, 100, 115, 130].includes(prefs.speed)) speed = prefs.speed
     if (typeof prefs.shake === 'boolean') shake = prefs.shake
@@ -34,12 +36,13 @@ try {
 } catch {}
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ difficulty, speed, muted, shake, saved }))
+    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, saved }))
   } catch {}
 }
-const recordKey = (game) => game + '-' + difficulty + '-' + speed
+const recordKey = (game) => (start === 1 ? '' : 'v2-' + start + '-') + game + '-' + difficulty + '-' + speed
 function update() {
   $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
+  $('#route').value = start
   cards.forEach(
     (card) =>
       (card.querySelector('output').textContent = String(Number(saved[recordKey(card.id)]) || 0).padStart(
@@ -81,6 +84,11 @@ document.addEventListener('fullscreenchange', () => {
   $('#screen').title = label + ' (F)'
   $('#screen').setAttribute('aria-label', label)
 })
+$('#route').onchange = () => {
+  start = Number($('#route').value)
+  save()
+  update()
+}
 $('#volume').onclick = mute
 $('#screen').onclick = full
 $('#pauseBtn').onclick = pause
@@ -118,23 +126,23 @@ const row = (a, b) => '<div class="row"><b>' + a + '</b><span>' + b + '</span></
 function info(game) {
   const pier = game === 'pier'
   const description = pier
-    ? '<p>Clear four dock sections and bring down the Warden before time runs out. Shoot the orange machines. Red rings fill as they prepare to fire.</p>' +
+    ? '<p>Clear each stop before time runs out. Take cover as the orange rings turn red. A double arrow signals a second shot.</p>' +
       row('Aim and fire', 'Point + click, hold or tap') +
       row('Cover + reload', 'Hold Space, right click or Cover') +
       row('Quick reload', 'R or empty the magazine') +
       row('Keyboard aim / fire', 'Arrows or WASD / Z') +
-      '<p>Aim for the glowing optic. Fuel cells hit nearby enemies. Avoid teal medical drones. Each one costs four seconds and 500 points.</p>'
-    : '<p>Pilot through twelve formations and take down the Citadel. Move your ship off the red impact circles. Fly through green rings to repair the hull.</p>' +
+      '<p>Aim for the glowing optic. Fuel cells hit nearby enemies. Spare teal medics. Hit the riot unit above its shield or wait for it to open. Break every boss emitter before firing at the core.</p>'
+    : '<p>Break through each formation and destroy the boss emitters to expose the core. Move your ship off the red impact circles. Fly through green rings to repair the hull.</p>' +
       row('Steer', 'Mouse, WASD or arrows') +
       row('Twin cannons', 'Hold click, Space or Z') +
       row('Touch', 'Drag to steer and fire') +
       row('Defensive roll', 'Shift, right click or Roll') +
       row('Nova blast', 'X or Nova · two per run') +
-      '<p>The sight sits ahead of your ship. Roll through incoming fire or steer clear of the Citadel’s marked lanes before they flash.</p>'
+      '<p>The sight sits ahead of your ship. Leave marked lanes before the beam fires. Parallax sweeps across the screen. Eclipse locks two lanes.</p>'
   show(
     'Controls',
     names[game],
-    description + row('Pause', 'Esc or P'),
+    row('Route', starts[start]) + description + row('Pause', 'Esc or P'),
     [
       [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
       ['Back', () => (state ? pause() : popup.close())],
@@ -153,7 +161,7 @@ $('#settings').onclick = () => {
       '</select></label>' +
       '<label class="row">Game speed <input type="range" id="speed" min="70" max="130" step="15"><output id="percent"></output></label>' +
       '<label class="row">Camera shake<input type="checkbox" id="shake"></label>' +
-      '<p id="tune"></p><p>Each game keeps a separate local best for each difficulty and speed. Review the last run tick by tick or download the controls and results as JSON. Recording stops after ten minutes.</p>',
+      '<p id="tune"></p><p>Best scores are separate for each route, difficulty and speed. Review the last run tick by tick or download the controls and results as JSON. Recording stops after ten minutes.</p>',
     [
       [
         'Apply settings',
@@ -264,6 +272,7 @@ function end() {
       String(s.score).padStart(6, '0') +
       '</strong>' +
       (best ? ' <small>New best</small>' : '') +
+      row('Stage ' + (s.stage + 1), stages(s)[s.stage]) +
       row('Targets down', s.kills) +
       row('Accuracy', stats.accuracy + '%') +
       row('Best combo', '×' + s.bestChain) +
@@ -271,6 +280,18 @@ function end() {
       (s.game === 'pier' ? row('Shots blocked', s.blocked) : row('Bolts evaded', s.dodged)),
     [
       ['Play again', () => play(s.game)],
+      ...(!s.classic && !s.end.won && s.act * 3 > start
+        ? [
+            [
+              'Retry act ' + ['I', 'II', 'III'][s.act],
+              () => {
+                start = s.act * 3
+                save()
+                play(s.game)
+              },
+            ],
+          ]
+        : []),
       ...(tape ? [['Review', showReview]] : []),
       ['Run JSON', report],
       ['Select game', menu],
@@ -284,7 +305,7 @@ function pause() {
   resetInput()
   cancelAnimationFrame(frame)
   show(
-    names[state.game] + ' / ' + difficulty,
+    names[state.game] + ' / ' + stages(state)[state.stage],
     'Paused',
     row('Score', state.score) + row('Game speed', speed + '%'),
     [
@@ -335,8 +356,10 @@ function resize() {
     canvas.width = res
     canvas.height = (res * H) / W
   }
+  // A stationary pointer may now cover a different part of the playfield.
+  if (mouse && state.game === 'pier') point(mouse)
   if (preview) scrub()
-  else render(c, state, shake)
+  else render(c, state, shake, !!mouse)
 }
 new ResizeObserver(resize).observe($('#cabinet'))
 window.addEventListener('resize', resize)
@@ -345,7 +368,7 @@ function play(game) {
   sound('select')
   selected = game === 'pier' ? 0 : 1
   tape = []
-  state = create(game, difficulty)
+  state = create(game, difficulty, start)
   document.body.classList.add('playing')
   $('#arcade').hidden = true
   $('#cabinet').hidden = false
@@ -369,7 +392,9 @@ cards.forEach((card, n) => {
 const held = new Set(),
   pointers = new Map(),
   guards = new Set()
-let aim = null,
+let mouse = null,
+  pressed = null,
+  aim = null,
   tap = false,
   reload = false,
   bomb = false,
@@ -378,14 +403,25 @@ function resetInput() {
   held.clear()
   pointers.clear()
   guards.clear()
+  stopMouseSight()
   aim = null
+  pressed = null
   tap = false
   reload = false
   bomb = false
   roll = false
 }
+function stopMouseSight() {
+  mouse = null
+  canvas.classList.remove('mouse-sight')
+}
 function point(e) {
+  if (state.game === 'pier' && e.pointerType === 'mouse') {
+    if (!mouse) canvas.classList.add('mouse-sight')
+    mouse = e
+  } else if (mouse) stopMouseSight()
   const b = canvas.getBoundingClientRect()
+  if (!b.width || !b.height) return
   aim = { x: ((e.clientX - b.x) * W) / b.width, y: ((e.clientY - b.y) * H) / b.height }
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
@@ -395,6 +431,7 @@ canvas.onpointerdown = (e) => {
   listen()
   canvas.setPointerCapture(e.pointerId)
   if (e.button === 2) {
+    if (state.game === 'pier') point(e)
     guards.add(e.pointerId)
     roll = true
     return
@@ -402,6 +439,9 @@ canvas.onpointerdown = (e) => {
   if (e.button !== 0) return
   point(e)
   pointers.set(e.pointerId, true)
+  // A press and a move may arrive between the same two ticks. Hit-test
+  // the press at its own coordinates before continuing held fire.
+  if (state.game === 'pier' && !tap) pressed = aim
   tap = true
 }
 canvas.onpointermove = (e) => {
@@ -436,6 +476,7 @@ for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
 const move = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS']
 window.addEventListener('keydown', (e) => {
   const k = e.code
+  if (e.target === $('#route')) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (e.repeat) {
     if (state && !popup.open && !preview && ['Space', 'Enter', ...move].includes(k)) e.preventDefault()
@@ -474,6 +515,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (move.includes(k)) {
+    stopMouseSight()
     aim = null
     e.preventDefault()
   }
@@ -501,7 +543,7 @@ function loop(now) {
   while (lag >= STEP && !state.end) {
     const pier = state.game === 'pier'
     const input = {
-      ...aim,
+      ...(pressed || aim),
       dx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
       dy: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
       fire: tap || pointers.size > 0 || held.has('KeyZ') || (!pier && held.has('Space')),
@@ -511,6 +553,7 @@ function loop(now) {
     }
     tape = record(tape, state.ticks, input)
     step(state, input)
+    pressed = null
     tap = false
     reload = false
     roll = false
@@ -519,7 +562,7 @@ function loop(now) {
   }
   for (const event of new Set(state.events)) sound(event)
   state.events.length = 0
-  render(c, state, shake)
+  render(c, state, shake, !!mouse)
   if (state.end) end()
   else frame = requestAnimationFrame(loop)
 }

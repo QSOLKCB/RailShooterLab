@@ -2,9 +2,22 @@ Rail Shooter Lab
 Copyright 2026 Trent Slade and contributors, QSOL-IMC
 Apache License 2.0
 
-Pier Zero and Starwake are original arcade games. The two title illustrations
-were generated for this project with OpenAI image generation. In-game
-graphics and sound effects are drawn and synthesised locally in code.
+Pier Zero and Starwake are original arcade games. The title illustrations
+and eight distant environment paintings in harbours.webp and skies.webp
+were generated for this project with OpenAI image generation. Models,
+foreground graphics and sound effects are generated locally in code.
+
+The following QSOL-IMC work by Trent Slade and contributors is used under
+the Apache License 2.0. Source revisions and adaptations follow.
+
+QSOLKCB/3DLab 70b391ba1f1365edec0525ec76504e5c8eff4cdc
+site/src/spans.js is the original triangle span walker. mesh.js adapts
+the reciprocal depth pass and directional lighting to actor-sized buffers.
+
+QSOLKCB/GameTricks 297dc59b725ed71bc5f12805278798793d66ae38
+src/spatial.js (atlasView adapted to ES modules in mesh.js) and
+src/viewmodel.js (chamfered geometry and independent weapon projection
+adapted to the new receiver in models.js).
 
 Font files are redistributed under the SIL Open Font License 1.1.
 Russo One from @fontsource/russo-one 5.2.6, Latin normal 400.

@@ -2,9 +2,21 @@
 
 **[Play Rail Shooter Lab](https://qsolkcb.github.io/RailShooterLab/)** · [Offline HTML](https://qsolkcb.github.io/RailShooterLab/RailShooterLab.html) · [SHA256SUMS](https://qsolkcb.github.io/RailShooterLab/SHA256SUMS)
 
-**Two original arcade games with a shared 120 Hz clock and frame-by-frame review.** Shoot your way down an industrial pier in **Pier Zero** or fly through an orbital blockade in **Starwake**. Both run locally in a browser, including graphics, fonts and sound effects.
+**Two arcade campaigns, eighteen stages, six bosses.** Duck behind cover in **Pier Zero** or bank through a barrage in **Starwake**. Both use the same 120 Hz simulation clock, local sound synthesis and frame-by-frame review.
 
 ![The game selector with Pier Zero and Starwake](docs/arcade.webp)
+
+## Pick a route
+
+Each act has two stages of combat and a boss. Clearing a boss refills armour or hull for the next act. Starwake’s two novas must last the whole run.
+
+| Act | Pier Zero | Starwake |
+| --- | --- | --- |
+| I | Breakwater → Freight Yard → **The Warden** | Blue Orbit → Debris Field → **The Citadel** |
+| II | Pump Station → Casting Floor → **Kiln Walker** | Relay Ring → Gravity Well → **Parallax** |
+| III | Polar Lift → Launch Vault → **Icebreaker** | Aurora Belt → Shard Tunnel → **Eclipse** |
+
+Use the selector above the posters to start at **Act II** or **Act III**. These starts give you fresh resources and a separate high score. **Original** restores the first release’s encounters, rules and scoreboard with the new artwork. The selection applies to both games.
 
 ## Play
 
@@ -24,13 +36,15 @@ With the server running, open [localhost:8000](http://127.0.0.1:8000/). Select a
 
 ## Pier Zero
 
-![A firefight in the freight yard](docs/pier.webp)
+![Pier Zero at the Breakwater](docs/pier.webp)
 
-You have ten rounds. The red machine on the left is about to fire, a fuel cell is close enough to take it out, and a medical courier is flying past. Do you risk the shot or duck?
+Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
 
-Clear three waves at each of four stops. A full warning ring means the enemy fires. Duck early enough to block the shot and refill the magazine. Aim for a machine’s red optic to deal triple damage. A direct hit on a teal courier costs four seconds and up to 500 points. Fuel blasts spare couriers.
+- Shoot the glowing optic for triple damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks body shots until its shield opens. The optic stays vulnerable.
+- Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers.
+- Destroy both guns on **The Warden**. **Kiln Walker** has a third gun above its core. Duck through its shockwave. **Icebreaker**’s paired cannons orbit the core and fire twice.
 
-Each cleared area adds ten seconds and restores one armour point up to your starting maximum. At the final stop, shoot out the Warden’s two guns to expose its core.
+![Casting Floor in the foundry](docs/foundry.webp)
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |
@@ -38,17 +52,18 @@ Each cleared area adds ten seconds and restores one armour point up to your star
 | Fire | Click or hold | Hold Z | Tap or hold |
 | Cover and reload | Hold right button | Hold Space or press R to reload | Hold Cover |
 
-The last round automatically sends you into cover to reload. The clock keeps running while you hide.
+The last round automatically sends you into cover to reload. The clock keeps running while you hide. Mouse aim uses a centred browser cursor. Recoil moves the weapon, and camera shake moves the scenery. Targets and hit tests stay aligned with the cursor.
 
 ## Starwake
 
 ![Chase view above the planet in Blue Orbit](docs/star.webp)
 
-Take a twin-engine interceptor through Blue Orbit, the Debris Field and the Relay Ring. Twelve formations use six flight patterns. An enemy can escape past your ship, so choose between chasing its score and avoiding the next volley.
+Fly through 24 formations across ten flight patterns. Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
 
-The sight sits ahead of the ship. Put the sight on a target to fire and move the **ship** out of the red impact circles. A roll gives 0.54 seconds of protection. Fly through a green ring to repair up to two hull points. Each nova clears incoming bolts and damages active targets. Save one for the Citadel if you can.
+- **Lancers** bracket your position with two bolts. **Bombers** send a slow mine between faster shots. **Darts** weave across their formation and take one hit.
+- **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** also targets your mirror position across the screen. Leave the marked bands before they flash, then break the emitters to expose the core.
 
-During the final encounter, leave the marked lane before the beam fires. Destroy both emitters, then attack the exposed core.
+![A double lane attack during Eclipse](docs/eclipse.webp)
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |
@@ -70,17 +85,19 @@ During the final encounter, leave the marked lane before the beam fires. Destroy
 | Arcade | 6 | 60 s | 1.52 s |
 | Expert | 4 | 50 s | 1.18 s |
 
-The game stores preferences and best scores for each game, preset and speed in browser storage when available. Run recordings stay in memory unless you export them. After ten simulation minutes a run keeps its statistics but loses its recording and review controls.
+The game stores preferences and best scores for each game, route, preset and speed in browser storage when available. Run recordings stay in memory unless you export them. After ten simulation minutes a run keeps its statistics but loses its recording and review controls.
 
 ## Build a variation
 
-- Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `+` a courier and `X` a fuel cell.
-- The two scenes use a Canvas 2D perspective renderer with procedural scenery and vector actors. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
-- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. A changed ruleset may produce different results.
+- Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `L` a marksman, `R` a riot unit, `V` a VTOL, `+` a courier and `X` a fuel cell.
+- The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
+- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Expanded campaigns use `railshooterlab.run/2` and record the zero-based start stage (0, 3 or 6). The verifier dispatches by format.
 
 See [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
 
 ## Inspirations and credits
+
+The [software pass](site/src/mesh.js) uses the [3DLab triangle span walker](https://github.com/QSOLKCB/3DLab/blob/70b391ba1f1365edec0525ec76504e5c8eff4cdc/site/src/spans.js) with reciprocal depth and directional lighting. [GameTricks](https://github.com/QSOLKCB/GameTricks/tree/297dc59b725ed71bc5f12805278798793d66ae38) supplied the angle selection and independent weapon projection techniques. The [models](site/src/models.js) render into small, reusable views with a six-million-pixel cache limit. See [NOTICE](NOTICE) for sources and the eight original background paintings.
 
 These projects informed the design through their published descriptions. Both campaigns use original code, artwork, encounter layouts and sound effects.
 

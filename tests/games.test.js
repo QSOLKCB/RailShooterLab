@@ -13,7 +13,7 @@ for (const game of ['pier', 'star'])
         const run = pilot(game, mode)
         const { inputs, ...metrics } = run
         expect(metrics.cleared).toBe(true)
-        expect(metrics.area).toBe(game === 'pier' ? 5 : 4)
+        expect(metrics.area).toBe(9)
         expect(metrics.score).toBeGreaterThan(10000)
         expect(metrics.hits).toBeLessThanOrEqual(metrics.shots)
         const seek = reader(JSON.parse(JSON.stringify(run)))
@@ -31,19 +31,25 @@ for (const game of ['pier', 'star'])
       step(s, { fire: true, bomb: true })
       expect(s).toEqual(before)
     })
-    test('the final core stays locked until both emitters are down', () => {
+    test('all three cores stay locked until every live emitter is down', () => {
       const run = pilot(game),
         seek = reader(run)
-      let shields = 2
+      const shieldCounts = new Map()
       for (let t = 0; t < run.ticks; t += 7) {
         const s = seek(t)
         if (!s.boss) continue
         const core = s.targets.find((t) => t.kind === 'B')
         expect(vulnerable(core)).toEqual(s.boss.shields === 0)
-        expect(s.boss.shields).toBeLessThanOrEqual(shields)
-        shields = s.boss.shields
+        const record = shieldCounts.get(s.stage) || []
+        expect(s.boss.shields).toBeLessThanOrEqual(record.at(-1) ?? 3)
+        if (record.at(-1) !== s.boss.shields) record.push(s.boss.shields)
+        shieldCounts.set(s.stage, record)
       }
-      expect(shields).toBe(0)
+      expect([...shieldCounts]).toEqual([
+        [2, [2, 1, 0]],
+        [5, [3, 2, 1, 0]],
+        [8, [2, 1, 0]],
+      ])
     })
   })
 test('ducking blocks incoming shots but cannot stall the clock', () => {
@@ -151,7 +157,7 @@ test('recordings validate tick boundaries, inputs and maximum duration', () => {
   expect(pick(create('star'), 100, 200)).toBe(null)
 })
 test('Citadel fires down the lane it marked, leaving time to escape', () => {
-  const run = pilot('star')
+  const run = pilot('star', 'Arcade', 24, 1)
   const seek = reader(run)
   const warning = seek(120 * 71)
   expect(warning.boss.beam).toBeTruthy()

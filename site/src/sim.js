@@ -10,17 +10,60 @@ export const presets = {
   Expert: { armour: 4, clock: 50, windup: 0.76, travel: 1.18 },
 }
 export const names = { pier: 'Pier Zero', star: 'Starwake' }
-export const stops = ['Breakwater', 'Freight yard', 'Pump station', 'Dry dock', 'The Warden']
-export const sectors = ['Blue orbit', 'Debris field', 'Relay ring', 'The Citadel']
-// S sentry, H heavy, D drone, + medical courier, X fuel cell. Six firing lanes.
-const docks = [
+// The expanded campaign has three acts. The original tables and timelines
+// are still used by run/1 recordings and by the Original menu option.
+const originalStops = ['Breakwater', 'Freight yard', 'Pump station', 'Dry dock', 'The Warden']
+const originalSectors = ['Blue orbit', 'Debris field', 'Relay ring', 'The Citadel']
+export const stops = [
+  'Breakwater',
+  'Freight yard',
+  'The Warden',
+  'Pump station',
+  'Casting floor',
+  'Kiln Walker',
+  'Polar lift',
+  'Launch vault',
+  'Icebreaker',
+]
+export const sectors = [
+  'Blue orbit',
+  'Debris field',
+  'The Citadel',
+  'Relay ring',
+  'Gravity well',
+  'Parallax',
+  'Aurora belt',
+  'Shard tunnel',
+  'Eclipse',
+]
+export const starts = { 0: 'Full campaign', 3: 'Act II', 6: 'Act III', 1: 'Original' }
+export function stages(s) {
+  if (s.game === 'pier') return s.classic ? originalStops : stops
+  return s.classic ? originalSectors : sectors
+}
+export function bossStage(s) {
+  return s.classic ? s.stage === stages(s).length - 1 : s.stage % 3 === 2
+}
+// S sentry, H heavy, D drone, + medical courier, X fuel cell.
+// L marksman, V twin-shot VTOL, R riot unit. Six firing lanes.
+const originalDocks = [
   [' S  S ', 'S D +S', ' H XSS'],
   ['+S D S', 'SD XHS', ' DSH+D'],
   ['H XS S', 'D+SH D', 'HSDSXH'],
   ['SH+ DD', 'DHHX S', 'HD SDH'],
-  ['  B   '],
 ]
-const routes = [
+const docks = [
+  originalDocks[0],
+  [' S D L', 'LS XHS', ' DSH+D'],
+  null,
+  ['H XV S', 'D+SL D', 'HSDVXH'],
+  ['RL X S', 'V HH+D', 'RXDSVL'],
+  null,
+  ['LD+ VR', 'HVRX L', 'VS DRV'],
+  ['RHX VL', 'VLHR+D', 'RVXLHR'],
+  null,
+]
+const originalRoutes = [
   'wedge',
   'sweep',
   'vee',
@@ -34,10 +77,26 @@ const routes = [
   'wall',
   'sweep',
 ]
+const routes = [
+  ['wedge', 'sweep', 'vee', 'split'],
+  ['sweep', 'dive', 'wall', 'braid'],
+  null,
+  ['braid', 'dive', 'orbit', 'sweep'],
+  ['fan', 'orbit', 'wall', 'braid'],
+  null,
+  ['spiral', 'sweep', 'fan', 'orbit'],
+  ['braid', 'fan', 'spiral', 'dive'],
+  null,
+]
+export const isFlying = (t) => ['D', '+', 'V'].includes(t.kind)
+const tall = (t) => ['S', 'H', 'R', 'L', 'X'].includes(t.kind)
 const laneX = [145, 325, 520, 755, 935, 1135]
-export function create(game, difficulty = 'Arcade') {
+export function create(game, difficulty = 'Arcade', start = 0) {
   if (!Object.hasOwn(names, game) || !Object.hasOwn(presets, difficulty))
     throw Error('Unknown game or preset')
+  if (!Number.isInteger(start) || !Object.hasOwn(starts, start)) throw Error('Unknown start')
+  const classic = start === 1
+  const stage = classic ? 0 : start
   const tune = presets[difficulty]
   const s = {
     game,
@@ -48,10 +107,13 @@ export function create(game, difficulty = 'Arcade') {
     phase: 'ride',
     phaseTime: 0,
     end: null,
-    stage: 0,
+    classic,
+    start,
+    stage,
+    act: Math.floor(stage / 3),
     wave: 0,
     clock: tune.clock,
-    rail: game === 'pier' ? -1 : 0,
+    rail: game === 'pier' ? stage - 1 : 0,
     targets: [],
     effects: [],
     bolts: [],
@@ -152,7 +214,7 @@ function impact(s, t, dmg) {
     }
   } else {
     s.kills++
-    reward(s, t, t.kind === 'B' ? 800 : t.kind === 'H' ? 220 : 120)
+    reward(s, t, t.kind === 'B' ? 800 : ['H', 'R', 'bomber'].includes(t.kind) ? 220 : 120)
     if (t.kind === 'B') s.boss = null
   }
 }
@@ -173,8 +235,9 @@ function target(kind, x, y, r, hp) {
 }
 function startBoss(s) {
   const dock = s.game === 'pier'
-  s.boss = { x: 640, y: 310, shields: 2, nextBeam: 1.45 }
-  s.targets = [-1, 1, 0].map((side, i) => {
+  const ports = s.act === 1 ? [-1, 1, 2, 0] : [-1, 1, 0]
+  s.boss = { x: 640, y: 310, shields: ports.length - 1, nextBeam: 1.45 }
+  s.targets = ports.map((side, i) => {
     const t = target(
       side ? 'arm' : 'B',
       640 + side * 204,
@@ -182,14 +245,30 @@ function startBoss(s) {
       side ? 66 : 85,
       side ? (dock ? 6 : 16) : dock ? 12 : 38,
     )
+    if (s.act) {
+      // The middle boss adds a dorsal port. The final pair orbit the core.
+      t.hp = t.max = side
+        ? dock
+          ? s.act === 1
+            ? 4
+            : 7
+          : s.act === 1
+            ? 12
+            : 18
+        : dock
+          ? 12 + s.act * 2
+          : 38 + s.act * 5
+      if (side) t.r = 56
+    }
     t.side = side
     t.shielded = !side
     t.charge = 0
     t.period = (side ? 1.78 + i * 0.28 : 1.26) * s.tune.windup
+    if (s.act === 1) t.period *= 1.24
     t.delay = 0.28 + i * 0.19
     return t
   })
-  announce(s, 'Destroy both emitters')
+  announce(s, s.act === 1 ? 'Destroy all three emitters' : 'Destroy both emitters')
 }
 function moveBoss(s) {
   const b = s.boss
@@ -198,12 +277,26 @@ function moveBoss(s) {
     time = s.phaseTime
   b.x = 640 + Math.sin(time * 0.83) * (dock ? 115 : 245)
   b.y = (dock ? 333 : 264) + Math.cos(time * 1.72) * (dock ? 10 : 72)
+  if (s.act === 1) {
+    b.x = 640 + Math.sin(time * 0.72) * (dock ? 175 : 240)
+    b.y = 342 + Math.cos(time * 1.4) * 32
+  } else if (s.act === 2) {
+    b.x = 640 + Math.sin(time * 0.95) * (dock ? 136 : 215)
+    b.y = 318 + Math.cos(time * 1.6) * (dock ? 15 : 25)
+  }
   const shields = s.targets.filter((t) => t.side && t.hp > 0).length
   if (b.shields && !shields) announce(s, 'Core exposed')
   b.shields = shields
   for (const t of s.targets) {
     t.x = b.x + t.side * 204
     t.y = b.y + (t.side ? 28 + 18 * Math.sin(time * 2 + t.side) : 0)
+    if (t.side === 2) {
+      t.x = b.x + Math.sin(time * 1.9) * 52
+      t.y = b.y - 155
+    } else if (t.side && s.act === 2) {
+      t.x = b.x + 224 * t.side * Math.cos(time * 0.68)
+      t.y = b.y + 144 * t.side * Math.sin(time * 0.68)
+    }
     t.shielded = t.kind === 'B' && shields > 0
   }
 }
@@ -215,8 +308,7 @@ export function pick(s, x, y) {
     dist = Infinity
   for (const t of s.targets) {
     if (!vulnerable(t)) continue
-    const tall = ['S', 'H', 'X'].includes(t.kind)
-    const d = Math.hypot(x - t.x, (y - t.y) / (tall ? 1.44 : 1)) / (t.r + (s.game === 'star' ? 17 : 5))
+    const d = Math.hypot(x - t.x, (y - t.y) / (tall(t) ? 1.44 : 1)) / (t.r + (s.game === 'star' ? 17 : 5))
     if (d <= 1 && d < dist) {
       best = t
       dist = d
@@ -234,41 +326,66 @@ function fire(s, pier) {
   if (!t) return
   s.hits++
   s.hit = 0.125
-  const crit = pier && ['S', 'H'].includes(t.kind) && s.y < t.y - t.r * 0.52
+  const crit = pier && tall(t) && t.kind !== 'X' && s.y < t.y - t.r * 0.52
   if (crit) {
     s.critical++
     fx(s, 'text', s.x, s.y - 60, 0.5, 1, '#ffd37e', 'OPTIC')
+  }
+  if (t.kind === 'R' && !crit && t.charge < 0.55) {
+    fx(s, 'text', t.x, t.y - 76, 0.42, 1, '#ffdf80', 'AIM HIGH')
+    s.events.push('block')
+    return
   }
   impact(s, t, crit ? 3 : 1)
 }
 function dockWave(s) {
   phase(s, 'fight')
   s.targets = []
-  if (s.stage === 4) {
+  if (bossStage(s)) {
     startBoss(s)
     moveBoss(s)
     return
   }
   let order = 0
-  docks[s.stage][s.wave].split('').forEach((kind, i) => {
+  const waves = (s.classic ? originalDocks : docks)[s.stage]
+  waves[s.wave].split('').forEach((kind, i) => {
     if (kind === ' ') return
-    const big = kind === 'H',
-      fly = kind === 'D' || kind === '+'
+    const big = kind === 'H' || kind === 'R',
+      fly = ['D', '+', 'V'].includes(kind)
     const t = target(
       kind,
       laneX[i],
       fly ? 211 + (i % 2) * 61 : 395 + (i % 3) * 28,
       fly ? 47 : big ? 73 : kind === 'X' ? 43 : 57,
-      big ? 3 : kind === 'S' ? 2 : 1,
+      big ? 3 : ['S', 'V'].includes(kind) ? 2 : 1,
     )
     t.charge = 0
     t.age = -order * 0.14
     t.delay = 0.33 + ((order + s.wave) % 4) * 0.27
-    t.period = (2.12 - s.stage * 0.24 + (big ? 0.26 : 0)) * s.tune.windup
+    if (s.classic) t.period = (2.12 - s.stage * 0.24 + (big ? 0.26 : 0)) * s.tune.windup
+    else {
+      const base =
+        kind === 'L'
+          ? 1.38
+          : kind === 'V'
+            ? 2.05
+            : kind === 'R'
+              ? 2.8
+              : 2.5 - s.act * 0.25 + (big ? 0.35 : 0)
+      t.period = base * s.tune.windup
+      t.delay += 0.15
+    }
     t.lane = i
     order++
     s.targets.push(t)
   })
+}
+function incoming(s, t) {
+  fx(s, 'incoming', t.x, t.y, 0.22)
+  if (s.cover > 0.55) {
+    s.blocked++
+    s.events.push('block')
+  } else hurt(s)
 }
 function dock(s, i) {
   if (s.phase === 'ride') {
@@ -306,23 +423,40 @@ function dock(s, i) {
     return
   }
   moveBoss(s)
+  if (s.boss && s.act === 1) {
+    const b = s.boss
+    if (s.phaseTime >= b.nextBeam) {
+      b.slam = 0.001
+      b.nextBeam = s.phaseTime + 3.8 * s.tune.windup
+      s.events.push('alarm')
+    }
+    if (b.slam && (b.slam += STEP / (1.36 * s.tune.windup)) >= 1) {
+      b.slam = 0
+      incoming(s, b)
+      if (s.end) return
+    }
+  }
   for (const t of s.targets) {
     if (t.hp <= 0 || t.age < 0) continue
     if (t.kind === 'D' || t.kind === '+') {
       t.x = t.ox + Math.sin(t.age * 1.56 + t.lane) * 48
       t.y = t.oy + Math.cos(t.age * 2.3 + t.lane) * 22
+    } else if (t.kind === 'V') {
+      t.x = t.ox + Math.sin(t.age * 2.25 + t.lane) * 72
+      t.y = t.oy + Math.cos(t.age * 3) * 42
     } else if (t.kind === 'S' || t.kind === 'H') {
       t.x = t.ox + Math.sin(t.age * 2 + t.lane) * 15
     }
     if (t.neutral || t.shielded || t.age < t.delay) continue
+    if (t.echo > 0 && (t.echo -= STEP) <= 0) {
+      incoming(s, t)
+      if (s.end) return
+    }
     t.charge += STEP / t.period
     if (t.charge >= 1) {
       t.charge = 0
-      fx(s, 'incoming', t.x, t.y, 0.22)
-      if (s.cover > 0.55) {
-        s.blocked++
-        s.events.push('block')
-      } else hurt(s)
+      incoming(s, t)
+      if (t.kind === 'V' || (s.act === 2 && t.side)) t.echo = 0.38
       if (s.end) return
     }
   }
@@ -332,21 +466,27 @@ function dock(s, i) {
     if (!s.ammo) s.reload = STEP
   }
   if (!s.targets.some((t) => !t.neutral && t.hp > 0)) {
-    if (s.stage === 4) {
-      finish(s, true, 'Warden offline')
+    if (s.stage === stages(s).length - 1) {
+      finish(s, true, s.classic ? 'Warden offline' : 'Icebreaker offline')
       return
     }
+    const clearedBoss = bossStage(s)
     s.targets = []
-    if (s.wave + 1 < docks[s.stage].length) phase(s, 'next')
+    if (!clearedBoss && s.wave + 1 < (s.classic ? originalDocks : docks)[s.stage].length) phase(s, 'next')
     else {
       s.stage++
+      s.wave = 0
+      if (!s.classic) s.act = Math.floor(s.stage / 3)
       s.clock += 10
-      s.hp = Math.min(s.tune.armour, s.hp + 1)
+      s.hp = Math.min(s.tune.armour, s.hp + (s.classic ? 1 : 2))
+      if (clearedBoss) {
+        s.clock = Math.max(s.clock, s.tune.clock)
+        s.hp = s.tune.armour
+      }
       s.ammo = 10
-      s.cover = 0
-      s.reload = 0
+      s.cover = s.reload = 0
       phase(s, 'ride')
-      announce(s, 'Area clear   +10 s')
+      announce(s, clearedBoss ? 'Boss down   /   Armour restored' : 'Area clear   +10 s')
     }
   }
 }
@@ -354,12 +494,21 @@ function formation(s, route) {
   s.route = route
   for (let k = 0; k < 5; k++) {
     const a = target(k === 2 ? 'ace' : 'wing', 640, 250, 32, k === 2 ? 4 : 2)
+    if (!s.classic) {
+      if (s.stage >= 1 && k === (s.wave % 2 ? 1 : 3)) a.kind = 'lancer'
+      if (s.act >= 1 && k === 2) a.kind = 'bomber'
+      if (s.act === 2 && (k === 0 || k === 4)) a.kind = 'dart'
+      if (a.kind === 'bomber') a.hp = a.max = 6
+      if (a.kind === 'dart') a.hp = a.max = 1
+    }
     a.age = -0.22 * k
     a.slot = k - 2
     a.route = route
     // Vary the first shooter, so the fastest route is not always left-to-right.
     const lead = (k + 2 * s.wave) % 5
-    a.shot = (1.55 + lead * 0.32 - s.stage * 0.29) * s.tune.windup
+    const threat = s.classic ? s.stage : s.act + 0.45 * (s.stage % 3)
+    a.shot = (1.55 + lead * 0.32 - threat * 0.29) * s.tune.windup
+    a.interval = (2.25 - threat * 0.24) * s.tune.windup
     s.targets.push(a)
   }
 }
@@ -379,6 +528,22 @@ function pilots(s) {
     let x = k * 193,
       y = 0
     switch (t.route) {
+      case 'braid':
+        x = k * 160 + Math.sin(a * 2.3 + k) * 87
+        y = Math.cos(a * 2.3 + k) * 125
+        break
+      case 'orbit':
+        x = Math.sin(a * 0.9 + k * 1.257) * 410
+        y = Math.cos(a * 0.9 + k * 1.257) * 139
+        break
+      case 'spiral':
+        x = Math.cos(a * 1.4 + k * 1.257) * (160 + Math.sin(a * 1.4) * 110)
+        y = Math.sin(a * 1.4 + k * 1.257) * 136
+        break
+      case 'fan':
+        x = k * (150 + Math.sin(a * 1.7) * 72)
+        y = Math.sin(a * 1.7) * 108 - 44 * Math.abs(k)
+        break
       case 'wedge':
         y = 105 - Math.abs(k) * 80
         break
@@ -403,10 +568,23 @@ function pilots(s) {
     }
     t.x = 640 + x * spread + 65 * Math.sin(a * 1.67)
     t.y = 263 + spread * y + 42 * Math.cos(a * 1.52) + Math.max(0, a - 4.55) ** 2 * 205
-    t.r = (t.kind === 'ace' ? 57 : 39) * (0.38 + spread * 0.65 + Math.max(0, a - 4.6) * 0.55)
+    if (t.kind === 'dart') t.x += Math.sin(a * 4) * 64
+    t.r =
+      (t.kind === 'bomber' ? 69 : t.kind === 'ace' ? 57 : 39) *
+      (0.38 + spread * 0.65 + Math.max(0, a - 4.6) * 0.55)
     if (a >= t.shot) {
-      hostile(s, t)
-      t.shot += (2.25 - s.stage * 0.24) * s.tune.windup
+      if (t.kind === 'lancer') {
+        hostile(s, t, -72)
+        hostile(s, t, 72)
+      } else {
+        hostile(s, t)
+        if (t.kind === 'bomber') {
+          s.bolts.at(-1).mine = true
+          hostile(s, t, -138)
+          hostile(s, t, 138)
+        }
+      }
+      t.shot += t.interval
     }
     if (t.y > 760) t.hp = 0
   }
@@ -415,7 +593,7 @@ function pilots(s) {
 function corridor(s) {
   const b = s.boss
   if (s.phaseTime >= b.nextBeam) {
-    b.beam = { x: s.x, charge: 0 }
+    b.beam = { x: s.x, y: shipY(s), horizontal: s.act === 1, twin: s.act === 2, charge: 0 }
     b.nextBeam = s.phaseTime + (b.shields ? 3.3 : 2.25) * s.tune.windup
     s.events.push('alarm')
   }
@@ -423,8 +601,15 @@ function corridor(s) {
   if (!beam) return
   beam.charge += STEP / (1.25 * s.tune.windup)
   if (beam.charge >= 1) {
-    fx(s, 'beam', beam.x, 0, 0.3)
-    if (Math.abs(s.x - beam.x) < 91 && !s.roll) hurt(s)
+    if (beam.horizontal) fx(s, 'sweep', 0, beam.y, 0.3)
+    else {
+      fx(s, 'beam', beam.x, 0, 0.3)
+      if (beam.twin) fx(s, 'beam', 1280 - beam.x, 0, 0.3)
+    }
+    const distance = beam.horizontal
+      ? Math.abs(shipY(s) - beam.y)
+      : Math.min(Math.abs(s.x - beam.x), beam.twin ? Math.abs(s.x - (1280 - beam.x)) : Infinity)
+    if (distance < 91 && !s.roll) hurt(s)
     else s.dodged++
     b.beam = null
   }
@@ -437,15 +622,17 @@ function flight(s, i) {
     s.events.push('roll')
   }
   if (s.phase === 'flight') {
-    const wave = Math.floor((s.time - 0.75) / 5.65)
-    if (wave >= routes.length) {
+    // Restart the wave clock only after a boss dies, irrespective of time spent fighting it.
+    const wave = Math.floor(((s.ticks - (s.launch || 0)) * STEP - 0.75) / 5.65)
+    const count = s.classic ? originalRoutes.length : 8
+    if (wave >= count) {
       phase(s, 'boss')
-      s.stage = 3
+      s.stage = s.classic ? 3 : s.act * 3 + 2
       startBoss(s)
     } else {
       if (wave >= s.wave) {
-        s.stage = Math.floor(wave / 4)
-        formation(s, routes[wave])
+        s.stage = (s.classic ? 0 : s.act * 3) + Math.floor(wave / 4)
+        formation(s, s.classic ? originalRoutes[wave] : routes[s.stage][wave % 4])
         s.wave++
       }
       pilots(s)
@@ -478,6 +665,20 @@ function flight(s, i) {
   }
   if (i.fire && s.fireDelay <= 0) fire(s, false)
   if (s.phase === 'boss' && !s.boss) {
+    if (!s.classic && s.act < 2) {
+      s.act++
+      s.stage = s.act * 3
+      s.wave = 0
+      s.launch = s.ticks
+      s.bolts = []
+      s.targets = []
+      s.ring = null
+      s.hp = s.tune.armour
+      s.lastDrop = s.kills
+      phase(s, 'flight')
+      announce(s, 'Boss down   /   Hull restored')
+      return
+    }
     finish(s, true, 'Blockade broken')
     return
   }
@@ -500,7 +701,7 @@ function flight(s, i) {
     }
   }
   s.bolts = s.bolts.filter((b) => {
-    b.p += STEP / s.tune.travel
+    b.p += STEP / (b.mine ? 2 * s.tune.travel : s.tune.travel)
     b.x = b.ox + (b.tx - b.ox) * b.p
     b.y = b.oy + (b.ty - b.oy) * b.p
     if (b.p < 1) return true
@@ -546,7 +747,8 @@ export function step(s, i = {}) {
 }
 export function summary(s, speed) {
   return {
-    format: 'railshooterlab.run/1',
+    format: s.classic ? 'railshooterlab.run/1' : 'railshooterlab.run/2',
+    ...(s.classic ? {} : { start: s.start }),
     game: s.game,
     mode: s.difficulty,
     speed,

@@ -176,7 +176,7 @@ nav button:not(#settings),
 #arcade {
   margin: auto;
   width: min(89.5vw, 1290px, max(920px, 143svh));
-  padding-top: clamp(24px, 4.8vh, 68px);
+  padding-top: clamp(22px, 4.1vh, 68px);
   padding-bottom: clamp(18px, 3.8vh, 52px);
 }
 .bar {
@@ -685,5 +685,32 @@ canvas {
   }
   #review button {
     padding: 0 10px;
+  }
+}
+canvas.mouse-sight {
+  cursor:
+    url(assets/sight.svg) 16 16,
+    crosshair;
+}
+#route {
+  font-size: 14px;
+  border-radius: 5px;
+  height: 34px;
+}
+@media (max-width: 600px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .bar h2 {
+    font-size: 20px;
+  }
+  #route {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  #preset {
+    width: 100%;
+    font-size: 11px;
   }
 }

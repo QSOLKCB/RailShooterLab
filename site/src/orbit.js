@@ -1,3 +1,4 @@
+import { player, bandit } from './models.js'
 import {
   at,
   arc,
@@ -6,7 +7,7 @@ import {
   box,
   disc,
   text,
-  surface,
+  horizon,
   ramp,
   seed,
   glow,
@@ -20,66 +21,6 @@ import {
 } from './paint.js'
 import { clamp, shipY } from './sim.js'
 
-// Six octaves of seeded value noise on a lit sphere, evaluated once per session.
-function planet() {
-  const r = seed(372),
-    n = 640,
-    c = surface(n, n),
-    img = c.createImageData(n, n)
-  const grid = Float32Array.from({ length: 65536 }, r)
-  function noise(x, y) {
-    let a = Math.floor(x),
-      b = Math.floor(y),
-      i = (a & 255) + (b & 255) * 256
-    x -= a
-    y -= b
-    x *= x * (3 - 2 * x)
-    y *= y * (3 - 2 * y)
-    return (
-      (grid[i] * (1 - x) + grid[(i + 1) & 65535] * x) * (1 - y) +
-      (grid[(i + 256) & 65535] * (1 - x) + grid[(i + 257) & 65535] * x) * y
-    )
-  }
-  for (let j = 0; j < n; j++)
-    for (let i = 0; i < n; i++) {
-      const x = (2 * i) / n - 1,
-        y = (2 * j) / n - 1,
-        d = x * x + y * y
-      if (d > 1) continue
-      const z = Math.sqrt(1 - d),
-        light = clamp(0.23 + y * 0.08 - x * 0.68 - z * 0.46 - 1.04 * y, 0.03, 1)
-      let v = 0
-      for (let k = 1; k <= 32; k *= 2) v += noise((x + z * 0.5) * k * 7, (y - z * 0.4) * k * 18) / k ** 0.54
-      const cloud = clamp((v - 1.39) * 2.4, 0, 1),
-        limb = (1 - z) ** 4,
-        o = (j * n + i) * 4
-      img.data[o] = (13 + cloud * 150 + limb * 140) * light
-      img.data[o + 1] = (58 + cloud * 125 + limb * 307) * light
-      img.data[o + 2] = (142 + cloud * 104 + limb * 354) * light
-      img.data[o + 3] = 255
-    }
-  c.putImageData(img, 0, 0)
-  return c.canvas
-}
-function skyMap() {
-  const c = surface(1550, 970),
-    r = seed(527)
-  box(c, 0, 0, 1550, 970, ramp(c, 0, 810, '#090c21', '#112748', '#0d1022'))
-  for (let i = 0; i < 230; i++) {
-    const x = r() * 1600,
-      y = 530 - x * 0.3 + (r() - 0.5) * 220
-    glow(c, x, y, r() * 243, ['#3b25ab1b', '#8075bb17', '#008bf01c'][i % 3])
-  }
-  for (let i = 0; i < 1920; i++) {
-    let x = r() * 1550,
-      y = r() * 970,
-      j = r() ** 6
-    if (j > 0.91) glow(c, x, y, 9, '#78bfffaf')
-    box(c, x, y, j * 2 + 0.55, j * 2 + 0.55, ['#ffffffaa', '#ffe3b56b', '#b7ddffd9'][i % 3])
-  }
-  return c.canvas
-}
-let planetImg, sky
 const r = seed(123)
 const field = Array.from({ length: 116 }, (_, id) => ({ id, a: r() * TAU, d: r(), depth: r() * 120 }))
 function rock(c, p, x, y, z, t) {
@@ -119,27 +60,68 @@ function gate(c, x, y, k, t) {
   c.restore()
 }
 function route(c, s) {
-  sky ??= skyMap()
-  planetImg ??= planet()
   const t = s.rail,
     curve = 106 * Math.sin(t * 0.22),
     x = 628 + curve - (s.x - 640) * 0.085,
     y = 303 - (s.y - 294) * 0.15
-  c.drawImage(sky, -210 + curve * 0.22 - (s.x - 640) * 0.095, -145 - (s.y - 294) * 0.12)
-  const px = 15 + Math.sin(t * 0.052) * 360 + curve * 0.19,
-    py = 1005 - 107 * Math.cos(t * 0.1)
-  glow(c, px, py, 942, '#04adff')
-  arc(c, px, py, 741, '#20acf4', 9)
-  arc(c, px, py, 738, '#a7faff', 4)
-  c.drawImage(planetImg, px - 740, py - 740, 1480, 1480)
-  const sun = 972 + curve * 0.8
-  glow(c, sun, 181, 240, '#62caff99')
-  glow(c, sun, 181, 70, '#caffff')
-  disc(c, sun, 181, 8, white)
-  disc(c, sun, 181, 170, '#acffff76', 1.2)
-  if (s.stage === 2) {
-    const p = (t % 4.4) / 4.4
-    gate(c, x, y, 0.58 / (1 - p * 0.87), t)
+  const tile = (s.classic ? [0, 1, 2, 2] : [0, 1, 1, 0, 2, 2, 3, 3, 3])[s.stage]
+  horizon(c, 'skies', tile, curve * 0.25 - (s.x - 640) * 0.047, -(s.y - 289) * 0.077)
+  box(c, 0, 0, 1280, 720, '#060b241c')
+  if (s.stage === 0 || s.stage === 1) {
+    // Escort convoy. Ships on the two outer rails pass independently.
+    for (let i = 0; i < 4; i++) {
+      const q = (t * 0.088 + i * 0.25) % 1
+      const k = 0.21 / (1 - q * 0.96),
+        d = i % 2 ? 1 : -1
+      if (k > 2.35) continue
+      at(c, x + d * 510 * k, y + (156 - 72 * i) * k, k, 0.16 * d)
+      c.scale(d, 1)
+      poly(c, '#121c37', -176, -20, 90, -46, 222, -19, 186, 51, -54, 19)
+      poly(c, '#58749b', -176, -20, 92, -46, 222, -19, 81, -9)
+      poly(c, '#334768', -176, -20, 99, -6, 165, 46, -80, 4)
+      for (let n = 0; n < 8; n++) {
+        panel(c, -71 + n * 27, -40 - n * 3, 25, 36, '#34405c', '#98bad3', 3)
+        box(c, -67 + n * 27, -34 - n * 3, 17, 5, ink)
+        box(c, -65 + n * 27, -29 - n * 3, 14, 2, blue)
+      }
+      panel(c, 53, -93, 65, 34, '#202e48', '#a1bfd8')
+      box(c, 60, -84, 45, 4, blue)
+      line(c, '#8994a7', 4, 76, -93, 76, -131)
+      for (let n = 0; n < 3; n++) {
+        disc(c, 135 + 30 * n, 5 + n * 3, 18, ink)
+        glow(c, 135 + 30 * n, 5 + n * 3, 28, '#00bdff')
+        disc(c, 135 + 30 * n, 5 + n * 3, 9, blue)
+      }
+      c.restore()
+    }
+  }
+  const relay = s.stage === (s.classic ? 2 : 3)
+  if (relay || s.stage === 7) {
+    for (let j = 2; j >= 0; j--) {
+      const p = (t % 4.4) / 4.4
+      const k = 0.58 / (1 - p * 0.87 + j * 0.87)
+      if (j === 0 || s.stage === 7) gate(c, x, y, k, t * (j % 2 ? 1 : -1))
+    }
+  }
+  if (!s.classic && s.stage === 4) {
+    for (let i = 0; i < 11; i++) {
+      const q = (t * 0.18 + i / 11) % 1
+      arc(c, x, y, 60 + 720 * q * q, '#e780ff46', q * 8, 0.29, t * 0.94 + i * 1.93)
+    }
+  }
+  if (!s.classic && s.stage === 6) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 13; i++) {
+        const q = (t * 0.21 + i / 13) % 1,
+          k = 0.17 / (1 - q * 0.94)
+        at(c, x + side * 322 * k, y + 223 * k, k, side * 0.22)
+        poly(c, '#152f47', -83, 0, -55, -118, -7, -239, 58, -84, 90, 51, 0, 105)
+        poly(c, '#477aa0', -83, 0, -55, -118, -7, -239, -34, -33, 0, 105)
+        poly(c, '#4ec9ea', -7, -239, 58, -84, 56, 3, -34, -33)
+        line(c, '#c8ffff', 4, -55, -118, -7, -239, 58, -84)
+        c.restore()
+      }
+    }
   }
   for (let j = 0; j < 20; j++) {
     const z = 1 / (1 - ((t * 0.56 + j / 20) % 1) * 0.975)
@@ -164,55 +146,10 @@ function route(c, s) {
   }
   box(c, 0, 420, 1280, 320, ramp(c, 420, 320, '#060c1e00', '#060b23a8'))
 }
-const hull = '#e9f2ff',
-  steel = '#788dae'
+const steel = '#788dae'
 function interceptor(c, s) {
-  const roll = s.roll ? TAU * (1 - s.roll / 0.54) : 0
-  at(c, s.x, shipY(s), 1, 0.1 * s.bank)
-  // Rotate the wing and engine mount coordinates about the longitudinal axis.
-  const angle = -0.57 * s.bank + roll,
-    co = Math.cos(angle),
-    si = Math.sin(angle)
-  const engine = (x, y) => {
-    const tail = 77 + Math.sin(s.time * 68) * 10
-    poly(c, '#00baff70', x - 14, y, x, y + tail * 1.7, x + 14, y)
-    poly(c, blue, x - 9, y, x, y + tail, x + 9, y)
-    poly(c, white, x - 6, y, x, y + tail * 0.72, x + 6, y)
-  }
-  for (let side of [-1, 1]) engine(side * 34 * co, side * 34 * si + 35)
-  for (let side of [-1, 1]) {
-    c.save()
-    c.transform(co * side, si * side, 0, 1, 0, 0)
-    poly(c, '#253653', 8, -33, 124, 30, 134, 52, 40, 42, 10, 52)
-    poly(c, hull, 10, -44, 114, 23, 130, 45, 43, 31, 10, 46)
-    poly(c, steel, 43, -7, 98, 21, 130, 45, 44, 30)
-    poly(c, '#ed3b30', 58, -14, 73, -5, 91, 38, 80, 37)
-    poly(c, '#273657', 32, 12, 48, 8, 63, 31, 43, 33)
-    line(c, '#b1e4ff', 3, 51, -16, 114, 24)
-    box(c, 108, 3, 6, 37, steel)
-    box(c, 108, 0, 6, 12, hot)
-    panel(c, 15, -9, 38, 57, '#425878', '#a8c3dc')
-    box(c, 20, -4, 5, 38, '#d9ecff')
-    box(c, 41, -8, 7, 42, ink)
-    poly(c, hull, 23, 19, 41, -39, 49, -31, 43, 20)
-    poly(c, '#e13926', 32, 9, 41, -39, 47, -31)
-    c.restore()
-  }
-  poly(c, '#2a3c5e', 0, -85, -24, -3, -18, 52, 18, 52, 24, -3)
-  poly(c, hull, 0, -85, -22, -1, -12, 43, 12, 43, 22, -1)
-  poly(c, steel, 0, -77, 0, 38, -10, 41, -21, -1)
-  poly(c, '#102340', 0, -52, 13, -16, 8, 3, -9, 3, -14, -16)
-  poly(c, '#579bcb', 0, -45, 8, -19, -3, -25, -9, -15)
-  box(c, -8, 12, 16, 23, '#294068')
-  for (let d of [-1, 1]) {
-    const x = d * 34 * co,
-      y = d * 34 * si + 35
-    disc(c, x, y, 19, ink, 15)
-    arc(c, x, y, 15, steel, 2)
-    glow(c, x, y, 55, '#16dcff')
-    disc(c, x, y, 12, blue, 9)
-    disc(c, x, y, 8, white, 7)
-  }
+  at(c, s.x, shipY(s))
+  player(c, s)
   if (s.roll || s.safe > 0.75) {
     arc(c, 0, 0, 106, '#84faff', 3, 0.68, s.time * 16)
     arc(c, 0, 0, 120, '#18e2ff88', 10, 0.44, s.time * -16)
@@ -221,25 +158,8 @@ function interceptor(c, s) {
   c.restore()
 }
 function attacker(c, t) {
-  const ace = t.kind === 'ace'
   at(c, t.x, t.y, t.r / 46, 0.32 * Math.sin(t.age * 2 + t.slot))
-  for (const d of [-1, 1]) {
-    c.save()
-    c.scale(d, 1)
-    poly(c, '#1a1229', 8, -9, 51, -35, 62, -23, 43, 14, 9, 21)
-    poly(c, ace ? '#ffbc34' : '#ef3923', 12, -8, 58, -32, 38, 9, 18, 14)
-    poly(c, ace ? '#df5823' : '#951a30', 24, -3, 51, -24, 38, 9, 18, 14)
-    line(c, '#ffd397', 2, 12, -8, 58, -32)
-    panel(c, 30, -7, 13, 32, '#372034', '#ff9b57')
-    box(c, 33, 14, 7, 10, hot)
-    c.restore()
-  }
-  poly(c, '#0e1020', -26, -19, 0, -33, 26, -19, 24, 13, 0, 33, -24, 13)
-  poly(c, '#777188', -21, -13, 0, -30, 21, -13, 0, 21)
-  poly(c, '#39172c', -20, -12, 20, -12, 0, 21)
-  glow(c, 0, 0, 39, '#ff190c')
-  disc(c, 0, 0, 10, '#ff6d19')
-  disc(c, 0, 0, 6, white)
+  bandit(c, t)
   if (t.shot - t.age < 0.65) {
     arc(c, 0, 0, 54, '#ff6438', 3, 1 - (t.shot - t.age) / 0.65)
     glow(c, 0, 0, 51, '#ff4933')
@@ -266,21 +186,64 @@ function citadel(c, b) {
   arc(c, 0, 0, 110, steel, 10)
   c.restore()
 }
+function dreadnought(c, s) {
+  const { x, y } = s.boss
+  const eclipse = s.act === 2,
+    accent = eclipse ? '#53faff' : '#fc67ff'
+  at(c, x, y)
+  if (eclipse) {
+    disc(c, 0, 0, 211, '#080d1b')
+    arc(c, 0, 0, 209, accent, 4)
+    glow(c, 0, 0, 266, '#0b6aadaa')
+    for (let j = 0; j < 18; j++) {
+      at(c, 0, 0, 1, (j * TAU) / 18 + s.time * 0.21)
+      poly(c, '#303a57', -32, -151, -24, -236, 0, -260, 31, -180, 24, -132)
+      poly(c, '#799bae', -32, -151, -24, -236, 0, -260, -12, -195)
+      arc(c, 0, 0, 183, accent, 4, 0.036, -1.73)
+      c.restore()
+    }
+  } else {
+    for (const d of [-1, 1]) {
+      c.save()
+      c.scale(d, 1)
+      poly(c, '#111323', 0, -129, 202, -52, 395, -171, 315, 32, 246, 129, 132, 173, 46, 94)
+      poly(c, '#7c699e', 126, 5, 375, -145, 304, 32, 158, 139)
+      poly(c, '#492566', 174, 9, 351, -116, 250, 62, 151, 97)
+      line(c, accent, 6, 354, -111, 297, 24, 157, 139)
+      for (let i = 0; i < 6; i++) panel(c, 50 + 19 * i, 36, 15, 100 - 9 * i, ink, accent)
+      c.restore()
+    }
+  }
+  c.restore()
+  for (const a of s.targets) {
+    if (!a.side || !a.hp) continue
+    line(c, ink, 42, x, y, a.x, a.y)
+    line(c, accent, 6, x, y, a.x, a.y)
+  }
+  disc(c, x, y, 108, ink)
+  for (let j = 0; j < 9; j++) arc(c, x, y, 98, accent, 9, 0.083, (j * TAU) / 9 - s.time)
+}
+function warning(c, x, charge, horizontal) {
+  const length = horizontal ? 1280 : 720
+  c.save()
+  if (horizontal) c.transform(0, 1, 1, 0, 0, 0)
+  box(c, x - 91, 0, 182, length, '#ff392b38')
+  for (const d of [-1, 1]) {
+    box(c, x + d * 91 - 1, 0, 3, length, '#ff8d6b')
+    box(c, x + d * 91 - 3, length * (1 - charge), 6, length * charge, hot)
+  }
+  c.restore()
+}
 export function drawOrbit(c, s) {
   route(c, s)
-  if (s.boss) citadel(c, s.boss)
+}
+export function orbitActors(c, s) {
+  if (s.boss) s.act ? dreadnought(c, s) : citadel(c, s.boss)
   else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t)
   if (s.boss?.beam) {
-    const { x, charge } = s.boss.beam
-    const width = 91,
-      h = 720 * charge
-    box(c, x - width, 0, 2 * width, 720, '#ff392b2b')
-    for (const d of [-1, 1]) {
-      box(c, x + d * width - 1, 0, 3, 720, '#ff8d6b')
-      box(c, x + d * width - 3, 720 - h, 6, h, hot)
-    }
-    panel(c, x - 89, 149, 178, 33, '#8f231d', hot)
-    text(c, 'CLEAR LANE', x, 173, 19, white)
+    const { x, y, charge, horizontal, twin } = s.boss.beam
+    warning(c, horizontal ? y : x, charge, horizontal)
+    if (twin && x !== 640) warning(c, 1280 - x, charge, false)
   }
   if (s.ring) {
     const { x, y, p } = s.ring,
@@ -293,6 +256,10 @@ export function drawOrbit(c, s) {
   }
   for (const b of s.bolts) {
     const r = 6 + b.p ** 3 * 18
+    if (b.mine) {
+      arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, s.time * 5)
+      arc(c, b.tx, b.ty, 48, '#f69eff', 3, b.p)
+    }
 
     line(c, '#ff682e', r * 0.74, b.x, b.y, b.x - (b.tx - b.ox) * 0.11, b.y - (b.ty - b.oy) * 0.11)
     glow(c, b.x, b.y, r * 3, '#ff3100')

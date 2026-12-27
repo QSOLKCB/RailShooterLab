@@ -1,5 +1,6 @@
-import { drawDock, foreground } from './dock.js'
-import { drawOrbit } from './orbit.js'
+import { cannons, muzzle } from './models.js'
+import { drawDock, dockActors, foreground } from './dock.js'
+import { drawOrbit, orbitActors } from './orbit.js'
 import {
   at,
   arc,
@@ -18,13 +19,18 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { stops, sectors, W, H, shipY, pick, clamp } from './sim.js'
+import { stages, bossStage, W, H, shipY, pick, clamp } from './sim.js'
 
 function markers(c, s, pier) {
   if (s.boss) {
     const { x, y, shields } = s.boss,
       color = shields ? blue : '#ff5721'
     disc(c, x, y, 80, '#0d1424')
+    for (let j = 0; j < 16; j++) {
+      const a = (j * TAU) / 16 + s.time * 0.32
+      arc(c, x, y, 75, j % 2 ? '#445069' : '#8390a6', 8, 0.048, a)
+      arc(c, x, y, 75, color, 3, 0.012, a)
+    }
     glow(c, x, y, 85, color)
     arc(c, x, y, 66, color, 4, 0.74, s.time * 3)
     arc(c, x, y, 54, color, 6, 0.82, -s.time * 2)
@@ -38,6 +44,8 @@ function markers(c, s, pier) {
     const { x, y, r } = t
     if (s.boss && !pier && t.side) {
       disc(c, x, y, 60, '#15233c')
+      for (let j = 0; j < 10; j++)
+        arc(c, x, y, 55, j % 2 ? '#42587b' : '#aac2dc', 10, 0.08, (j * TAU) / 10 - s.time)
       arc(c, x, y, 50, '#788897', 6)
       glow(c, x, y, 55, '#ff4718')
       disc(c, x, y, 24, '#ffe682')
@@ -68,7 +76,10 @@ function effects(c, s, pier) {
       t = 1 - e.life / e.max
     c.save()
     c.globalAlpha = Math.min(1, (1 - t) * 2)
-    if (e.kind === 'beam') {
+    if (e.kind === 'sweep') {
+      box(c, 0, y - 91, W, 182, '#ff4c32ae')
+      box(c, 0, y - 70 * (1 - t), W, 140 * (1 - t), white)
+    } else if (e.kind === 'beam') {
       box(c, x - 91, 0, 182, H, '#ff3a22b0')
       box(c, x - 66 * (1 - t), 0, 132 * (1 - t), H, '#ffe072ce')
       box(c, x - 36 * (1 - t), 0, 72 * (1 - t), H, white)
@@ -96,17 +107,21 @@ function effects(c, s, pier) {
         line(c, e.color, 7, ox, oy, x, y)
         line(c, white, 2, ox, oy, x, y)
       }
-      if (pier) emit(782 + (x - 640) * 0.28, 548 + (y - 350) * 0.09)
-      else for (const d of [-1, 1]) emit(s.x + d * 103, shipY(s) + d * s.bank * -47)
+      if (pier) emit(...muzzle(s))
+      else
+        for (const d of [-1, 1]) {
+          const [dx, dy] = cannons(s, d)
+          emit(s.x + dx, shipY(s) + dy)
+        }
       glow(c, x, y, 42, e.color)
     }
     c.restore()
   }
 }
 const dark = '#090e1ce0'
-function hud(c, s, pier) {
+function hud(c, s, pier, mouse) {
   const tint = pier ? '#ff8547' : blue
-  const stage = pier ? stops[s.stage] : sectors[s.stage]
+  const stage = stages(s)[s.stage]
   box(c, 0, 0, W, 115, ramp(c, 0, 115, '#050815e6', '#05081500'))
   box(c, 0, 608, W, 112, ramp(c, 608, 112, '#05081500', '#050815cf'))
   panel(c, 27, 22, 215, 62, dark, tint)
@@ -118,10 +133,27 @@ function hud(c, s, pier) {
   if (s.phase === 'boss' || s.boss) {
     const sum = (k) => s.targets.reduce((n, t) => n + t[k], 0)
     box(c, 450, 73, (380 * sum('hp')) / sum('max'), 5, hot)
-  } else box(c, 450, 73, 380 * (pier ? (s.stage + s.wave / 3) / 5 : Math.min(1, s.time / 68.55)), 5, tint)
+  } else
+    box(
+      c,
+      450,
+      73,
+      (380 *
+        (s.stage +
+          (pier ? s.wave / 3 : Math.max(0, s.wave - (s.stage - (s.classic ? 0 : s.act * 3)) * 4) / 4))) /
+        stages(s).length,
+      5,
+      tint,
+    )
   panel(c, 1008, 22, 207, 62, dark, tint)
   text(c, pier ? 'TIME' : 'WAVE', 1022, 62, 19, '#ccd4e4', 'left', true)
-  const main = pier ? s.clock.toFixed(1) : s.stage === 3 ? 'BOSS' : s.wave + ' / 12'
+  const main = pier
+    ? s.clock.toFixed(1)
+    : s.boss
+      ? 'BOSS'
+      : s.classic
+        ? s.wave + ' / 12'
+        : s.act * 8 + s.wave + ' / 24'
   text(c, main, 1196, 65, 29, pier && s.clock < 10 ? hot : white, 'right')
   panel(c, 27, 628, 282, 65, dark, tint)
   text(c, pier ? 'ARMOUR' : 'HULL', 44, 654, 18, white, 'left', true)
@@ -147,12 +179,25 @@ function hud(c, s, pier) {
     )
   }
   let msg = s.notice ? s.banner : ''
-  if (s.time < 4.5) msg = pier ? 'Shoot red   /   Spare teal medics' : 'Hold fire   /   Dodge the red bolts'
-  if (s.phase === 'ride' && s.stage === 4) msg = 'Inbound   /   The Warden'
-  if (!msg && s.boss && s.boss.shields) msg = 'Destroy both emitters'
+  if (s.time < 4.5 && s.start < 3)
+    msg = pier ? 'Shoot red   /   Spare teal medics' : 'Hold fire   /   Dodge the red bolts'
+  if (s.phase === 'ride' && bossStage(s)) msg = 'Inbound   /   ' + stage
+  if (s.phase === 'fight' && s.targets.some((t) => t.kind === 'R' && t.hp > 0))
+    msg = 'Riot shield   /   Aim above plate'
+  if (s.boss?.beam)
+    msg = s.boss.beam.horizontal
+      ? 'Move up or down'
+      : s.boss.beam.twin && s.boss.beam.x !== 640
+        ? 'Clear both lanes'
+        : 'Clear lane'
+  if (!msg && s.boss?.shields && !s.boss.beam) msg = 'Emitters left   /   ' + s.boss.shields
+  if (s.boss?.slam > 0) msg = 'SHOCKWAVE   /   HOLD COVER'
   if (msg) {
-    panel(c, 380, 92, 520, 43, dark)
-    text(c, msg.toUpperCase(), 640, 121, 21, tint)
+    const alarm = s.boss?.beam || s.boss?.slam
+    const bottom = s.boss && s.act > 0
+    const y = bottom ? 568 : 92
+    panel(c, 380, y, 520, 43, alarm ? '#931e16e8' : dark)
+    text(c, msg.toUpperCase(), 640, y + 29, 21, alarm ? white : tint)
   }
   if (!s.end && s.cover < 0.5) {
     const x = s.x,
@@ -167,6 +212,15 @@ function hud(c, s, pier) {
           : pier
             ? white
             : blue
+    if (mouse) {
+      if (s.hit)
+        for (let n = 0; n < 4; n++) {
+          at(c, x, y, 1, (n * TAU) / 4)
+          line(c, white, 4, 12, 12, 20, 20)
+          c.restore()
+        }
+      return
+    }
     const r = (pier ? 19 : 25) + s.kick * 54
     arc(c, x, y, r, ink, 5)
     arc(c, x, y, r, color, 2)
@@ -181,7 +235,7 @@ function hud(c, s, pier) {
     disc(c, x, y, 2.5, color)
   }
 }
-export function render(c, s, shake = true) {
+export function render(c, s, shake = true, mouse = false) {
   c.save()
   c.scale(c.canvas.width / W, c.canvas.height / H)
   const pier = s.game === 'pier'
@@ -194,10 +248,14 @@ export function render(c, s, shake = true) {
   }
   if (pier) drawDock(c, s)
   else drawOrbit(c, s)
+  // Only the scenery shakes. Projected targets, warnings, tracers and
+  // the cursor all share the same unmodified 1280 x 720 sight plane.
+  c.restore()
+  if (pier) dockActors(c, s)
+  else orbitActors(c, s)
   markers(c, s, pier)
   effects(c, s, pier)
   if (pier) foreground(c, s)
-  c.restore()
   if (s.flash > 0) {
     const g = c.createRadialGradient(640, 360, 180, 640, 360, 650)
     g.addColorStop(0, '#fe000000')
@@ -206,6 +264,6 @@ export function render(c, s, shake = true) {
     box(c, 0, 0, W, H, g)
     c.globalAlpha = 1
   }
-  hud(c, s, pier)
+  hud(c, s, pier, mouse)
   c.restore()
 }

@@ -32,8 +32,15 @@
     <button id="pauseBtn" hidden title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
   </nav>
 </header>
+<img hidden id="harbours" src="assets/harbours.webp" alt="">
+<img hidden id="skies" src="assets/skies.webp" alt="">
 <main id="arcade">
-  <div class="bar"><h2>Select game</h2><i></i><span id="preset">Arcade</span></div>
+  <div class="bar"><h2>Select game</h2><i></i><select id="route" aria-label="Campaign start">
+    <option value="0">Full campaign</option>
+    <option value="3">Start at act II</option>
+    <option value="6">Start at act III</option>
+    <option value="1">Original</option>
+  </select><span id="preset">Arcade</span></div>
   <div class="posters">
     <article id="pier" aria-labelledby="pierTitle">
       <img src="assets/pier.webp" alt="" fetchpriority="high">
@@ -41,7 +48,7 @@
       <section>
         <div class="best"><svg><use href="#cup"/></svg>Best <output>000000</output></div>
         <h3 id="pierTitle">Pier Zero</h3>
-        <p>Take cover. Reload. Clear the docks.</p>
+        <p>Storm the port, the foundry and the polar vault.</p>
         <div class="actions">
           <button class="solid start" aria-label="Play Pier Zero"><svg><use href="#play"/></svg>Play</button>
           <button class="help" aria-label="Pier Zero controls"><svg><use href="#controls"/></svg>Controls</button>
@@ -54,7 +61,7 @@
       <section>
         <div class="best"><svg><use href="#cup"/></svg>Best <output>000000</output></div>
         <h3 id="starTitle">Starwake</h3>
-        <p>Dodge the crossfire. Break the blockade.</p>
+        <p>Fly from blue orbit to the heart of the aurora.</p>
         <div class="actions">
           <button class="solid start" aria-label="Play Starwake"><svg><use href="#play"/></svg>Play</button>
           <button class="help" aria-label="Starwake controls"><svg><use href="#controls"/></svg>Controls</button>

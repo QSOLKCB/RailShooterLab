@@ -30,6 +30,9 @@ def serve():
 
 
 CLOCK = """
+// Preserve a real layout barrier while gameplay uses a controlled clock.
+const layoutFrame=window.requestAnimationFrame.bind(window)
+window.settled=()=>new Promise(resolve=>layoutFrame(()=>layoutFrame(resolve)))
 let pending=new Map(),seq=0,ts=1
 window.requestAnimationFrame=f=>{pending.set(++seq,f);return seq}
 window.cancelAnimationFrame=id=>pending.delete(id)
@@ -59,7 +62,7 @@ def validate(page, name):
     page.locator('#'+name+' .start').evaluate('(b)=>b.click()')
     page.evaluate('pump()')
     start = 0
-    shots = {'pier': [360, 1452, 2676, 3864], 'star': [360, 4056, 6204, 8532]}
+    shots = {'pier': [360, 1140, 1944, 2892, 3900, 4872, 5760, 6720, 7716], 'star': [360, 4056, 5748, 7068, 9948, 12192, 13440, 16404, 18756]}
     for stop in shots[name] + [pilot['ticks']+12]:
         page.evaluate('([inputs,a,b])=>drive(inputs,a,b)', [inputs, start, stop])
         if stop < pilot['ticks']:
@@ -85,6 +88,9 @@ def validate(page, name):
     page.locator('#done').evaluate('(b)=>b.click()')
     page.get_by_role('button',name='Select game').evaluate('(b)=>b.click()')
     assert int(page.locator('#'+name+' output').inner_text())==pilot['score']
+    for start in ['1','3','6','0']:
+        page.locator('#route').evaluate('(el,value)=>{el.value=value;el.dispatchEvent(new Event("change"))}',start)
+        assert int(page.locator('#'+name+' output').inner_text())==(pilot['score'] if start=='0' else 0)
 
 
 def smoke(page, touch):
@@ -129,8 +135,54 @@ def smoke(page, touch):
         assert page.locator('#cabinet').is_visible()
         page.keyboard.press('p')
         page.get_by_role('button',name='Select game').click()
+    for start, game, label in [('3','pier','Pump station'), ('6','star','Aurora belt'), ('1','pier','Breakwater')]:
+        page.select_option('#route',start)
+        page.reload()
+        assert page.locator('#route').input_value()==start
+        page.locator('#'+game+' .start').click()
+        page.locator('#pauseBtn').click()
+        assert label.lower() in page.locator('#eyebrow').inner_text().lower()
+        page.get_by_role('button',name='Select game').click()
     page.locator('#volume').click()
     assert page.locator('#volume').get_attribute('aria-label')=='Unmute sound'
+
+
+def aim_check(page):
+    # The clock is stopped between press and move. Sweep the pointer well
+    # away before the next tick, while a click on the red optic must still hit.
+    page.locator('#pier .start').evaluate('(b)=>b.click()')
+    page.evaluate("for(let i=0;i<18;i++)pump()")
+    shots = []
+    for width, height, x, y in [(1280, 800, 335, 372), (1920, 1080, 945, 371),
+                                 (985, 830, 37, 47), (700, 560, 1231, 652)]:
+        page.set_viewport_size(dict(width=width, height=height))
+        page.evaluate('settled()')
+        canvas = page.locator('canvas')
+        rect = canvas.bounding_box()
+        px = round(rect['x'] + x * rect['width']/1280)
+        py = round(rect['y'] + y * rect['height']/720)
+        assert 0<=px<width and 0<=py<height
+        assert abs(rect['width']*9-rect['height']*16)<1
+        page.mouse.click(px, py)
+        page.mouse.move(rect['x'] + rect['width']/2, rect['y'] + rect['height']/2)
+        cursor = canvas.evaluate("el=>getComputedStyle(el).cursor")
+        assert '16 16' in cursor and 'crosshair' in cursor, cursor[:70]
+        page.evaluate('pump();pump()')
+        shots.append((px, py, rect))
+    page.keyboard.press('ArrowRight')
+    assert page.locator('canvas').evaluate('el=>getComputedStyle(el).cursor')=='none'
+    page.evaluate("for(let i=0;i<280;i++)pump()")
+    with page.expect_download() as download:
+        page.get_by_role('button', name='Run JSON').evaluate('(b)=>b.click()')
+    path=OUT/'pointer-test.json'
+    download.value.save_as(path)
+    tape=json.loads(path.read_text())
+    clicks=[i for tick,i in tape['inputs'] if i['fire']]
+    assert len(clicks)==4 and tape['opticHits']==2, (clicks,tape['opticHits'])
+    for (px,py,b),i in zip(shots, clicks):
+        assert abs(px-(b['x']+i['x']*b['width']/1280))<.51
+        assert abs(py-(b['y']+i['y']*b['height']/720))<.51
+    subprocess.run(['bun','tools/replay.js',path],cwd=ROOT,check=True,capture_output=True)
 
 
 if __name__=='__main__':
@@ -138,9 +190,9 @@ if __name__=='__main__':
     with sync_playwright() as p, serve() as base:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--disable-gpu'])
         for url in [base, (OUT/'RailShooterLab.html').as_uri()]:
-            for mode in ['desktop','touch','pilot']:
+            for mode in ['desktop','touch','aim','pilot']:
                 mobile=mode=='touch'
-                page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':800},has_touch=mobile)
+                page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':800},has_touch=mobile, device_scale_factor=1.25 if mode=='aim' else 1)
                 errors=[]
                 page.on('pageerror',lambda err:errors.append(str(err)))
                 page.on('request',lambda req: errors.append(req.url[:110]) if not req.url.startswith((url,'data:','blob:')) else None)
@@ -148,11 +200,13 @@ if __name__=='__main__':
                 page.set_default_timeout(5000)
                 if url.startswith('file:'):
                     page.context.set_offline(True)
-                if mode=='pilot':
+                if mode in ('pilot','aim'):
                     page.add_init_script(CLOCK)
                 page.goto(url)
                 page.evaluate('document.fonts.ready')
-                if mode=='pilot':
+                if mode=='aim':
+                    aim_check(page)
+                elif mode=='pilot':
                     for name in ['pier','star']:
                         validate(page,name)
                 else:

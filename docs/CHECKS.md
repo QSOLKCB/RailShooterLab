@@ -5,6 +5,8 @@ Run these from the repository root. The project uses Bun 1.3.6 with no runtime p
 ```sh
 bun test
 bun tests/stress.js
+# Also check Original, Act II and Act III
+for start in 1 3 6; do bun tests/stress.js "$start"; done
 bun tools/build.js
 bun tests/pilot.js pier > build/pier.json
 bun tools/replay.js build/pier.json
@@ -12,7 +14,7 @@ bun tests/pilot.js star > build/star.json
 bun tools/replay.js build/star.json
 ```
 
-GitHub Actions runs those checks and builds the offline HTML twice from different working directories. It compares the SHA-256 hashes and packages the file with its checksum.
+GitHub Actions runs the tests, default stress sequence and both full pilots. It builds the offline HTML twice from different working directories. It compares the SHA-256 hashes and packages the file with its checksum.
 
 ## Browser check
 
@@ -27,14 +29,22 @@ The suite checks local HTTP and an offline file session. It uses real-time deskt
 
 | Arcade at 100% | End tick | Score | Targets | Hits / shots |
 | --- | ---: | ---: | ---: | ---: |
-| Pier Zero | 4,556 | 39,690 | 47 | 111 / 118 |
-| Starwake | 9,157 | 27,810 | 63 | 214 / 292 |
+| Pier Zero · Full campaign | 8,308 | 65,145 | 80 | 201 / 217 |
+| Starwake · Full campaign | 19,609 | 59,320 | 130 | 537 / 703 |
+| Pier Zero · Original | 4,556 | 39,690 | 47 | 111 / 118 |
+| Starwake · Original | 9,157 | 27,810 | 63 | 214 / 292 |
+
+Use `bun tests/pilot.js pier Arcade 1` for an Original recording. Use 3 or 6 in place of 1 to start an expanded recording at Act II or III. Each late start has a separate scoreboard. A retry from a later act starts a fresh recording at that act.
+
+The mouse check holds the animation clock still between a press and a large pointer movement. It verifies two optic hits and four recorded press locations across four window sizes at a device scale factor of 1.25. The allowed error after mapping back into CSS coordinates is 0.51 pixels per axis. Native layout frames settle the canvas after a resize while simulation frames remain under test control.
 
 These are automated reference runs on Linux x86-64. They measure simulation behaviour. Human scores, perceived difficulty and real-time frame rates need separate playtests.
 
-The Bun tests cover all three presets, losing runs, lockouts, armour, defensive rolls, timed shots, cover, fuel, penalties, pickups, boss behaviour and recorded inputs. The stress suite exercises 1,000 seeded full or partial input sequences with JSON round trips and backward seeks. For the original seed, 820 stop mid-game and 180 end in a loss.
+The Bun tests cover all three presets, losing runs, lockouts, armour, defensive rolls, timed shots, cover, fuel, penalties, pickups, boss behaviour and recorded inputs. The stress suite exercises 1,000 seeded full or partial input sequences with JSON round trips and backward seeks. Each start uses seed 1983. The full campaign has 857 partial runs and 143 losses. Original has 820 partial runs and 180 losses. The completion tests separately play both full campaigns on Recruit, Arcade and Expert, check the six boss shield sequences and play both late starts on Expert.
 
 ## Limits
+
+- The software depth buffer covers individual actors. The background paintings, foreground props, projected shadows and floor reflections are composited in Canvas 2D. Scenery does not intercept shots.
 
 - Playback uses the same rules as the game. A comparison does not authenticate a high score.
 - The 16:9 playfield scales to the available space. Landscape gives a larger aiming area on phones.

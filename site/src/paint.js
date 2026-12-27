@@ -105,3 +105,26 @@ export function panel(c, x, y, w, h, fill, edge, r = 6) {
   )
   if (edge) line(c, edge, 2, x, y + r, x + r, y, x + w - r, y, x + w, y + r)
 }
+
+// Four distant environment plates per atlas. Sample inside the seam by
+// three texels, leaving space around the view for lateral parallax.
+export function horizon(c, id, tile, dx, dy) {
+  const img = document.getElementById(id)
+  if (!img.naturalWidth || !img.complete) {
+    box(c, 0, 0, 1280, 720, ramp(c, 0, 720, '#0b1631', '#49576d', '#162032'))
+    return
+  }
+  const w = img.naturalWidth / 2,
+    h = img.naturalHeight / 2
+  c.drawImage(
+    img,
+    w * (tile % 2) + 3,
+    h * Math.floor(tile / 2) + 3,
+    w - 6,
+    h - 6,
+    -64 + dx,
+    -36 + dy,
+    1408,
+    792,
+  )
+}

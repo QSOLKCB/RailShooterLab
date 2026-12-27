@@ -1,3 +1,5 @@
+import { trooper, weapon } from './models.js'
+import { isFlying, clamp, ease } from './sim.js'
 import {
   at,
   arc,
@@ -6,9 +8,9 @@ import {
   box,
   disc,
   text,
-  surface,
+  horizon,
   ramp,
-  seed,
+  TAU,
   glow,
   stripes,
   panel,
@@ -23,76 +25,6 @@ const rust = ['#c75530', '#6a2927', '#f89855'],
 const stone = ['#907666', '#513f40', '#ffd597']
 const palettes = [rust, steel, rust, stone, steel]
 const shade = '#191826'
-function crane(c, x, y, k, color) {
-  at(c, x, y, k)
-  for (const sign of [-1, 1]) {
-    poly(c, color, sign * 48, 0, sign * 110, 0, sign * 42, -187, sign * 15, -187)
-    box(c, sign * 94 - 22, -10, 44, 12, color)
-  }
-  line(c, color, 9, -58, -96, 58, -96)
-  box(c, -110, -200, 400, 14, color)
-  box(c, -105, -214, 112, 21, color)
-  line(c, color, 8, -30, -203, -14, -292, 0, -292, 40, -201)
-  line(c, color, 2, -100, -215, -2, -289, 270, -201, 0, -285, 132, -199)
-  for (let j = 0; j < 3; j++) box(c, 185 + j * 14, -195, 1, 111, color)
-  box(c, 155, -92, 83, 35, color)
-  box(c, 176, -106, 40, 20, color)
-  for (let j = 0; j < 10; j++) box(c, j * 7 + 161, -87, 2, 24, '#ff9c5e45')
-  disc(c, 0, -294, 3, '#ff4639')
-  c.restore()
-}
-function sunset() {
-  const c = surface(1550, 740),
-    r = seed(753)
-  box(c, 0, 0, 1550, 420, ramp(c, 0, 382, '#503c67', '#d8634e', '#ff9e45', '#ffe698'))
-  glow(c, 1025, 193, 375, '#fff198e0')
-  disc(c, 1025, 193, 94, '#fff7be')
-  for (let j = 0; j < 72; j++) {
-    let x = r() * 1550,
-      y = r() * 207,
-      w = r() * 190 + 21
-    poly(
-      c,
-      '#55274835',
-      x - w,
-      y,
-      x - 27,
-      y - 17,
-      x + 16,
-      y - 13,
-      x + w,
-      y - 2,
-      x + w + 30,
-      y + 1,
-      x - 20,
-      y + 6,
-    )
-    line(c, '#ffd27599', 1, x - w, y, x + 2, y + 5, x + w * 0.62, y)
-  }
-  for (let j = 0; j < 3; j++) {
-    let col = ['#ba6552', '#844455', '#453449'][j]
-    for (let x = 0; x < 1550; ) {
-      const h = 25 + r() * 85 + (x < 360 ? 45 : 0) - j * 18,
-        w = 9 + r() * 58
-      box(c, x, 338 - h, w, h + 45, col)
-      box(c, x + w * 0.2, 327 - h, w * 0.4, 14, col)
-      box(c, x, 338 - h, 3, h, '#ffcd7b66')
-      if (r() < 0.3) box(c, x, 300 - h, 2, 47, col)
-      for (let m = 0; m < h / 12; m++) box(c, x + 4, 342 - h + m * 9, w * 0.52, 2, '#ffb76555')
-      x += w + 3
-    }
-  }
-  crane(c, 824, 362, 0.63, '#7b4041')
-  crane(c, 1148, 367, 0.8, '#6c3b42')
-  crane(c, 430, 370, 1.18, '#392e3a')
-  crane(c, 1310, 370, 1.34, '#302734')
-  box(c, 0, 350, 1550, 55, ramp(c, 350, 50, '#ffe5ab', '#59617b', '#1a2436'))
-  for (let i = 0; i < 140; i++) box(c, r() * 1550, 351 + r() * 41, r() * 60, 1, '#fff5af77')
-  box(c, 0, 378, 1550, 368, ramp(c, 378, 308, '#a27661', '#615362', '#393f50', '#242a38'))
-  glow(c, 1010, 355, 295, '#ff9a4155')
-  return c.canvas
-}
-let sky
 // Z increases down the pier. Each stop moves the camera by 36 metres.
 function freight(c, x, y, k, sign, n) {
   if (y > 965 || k < 0.1) return
@@ -127,8 +59,8 @@ function bollard(c, x, y, k) {
   c.restore()
 }
 function portal(c, n, t) {
-  const pump = n === 9,
-    end = n === 18
+  const pump = n === 13,
+    end = n === 30
   if (pump) {
     for (const d of [-1, 1]) {
       at(c, 335 * d, -36)
@@ -182,16 +114,44 @@ function portal(c, n, t) {
   }
 }
 function dock(c, s) {
-  sky ??= sunset()
   const cam = s.rail * 36,
     move = Math.sin(cam * 0.078),
     eye = 640 + move * 78
-  c.drawImage(sky, -135 + move * 49, -10)
+  const tiles = s.classic ? [0, 0, 1, 1, 1] : [0, 0, 1, 1, 2, 2, 3, 3, 3]
+  const tile = tiles[s.stage]
+  const k = ease(clamp(s.rail - s.stage + 1, 0, 1))
+  const plate = (n) => horizon(c, 'harbours', n, move * 28, 0)
+  if (s.stage && k < 1 && tiles[s.stage - 1] !== tile) {
+    plate(tiles[s.stage - 1])
+    c.globalAlpha = k
+  }
+  plate(tile)
+  c.globalAlpha = 1
+  const cold = tile === 3
+  const light = tile === 0 ? '#ffb353' : tile === 1 ? '#50eaff' : cold ? '#84fff9' : '#ff7e36'
+  box(c, 0, 381, 1280, 339, ramp(c, 381, 339, '#050b1900', '#10172e4d', '#06102093'))
+  // Travel lights and their elongated specular pools are tied to rail depth.
+  for (let j = 8; j >= 1; j--) {
+    const z = j * 7 - (((cam % 7) + 7) % 7),
+      k = 12 / z
+    if (k > 3) continue
+    for (const d of [-1, 1]) {
+      const x = eye + d * 243 * k,
+        y = 400 + 105 * k
+      if (x < 0 || x > 1280) continue
+      at(c, x, y, k)
+      box(c, -10, -4, 20, 6, light)
+      c.scale(1, 4)
+      glow(c, 0, 10, 22, light + '6a')
+      box(c, -2, 2, 4, 20, light + '59')
+      c.restore()
+    }
+  }
   for (const j of [-12, -8.2, -5, -4.8, -0.06, 0.06, 4.8, 5, 8.2, 12]) {
     line(
       c,
-      Math.abs(j) === 5 ? '#fbd070' : '#191e2b9c',
-      Math.abs(j) === 5 ? 5 : 2,
+      Math.abs(j) === 5 ? light + '88' : '#191e2b52',
+      Math.abs(j) === 5 ? 3 : 1,
       eye,
       368,
       eye + j * 143,
@@ -213,22 +173,24 @@ function dock(c, s) {
     const n = Math.floor(cam / 9) + j + 1,
       z = 9 * n - cam,
       k = 10 / z
+    if (z > 37) continue
+    const yard = [1, 3, 7].includes(s.stage)
     for (const side of [-1, 1]) {
       const x = eye + side * (450 + Math.cos(n) * 29) * k,
         y = 368 + 123 * k
       const stack = n * side
-      if (stack % 4 !== 0) {
+      if (yard && stack % 4 !== 0 && (j < 2 || s.phase === 'ride')) {
         if (stack % 3 !== 0) freight(c, x, y - 197 * k, k, side, stack + 1)
         freight(c, x, y, k, side, stack)
       }
-      if (j < 5) bollard(c, eye + side * 365 * k, y, k)
+      if (j < 4) bollard(c, eye + side * 365 * k, y, k)
     }
-    if ([5, 9, 13, 18].includes(n) && k < 4) {
+    if ([5, 13, 30].includes(n) && k < 4 && (j === 0 || s.phase === 'ride')) {
       at(c, eye, 368, k)
       portal(c, n, s.time)
       c.restore()
     }
-    if (n % 4 === 3 && k < 3.3) {
+    if (n % 4 === 3 && k < 3.3 && (s.phase === 'ride' || (yard && j < 3))) {
       at(c, eye, 368, k)
       for (const side of [-1, 1]) {
         box(c, side * 403 - 18, -245, 36, 370, ink)
@@ -248,10 +210,17 @@ function dock(c, s) {
       c.restore()
     }
   }
-  for (let j = 0; j < 38; j++) {
-    const x = (j * 163 + 17 * s.time) % 1280,
-      y = 650 - ((j * 211 + 24 * s.time) % 624)
-    box(c, x, y, 2 + (j % 3), 2, '#ffc990bd')
+  const count = tile === 1 ? 270 : cold ? 156 : 62
+  for (let i = 0; i < count; i++) {
+    const t = s.time * (0.6 + (i % 6) * 0.23)
+    const x = (i * 171.8 + t * (cold ? 63 : 27)) % 1280
+    if (tile === 1) {
+      const y = (i * 227 + t * 736) % 760
+      line(c, '#b0eaff55', 0.9, x, y, x - 4, y + 21)
+    } else {
+      const y = (i * 197 + t * (cold ? 91 : -40)) % 735
+      disc(c, x, (735 + y) % 735, 1 + (i % 3) * 0.36, cold ? '#e4fcffb0' : '#ffbe61b0')
+    }
   }
 }
 function gun(c, t) {
@@ -272,55 +241,30 @@ function gun(c, t) {
   }
   c.restore()
 }
-function bot(c, t) {
-  const plate = t.kind === 'H' ? '#eb8b25' : '#cf4022'
-  const pale = '#ffc48a'
-  for (const d of [-1, 1]) {
-    c.save()
-    c.scale(d, 1)
-    line(c, '#1c1d27', 23, 14, 22, 24, 47, 25, 76)
-    panel(c, 13, 43, 26, 29, plate, pale)
-    panel(c, 10, 68, 39, 16, '#20212c', '#7c7984')
-    box(c, 18, 52, 18, 7, '#702820')
-    for (let j = 0; j < 3; j++) box(c, 20 + 5 * j, 53, 2, 5, ink)
-    disc(c, 13, 26, 12, ink)
-    c.restore()
-  }
-  panel(c, -36, -36, 72, 66, '#171f30', '#ffb764', 10)
-  panel(c, -32, -32, 64, 37, plate, pale, 8)
-  line(c, '#a53b27', 3, -29, -25, -17, -4, 21, -4, 29, -25)
-  poly(c, '#852831', -30, -21, 0, -12, 31, -21, 29, 0, 0, 9, -29, 0)
-  for (let j = 0; j < 3; j++) box(c, -16, 6 + j * 7, 32, 4, '#4e5769')
-  for (const d of [-1, 1]) {
-    at(c, d * 46, -12, 1, -d * 0.14)
-    panel(c, -13, -14, 26, 57, '#283447', '#fee6bc')
-    panel(c, -23, -34, 46, 36, plate, pale, 9)
-    box(c, -18, -18, 36, 11, '#ffbb45')
-    stripes(c, -17, -18, 37, 11, ink, 12)
-    box(c, -12, -31, 17, 4, '#ff9667')
-    for (let j = 0; j < 3; j++) box(c, 11 + j * 3, -29, 1.6, 8, ink)
-    c.restore()
-  }
-  at(c, -41, 7, 1)
-  gun(c, t)
-  c.restore()
-  if (t.kind === 'H') {
-    at(c, 42, 7, 1)
-    gun(c, t)
-    c.restore()
-  } else panel(c, 31, 11, 29, 26, '#1d2231', '#5e646d')
-  at(c, 0, -49 + Math.sin(t.age * 5) * 2, 1)
-  panel(c, -27, -21, 54, 43, '#101421', '#ffc68e', 11)
-  panel(c, -22, -18, 44, 12, '#555865', '#99948e', 4)
-  box(c, -21, -4, 42, 7, '#ff231e')
-  glow(c, 0, 0, 29, '#ff2513')
-  box(c, -18, -2, 36, 3, '#fff7cd')
-  for (let j = -2; j <= 2; j++) box(c, j * 5, 8, 2, 8, '#505463')
-  c.restore()
-}
 function drone(c, t) {
   const good = t.kind === '+',
     metal = good ? '#57ded8' : '#e85126'
+  if (good) {
+    arc(c, 0, 0, 60, '#64ffd3', 3, 0.73, -0.73)
+    panel(c, -42, -68, 84, 26, '#063636', '#66ffe3')
+  }
+  if (t.kind === 'V') {
+    for (const d of [-1, 1]) {
+      poly(c, ink, d * 19, -25, d * 77, -48, d * 62, 14, d * 30, 24)
+      poly(c, '#ffa926', d * 34, -25, d * 69, -41, d * 58, -18)
+      disc(c, d * 57, -20, 24, '#47536a', 8)
+      disc(c, d * 57, -21, 20, ink, 5)
+      line(
+        c,
+        '#ccd2e2',
+        3,
+        d * 57 - 19 * Math.cos(t.age * 41),
+        -20,
+        d * 57 + 19 * Math.cos(t.age * 41),
+        -20,
+      )
+    }
+  }
   for (const d of [-1, 1]) {
     at(c, d * 41, 0, 1, d * -0.23)
     panel(c, -12, -17, 24, 37, ink, white)
@@ -333,7 +277,7 @@ function drone(c, t) {
   if (good) {
     box(c, -16, -5, 32, 10, ink)
     box(c, -5, -16, 10, 32, ink)
-    text(c, 'MED', 0, -37, 18, '#adffff')
+    text(c, 'HOLD', 0, -49, 17, '#adffff')
   } else {
     disc(c, 0, 0, 21, ink)
     disc(c, 0, 0, 13, '#ff241b')
@@ -367,24 +311,99 @@ function warden(c, s) {
   box(c, x - 50, y - 112, 100, 9, '#ff321d')
   glow(c, x, y - 110, 70, '#ff1f2f')
 }
+function siege(c, s) {
+  const { x, y } = s.boss
+  const cold = s.act === 2,
+    accent = cold ? '#66faff' : '#ff9a37'
+  disc(c, x, 540, 331, '#080b199e', 43)
+  if (cold) {
+    for (let j = 0; j < 24; j++) {
+      at(c, x, y, 1, (j * TAU) / 24 + s.time * 0.23)
+      poly(c, '#23384e', -22, -170, 0, -220, 22, -164, 17, -84, -17, -84)
+      poly(c, '#8cacba', -22, -170, 0, -220, -5, -151, -17, -84)
+      line(c, accent, 4, -12, -165, 0, -195)
+      c.restore()
+    }
+  } else {
+    for (const d of [-1, 1]) {
+      at(c, x + 149 * d, y)
+      panel(c, -110, -86, 220, 217, '#222635', accent, 27)
+      panel(c, -141, 80, 282, 103, '#141d29', '#9396a3', 34)
+      for (let n = -2; n <= 2; n++) {
+        disc(c, n * 48, 132, 21, '#424856')
+        arc(c, n * 48, 132, 15, accent, 4, 0.76, d * s.time * 3)
+        disc(c, n * 48, 132, 10, ink)
+      }
+      for (let j = 0; j < 6; j++) box(c, -86, -73 + j * 26, 172, 8, '#ec7038')
+      c.restore()
+    }
+    if (s.boss.slam > 0) {
+      const q = s.boss.slam
+      box(c, 0, 536, 1280, 72, '#ff331f39')
+      box(c, 0, 564, 1280 * q, 10, '#ff8f24')
+      for (let j = 0; j < 2; j++) arc(c, x, y, 120 + 90 * q + j * 8, accent, 4, q)
+    }
+  }
+  for (const a of s.targets)
+    if (a.hp && a.side) {
+      line(c, ink, 60, x, y, a.x, a.y)
+      line(c, '#596879', 32, x, y, a.x, a.y)
+      line(c, accent, 5, x, y, a.x, a.y)
+      disc(c, a.x, a.y, 64, ink)
+      arc(c, a.x, a.y, 61, accent, 4)
+    }
+  disc(c, x, y, 103, ink)
+  for (let j = 0; j < 12; j++) arc(c, x, y, 91, accent, 9, 0.058, (j * TAU) / 12)
+}
 export function drawDock(c, s) {
   dock(c, s)
-  if (s.boss) warden(c, s)
+}
+export function dockActors(c, s) {
+  if (s.boss) s.act ? siege(c, s) : warden(c, s)
   for (const t of s.targets) {
     if (!t.hp || t.age < 0) continue
     const k = t.r / 55
-    if (!s.boss)
-      disc(c, t.x, t.y + (t.kind === '+' || t.kind === 'D' ? 213 : 78 * k), 68 * k, '#12142390', 13 * k)
+    if (!s.boss) {
+      const y = isFlying(t) ? 501 : t.y + 80 * k
+      if (!isFlying(t)) {
+        at(c, t.x, y, k)
+        c.scale(1, -0.52)
+        c.translate(0, -80)
+        c.globalAlpha = 0.19
+        if (t.kind === 'X') fuel(c)
+        else trooper(c, t)
+        c.restore()
+        disc(c, t.x - 32 * k, y, 107 * k, '#06061761', 19 * k)
+      }
+      disc(c, t.x, y, 68 * k, '#08081b93', 12 * k)
+      if (t.kind === 'L' && t.charge > 0.38) line(c, '#ff341cca', 2, t.x - 38, t.y + 8, 640, 670)
+    }
     at(c, t.x, t.y, k * (1 - 0.12 * Math.exp(-t.age * 23)))
     if (t.kind === 'X') fuel(c)
-    else if (t.kind === 'D' || t.kind === '+') drone(c, t)
-    else if (!s.boss) bot(c, t)
+    else if (isFlying(t)) drone(c, t)
+    else if (!s.boss) trooper(c, t)
     else if (t.side) {
       c.scale(2.5, 2.5)
       c.translate(0, -7)
       gun(c, t)
     }
     c.restore()
+    if (t.kind === 'V' || (s.act === 2 && t.side)) {
+      const x = t.x,
+        y = t.y + t.r + 37
+      for (const d of [-1, 1])
+        line(
+          c,
+          t.echo > 0 ? '#fff' : '#ff8c32',
+          4,
+          x - 8 + d * 7,
+          y - 6,
+          x + d * 7,
+          y,
+          x - 8 + d * 7,
+          y + 6,
+        )
+    }
   }
 }
 export function foreground(c, s) {
@@ -400,24 +419,5 @@ export function foreground(c, s) {
     box(c, 475, y + 141, 330, 6, '#313848')
     box(c, 475, y + 141, 330 * (s.ammo === 10 ? 1 : s.reload / 0.62), 6, blue)
   }
-  // The receiver follows the sight with a delayed kick.
-  at(
-    c,
-    862 + (s.x - 640) * 0.28,
-    735 + s.cover * 210 + (s.y - 350) * 0.09 + s.kick * 264,
-    1,
-    (s.x - 640) * 0.00024,
-  )
-  poly(c, ink, -27, 0, -109, -116, -105, -188, -66, -211, 1, -209, 142, -60, 154, 0)
-  poly(c, '#5c6978', -105, -188, -67, -207, -1, -204, 127, -57, 30, -54)
-  poly(c, '#30394e', -103, -180, 21, -52, 21, 25, -30, 25, -107, -109)
-  for (let j = 0; j < 4; j++) line(c, '#101826', 8, -61 + j * 15, -128 + j * 15, -60 + j * 16, -86 + j * 17)
-  panel(c, 11, -88, 134, 119, '#10151d', '#aabed5', 11)
-  panel(c, 23, -75, 110, 72, '#263446', '#ff742f', 8)
-  text(c, String(s.ammo).padStart(2, '0'), 76, -27, 41, '#abefff')
-  line(c, ink, 21, -69, -160, -55, -184, 9, -184, 29, -139)
-  box(c, -63, -190, 18, 8, hot)
-  box(c, 4, -190, 18, 8, hot)
-  if (s.kick > 0.045) glow(c, -76, -208, 175, '#ffbd40')
-  c.restore()
+  weapon(c, s)
 }
