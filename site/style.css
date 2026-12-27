@@ -932,3 +932,32 @@ dialog:has(.models) {
     height: 34px;
   }
 }
+
+.playing nav #armBtn {
+  width: auto !important;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#armBtn.ready,
+#mods.ready {
+  color: #ffde83;
+  border-color: #ffcb50;
+}
+@media (pointer: coarse), (max-width: 720px) {
+  #armBtn {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .playing h1 {
+    font-size: 14px;
+  }
+  .touch button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+
+#cabinet:has(#review:not([hidden])) :is(.touch, .hints) {
+  display: none;
+}

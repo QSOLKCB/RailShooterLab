@@ -176,7 +176,7 @@ test('hull collects shield and resupply, absorbed hit costs no hull and a third 
   advance(s, 185, { bomb: true })
   expect(summary(s, 100).novasUsed).toBe(3)
 })
-test('run/3 rejects invalid slots and malformed or multi-tick purchases', () => {
+test('current format rejects invalid slots and malformed or multi-tick purchases', () => {
   const run = pilot('pier')
   for (const fields of [
     { slot: 4 },

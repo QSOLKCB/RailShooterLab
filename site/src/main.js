@@ -1,8 +1,8 @@
-import { weapons, tracks, threshold, credits } from './arsenal.js'
+import { weapons, tracks, threshold, credits, spacing } from './arsenal.js'
 import { previewModel } from './foundry.js'
-import { create, step, summary, names, STEP, W, H, presets, starts, stages } from './sim.js'
+import { create, step, summary, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
 import { render } from './view.js'
-import { reader, record } from './tape.js'
+import { reader, record, speeds } from './tape.js'
 import { audio, sound } from './audio.js'
 
 const $ = (q) => document.querySelector(q)
@@ -32,8 +32,9 @@ try {
   const prefs = JSON.parse(localStorage.getItem(key))
   if (prefs) {
     if (Number.isInteger(prefs.start) && Object.hasOwn(starts, prefs.start)) start = prefs.start
-    if (Object.hasOwn(presets, prefs.difficulty)) difficulty = prefs.difficulty
-    if ([70, 85, 100, 115, 130].includes(prefs.speed)) speed = prefs.speed
+    if (typeof prefs.difficulty === 'string' && Object.hasOwn(presets, prefs.difficulty))
+      difficulty = prefs.difficulty
+    if (speeds.includes(prefs.speed)) speed = prefs.speed
     if (typeof prefs.shake === 'boolean') shake = prefs.shake
     muted = !!prefs.muted
     for (const game of Object.keys(loadouts)) {
@@ -47,7 +48,7 @@ function save() {
     localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, saved, loadouts }))
   } catch {}
 }
-const recordKey = (game) => (start === 1 ? '' : 'v3-' + start + '-') + game + '-' + difficulty + '-' + speed
+const recordKey = (game) => (start === 1 ? '' : 'v4-' + start + '-') + game + '-' + difficulty + '-' + speed
 function update() {
   $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
   $('#route').value = start
@@ -142,6 +143,9 @@ function info(game) {
       row('Keyboard aim / fire', 'Arrows or WASD / Z') +
       '<p>Aim for the glowing optic. Fuel cells hit nearby enemies. Spare teal medics. Hit the riot unit above its shield or wait for it to open. Break every boss emitter before firing at the core.</p>'
     : '<p>Break through each formation and destroy the boss emitters to expose the core. Move your ship off the red impact circles. Fly through green rings to repair the hull.</p>' +
+      (start === 1
+        ? ''
+        : row('Per act', 'Down ' + interceptGoal(difficulty) + ' ships or face reinforcements')) +
       row('Steer', 'Mouse, WASD or arrows') +
       row('Twin cannons', 'Hold click, Space or Z') +
       row('Touch', 'Drag to steer and fire') +
@@ -231,7 +235,8 @@ function armoury(game) {
   const ranks = state ? [...state.ranks] : [0, 0, 0]
   for (const rank of purchases) ranks[rank]++
   let available = state ? credits(state) - purchases.length : 0
-  const period = threshold({ game })
+  const first = threshold({ game }),
+    every = spacing({ game, start, version: 4 })
   const selectedWeapon = () => (state ? slot : loadouts[game])
   const models = options
     .map(
@@ -291,7 +296,8 @@ function armoury(game) {
         ? ranks.every((n) => n === 2)
           ? 'Fully upgraded'
           : available + ' mod point' + (available === 1 ? '' : 's') + '  /  '
-        : 'Run upgrades  /  ') + (ranks.every((n) => n === 2) ? '' : '1 point per ' + period + ' kills')
+        : 'Run upgrades  /  ') +
+      (ranks.every((n) => n === 2) ? '' : 'First at ' + first + ' kills, then every ' + every)
     mods.forEach((b, i) => {
       b.disabled = !available || ranks[i] >= 2
       b.querySelector('span').textContent = ranks[i] + '/2'
@@ -322,7 +328,9 @@ function armoury(game) {
   refresh()
 }
 function recording() {
-  return { ...summary(state, speed), inputs: tape }
+  const result = summary(state, speed)
+  if (!tape) return { ...result, rules: result.format, format: 'railshooterlab.stats/1' }
+  return { ...result, inputs: tape }
 }
 const review = $('#review'),
   slider = $('#position')
@@ -362,7 +370,7 @@ function report() {
   )
   const a = document.createElement('a')
   a.href = url
-  a.download = state.game + '-' + state.ticks + '.json'
+  a.download = state.game + '-' + state.ticks + (tape ? '.json' : '-stats.json')
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
@@ -377,7 +385,7 @@ function end() {
     saved[k] = s.score
     save()
   }
-  $('#pauseBtn').hidden = true
+  $('#armBtn').hidden = $('#pauseBtn').hidden = true
   show(
     names[s.game] + ' / ' + difficulty,
     s.end.won ? 'Mission clear' : 'Game over',
@@ -389,6 +397,7 @@ function end() {
       String(s.score).padStart(6, '0') +
       '</strong>' +
       (best ? ' <small>New best</small>' : '') +
+      (tape ? '' : '<p>Past ten minutes. Only statistics are available.</p>') +
       row('Stage ' + (s.stage + 1), stages(s)[s.stage]) +
       row('Targets down', s.kills) +
       row('Accuracy', stats.accuracy + '%') +
@@ -411,7 +420,7 @@ function end() {
           ]
         : []),
       ...(tape ? [['Review', showReview]] : []),
-      ['Run JSON', report],
+      [tape ? 'Run JSON' : 'Stats JSON', report],
       ['Select game', menu],
     ],
     s.game,
@@ -455,7 +464,7 @@ function menu() {
   popup.close()
   $('#arcade').hidden = false
   $('#cabinet').hidden = true
-  $('#pauseBtn').hidden = true
+  $('#armBtn').hidden = $('#pauseBtn').hidden = true
   document.body.classList.remove('playing')
   update()
   cards[selected].querySelector('.start').focus({ preventScroll: true })
@@ -488,7 +497,8 @@ function play(game) {
   state = create(game, difficulty, start)
   purchases = []
   slot = state.arsenal ? loadouts[game] : 0
-  $('#cycle').hidden = $('#mods').hidden = !state.arsenal
+  $('#armBtn').hidden = $('#cycle').hidden = $('#mods').hidden = !state.arsenal
+  markCredits()
   document.body.classList.add('playing')
   $('#arcade').hidden = true
   $('#cabinet').hidden = false
@@ -511,16 +521,27 @@ cards.forEach((card, n) => {
     else play(card.id)
   }
 })
+function markCredits() {
+  const count = state.arsenal ? credits(state) : 0
+  for (const [id, label] of [
+    ['#armBtn', 'Armoury'],
+    ['#mods', 'Mods'],
+  ]) {
+    const b = $(id)
+    b.textContent = label + (count ? ' +' + count : '')
+    b.classList.toggle('ready', count > 0)
+  }
+}
 const held = new Set(),
   pointers = new Map(),
   guards = new Set()
 let mouse = null,
   pressed = null,
   aim = null,
-  tap = false,
+  tap = null,
   reload = false,
-  bomb = false,
-  roll = false
+  bomb = null,
+  roll = null
 function resetInput() {
   held.clear()
   pointers.clear()
@@ -528,10 +549,10 @@ function resetInput() {
   stopMouseSight()
   aim = null
   pressed = null
-  tap = false
+  tap = null
   reload = false
-  bomb = false
-  roll = false
+  bomb = null
+  roll = null
 }
 function stopMouseSight() {
   mouse = null
@@ -555,7 +576,7 @@ canvas.onpointerdown = (e) => {
   if (e.button === 2) {
     if (state.game === 'pier') point(e)
     guards.add(e.pointerId)
-    roll = true
+    roll = e.pointerId
     return
   }
   if (e.button !== 0) return
@@ -563,15 +584,18 @@ canvas.onpointerdown = (e) => {
   pointers.set(e.pointerId, true)
   // A press and a move may arrive between the same two ticks. Hit-test
   // the press at its own coordinates before continuing held fire.
-  if (state.game === 'pier' && !tap) pressed = aim
-  tap = true
+  if (state.game === 'pier' && tap === null) pressed = aim
+  tap ??= e.pointerId
 }
 canvas.onpointermove = (e) => {
   if (paused || !state || state.end) return
   if (e.pointerType === 'mouse') {
+    // Never start firing from a drag that began on the surrounding UI,
+    // or from a button still held after pause or lost capture.
+    if (e.buttons && !guards.has(e.pointerId) && !pointers.has(e.pointerId)) return
     // Chording the two buttons changes pointermove.buttons without a second pointerdown.
     if (e.buttons & 2) {
-      if (!guards.has(e.pointerId)) roll = true
+      if (!guards.has(e.pointerId)) roll = e.pointerId
       guards.add(e.pointerId)
     } else guards.delete(e.pointerId)
     if (e.buttons & 1) pointers.set(e.pointerId, true)
@@ -579,12 +603,15 @@ canvas.onpointermove = (e) => {
   }
   if (e.pointerType === 'mouse' || pointers.has(e.pointerId)) point(e)
 }
+canvas.onpointerleave = (e) => {
+  if (e.pointerType === 'mouse' && !e.buttons && mouse) stopMouseSight()
+}
 function cycle(dir) {
   if (!state?.arsenal || paused || state.end || preview) return
   slot = (slot + dir + 4) % 4
 }
 $('#cycle').onclick = () => cycle(1)
-$('#mods').onclick = () => {
+$('#armBtn').onclick = $('#mods').onclick = () => {
   if (state) armoury(state.game)
 }
 let lastWheel = -Infinity
@@ -602,13 +629,21 @@ $('#guard').onpointerdown = (e) => {
   e.preventDefault()
   e.currentTarget.setPointerCapture(e.pointerId)
   guards.add(e.pointerId)
-  roll = true
+  roll = e.pointerId
 }
 $('#bomb').onpointerdown = (e) => {
   e.preventDefault()
-  bomb = true
+  bomb = e.pointerId
 }
 function release(e) {
+  if (e.type === 'pointercancel') {
+    if (tap === e.pointerId) {
+      tap = null
+      pressed = null
+    }
+    if (bomb === e.pointerId) bomb = null
+    if (roll === e.pointerId) roll = null
+  }
   pointers.delete(e.pointerId)
   guards.delete(e.pointerId)
 }
@@ -668,8 +703,8 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Space' && e.target.closest('button')) canvas.focus()
   if (k === 'Space' || k === 'KeyZ') e.preventDefault()
   if (k === 'KeyR') reload = true
-  if (k === 'KeyX') bomb = true
-  if (k.startsWith('Shift')) roll = true
+  if (k === 'KeyX') bomb = 'key'
+  if (k.startsWith('Shift')) roll = 'key'
   held.add(k)
 })
 window.addEventListener('keyup', (e) => held.delete(e.code))
@@ -694,21 +729,22 @@ function loop(now) {
       ...(purchases.length ? { buy: purchases } : {}),
       dx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
       dy: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
-      fire: tap || pointers.size > 0 || held.has('KeyZ') || (!pier && held.has('Space')),
-      guard: pier ? guards.size > 0 || held.has('Space') : roll,
+      fire: tap !== null || pointers.size > 0 || held.has('KeyZ') || (!pier && held.has('Space')),
+      guard: pier ? guards.size > 0 || held.has('Space') : roll !== null,
       reload,
-      bomb,
+      bomb: bomb !== null,
     }
     tape = record(tape, state.ticks, input)
     step(state, input)
     if (purchases.length) purchases = []
     pressed = null
-    tap = false
+    tap = null
     reload = false
-    roll = false
-    bomb = false
+    roll = null
+    bomb = null
     lag -= STEP
   }
+  if (state.events.includes('upgrade')) markCredits()
   for (const event of new Set(state.events)) sound(event)
   state.events.length = 0
   render(c, state, shake, !!mouse)

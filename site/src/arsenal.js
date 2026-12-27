@@ -16,7 +16,8 @@ export const weapons = {
       type: 'Machine pistol',
       detail: 'Rapid fire with a deep magazine. Hold to sweep a wave.',
       rounds: 18,
-      delay: 0.089,
+      delay: 0.116,
+      previousDelay: 0.089,
       damage: 1,
       tone: 'rapid',
       color: '#62ffc9',
@@ -26,7 +27,8 @@ export const weapons = {
       type: 'Scattergun',
       detail: 'Hits a cluster around the sight. Only direct fire can hit medics.',
       rounds: 6,
-      delay: 0.39,
+      delay: 0.34,
+      previousDelay: 0.39,
       damage: 2,
       tone: 'scatter',
       color: '#ffcb4a',
@@ -56,7 +58,8 @@ export const weapons = {
       name: 'Osprey R7',
       type: 'Trident',
       detail: 'Three parallel beams sweep separate targets in a wide line.',
-      delay: 0.155,
+      delay: 0.12,
+      previousDelay: 0.155,
       damage: 1,
       tone: 'fan',
       color: '#ffbb55',
@@ -104,8 +107,17 @@ export const capacity = (s, slot = s.slot) => weapons.pier[slot].rounds + 2 * s.
 export const reloadTime = (s) => 0.62 - 0.12 * s.ranks[1]
 export const maxHP = (s) => s.tune.armour + s.ranks[2]
 export const threshold = (s) => (s.game === 'pier' ? 6 : 10)
-export const credits = (s) =>
-  Math.min(6, Math.floor(s.kills / threshold(s))) - s.ranks.reduce((a, b) => a + b, 0)
+// Keep the early first point. Spread the other five across the selected
+// route so even a fresh Act III can complete the upgrade tracks.
+export function spacing(s) {
+  if (s.version !== 4) return threshold(s)
+  return (s.game === 'pier' ? 4 : 6) * (3 - s.start / 3)
+}
+export const earned = (s) =>
+  s.kills < threshold(s) ? 0 : Math.min(6, 1 + Math.floor((s.kills - threshold(s)) / spacing(s)))
+export const credits = (s) => earned(s) - s.ranks.reduce((a, b) => a + b, 0)
+export const nextPoint = (s) => threshold(s) + earned(s) * spacing(s)
+
 export function rearm(s) {
   s.clips = weapons.pier.map((_, slot) => capacity(s, slot))
   s.ammo = s.clips[s.slot]

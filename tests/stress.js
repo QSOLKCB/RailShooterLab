@@ -30,7 +30,10 @@ for (let j = 0; j < 1000; j++) {
       }
       if (state.arsenal) {
         input.slot = random(4)
-        if (credits(state) && !random(3)) input.buy = [random(3)]
+        if (credits(state) && !random(3)) {
+          const rank = random(3)
+          if (state.ranks[rank] < 2) input.buy = [rank]
+        }
         if (state.supply && !random(5)) {
           input.x = state.supply.x
           input.y = state.supply.y - (game === 'star' ? 136 : 0)
@@ -52,8 +55,10 @@ for (let j = 0; j < 1000; j++) {
   const expected = summary(state, 100)
   const recorded = JSON.parse(JSON.stringify({ ...expected, inputs: tape }))
   const seek = reader(recorded)
+  assert.deepEqual(seek(state.ticks), state)
   assert.deepEqual(summary(seek(state.ticks), 100), expected)
   seek(random(state.ticks))
+  assert.deepEqual(seek(state.ticks), state)
   assert.deepEqual(summary(seek(state.ticks), 100), expected)
   const key = game + ' / ' + expected.outcome
   totals[key] = (totals[key] || 0) + 1

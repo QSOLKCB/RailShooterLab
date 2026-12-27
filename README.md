@@ -47,13 +47,19 @@ Choose **Armoury** on either poster to preview the four weapons and pick a start
 
 ![Foundry side profiles and upgrade tracks in Pier Zero](docs/armoury.webp)
 
-**Mod points** come from kills. Earn one every six kills in Pier Zero or every ten in Starwake, up to six per run. Press **U**, choose **Armoury** in the pause menu or tap **Mods**. Each point buys one rank. Each track has two ranks. Mods apply when you resume, carry between acts and reset on restart or act retry.
+**Mod points** come from kills. The counter shows your next milestone, up to six points per run. Choose **Armoury** in the header or pause menu, press **U** or tap **Mods**. Each point buys one rank. Each track has two ranks. Mods apply when you resume, carry between acts and reset on restart or act retry.
+
+| Start | Pier Zero · kills per point | Starwake · kills per point |
+| --- | --- | --- |
+| Full campaign | First at 6, then every 12 | First at 10, then every 18 |
+| Act II | First at 6, then every 8 | First at 10, then every 12 |
+| Act III | First at 6, then every 4 | First at 10, then every 6 |
 
 - **Pier Zero** adds two rounds to each magazine per rank of Magazine. Speed loader cuts 0.12 seconds from each reload per rank. Each weapon keeps its own rounds. A swap waits for an active reload to finish.
 - **Starwake** reduces the base firing interval by 12% per Capacitor rank. Each Thrusters rank takes 0.35 seconds off the roll cooldown.
 - **Plating** adds one point of health and one to maximum armour or hull per rank in either game.
 
-**Supply diamonds** appear at each Pier Zero stop and every other Starwake formation. Shoot one at the port or fly your hull into one in space. You have up to five seconds. Overdrive cuts the firing interval by 40% for seven seconds. Shield absorbs one hit. Double damage doubles weapon damage for six seconds. Resupply restores up to two health and either refills all magazines or adds one nova.
+**Supply diamonds** appear at each Pier Zero stop and every other scheduled Starwake formation. Shoot one at the port or fly your hull into one in space. You have up to five seconds. Overdrive cuts the firing interval by 40% for seven seconds. Shield absorbs one hit. Double damage doubles weapon damage for six seconds. Resupply restores up to two health and either refills all magazines or adds one nova.
 
 ## Pier Zero
 
@@ -61,8 +67,8 @@ Choose **Armoury** on either poster to preview the four weapons and pick a start
 
 Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
 
-- Shoot the glowing optic for two extra damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks ordinary body shots until its shield opens. The optic stays vulnerable.
-- Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers.
+- Shoot the glowing optic for two extra damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks ordinary body shots until its shield opens. Aim at the highlighted optic when the plate is closed. A shot that only strikes the plate gets no hit credit. On the firing tick, a lethal shot stops the incoming attack.
+- Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers and enemies still waiting to appear.
 - Destroy both guns on **The Warden**. **Kiln Walker** has a third gun above its core. Duck through its shockwave. **Icebreaker**’s paired cannons orbit the core and fire twice.
 
 ![Casting Floor in the foundry](docs/foundry.webp)
@@ -79,7 +85,9 @@ The last round automatically sends you into cover to reload. The clock keeps run
 
 ![Chase view above the planet in Blue Orbit](docs/star.webp)
 
-Fly through 24 formations across ten flight patterns. Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
+Fly through 24 scheduled formations across ten flight patterns. Each act has 40 ships before the boss. Down **8 on Recruit**, **12 on Arcade** or **16 on Expert**. If you fall short after wave eight, reinforcements keep coming until you meet the quota. The boss arrives at the next wave boundary. The counter resets after each boss. Original keeps its fixed route.
+
+Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
 
 - **Lancers** bracket your position with two bolts. **Bombers** send a slow mine between faster shots. **Darts** weave across their formation and take one hit.
 - **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** also targets your mirror position across the screen. Leave the marked bands before they flash, then break the emitters to expose the core.
@@ -106,15 +114,15 @@ Fly through 24 formations across ten flight patterns. Aim with the sight ahead o
 | Arcade | 6 | 60 s | 1.52 s |
 | Expert | 4 | 50 s | 1.18 s |
 
-The game stores preferences and best scores for each game, route, preset and speed in browser storage when available. Run recordings stay in memory unless you export them. After ten simulation minutes a run keeps its statistics but loses its recording and review controls.
+The game stores preferences and best scores for each game, route, preset and speed in browser storage when available. Run recordings stay in memory unless you export them. Runs up to and including 72,000 ticks support replay and review. Beyond ten simulation minutes, **Stats JSON** saves a non-playable summary.
 
 ## Build a variation
 
 - Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `L` a marksman, `R` a riot unit, `V` a VTOL, `+` a courier and `X` a fuel cell.
 - The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
-- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Campaigns with the armoury use `railshooterlab.run/3` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. Older `railshooterlab.run/2` campaigns retain their previous rules in the verifier. The new campaigns use a separate scoreboard.
+- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Current campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. The verifier preserves the rules for formats 1–3. Current campaign scores have their own storage keys. The old scores stay in local storage.
 
-See [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
+See [v1.0.0 release checks and balance results](docs/RELEASE-CHECKS.md), [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
 
 ## Inspirations and credits
 

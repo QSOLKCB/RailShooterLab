@@ -1,4 +1,4 @@
-import { equipped, capacity, credits, maxHP, powers, threshold } from './arsenal.js'
+import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
 import { drawOrbit, orbitActors } from './orbit.js'
@@ -158,10 +158,10 @@ function loadout(c, s, pier) {
   const available = credits(s),
     rank = s.ranks.reduce((a, b) => a + b)
   const info = available
-    ? 'UPGRADE  +' + available
+    ? 'MOD POINTS  +' + available
     : rank === 6
       ? 'MAX RANK'
-      : 'NEXT MOD  ' + (s.kills % threshold(s)) + '/' + threshold(s)
+      : 'NEXT MOD  ' + s.kills + '/' + nextPoint(s)
   panel(c, x, 628, width, 65, dark, w.color)
   text(c, '0' + (s.slot + 1), x + 16, 656, 22, w.color, 'left')
   text(c, w.name.toUpperCase(), x + 61, 656, 21, white, 'left')
@@ -186,6 +186,21 @@ function hud(c, s, pier, mouse) {
   text(c, String(s.score).padStart(6, '0'), 47, 65, 34, white, 'left')
   text(c, '×' + Math.max(s.combo, 1), 222, 63, 24, tint, 'right')
   if (s.chain) box(c, 36, 77, (197 * s.chain) / 2.7, 3, tint)
+  if (s.goal && s.phase === 'flight') {
+    const ready = s.intercepts >= s.goal,
+      color = ready ? '#85ffc6' : s.reserves ? '#ffce55' : blue
+    panel(c, 257, 30, 174, 44, dark, color)
+    text(
+      c,
+      ready ? 'QUOTA MET' : 'DOWN ' + s.intercepts + ' / ' + s.goal,
+      344,
+      59,
+      18,
+      color,
+      'center',
+      true,
+    )
+  }
   panel(c, 446, 22, 388, 56, dark, tint)
   text(c, '0' + (s.stage + 1) + '  /  ' + stage.toUpperCase(), 640, 58, 24)
   if (s.phase === 'boss' || s.boss) {
@@ -211,7 +226,9 @@ function hud(c, s, pier, mouse) {
       ? 'BOSS'
       : s.classic
         ? s.wave + ' / 12'
-        : s.act * 8 + s.wave + ' / 24'
+        : s.reserves
+          ? 'EXTRA'
+          : s.act * 8 + s.wave + ' / 24'
   text(c, main, 1196, 65, 29, pier && s.clock < 10 ? hot : white, 'right')
   panel(c, 27, 628, 282, 65, dark, tint)
   text(c, pier ? 'ARMOUR' : 'HULL', 44, 654, 18, white, 'left', true)
@@ -242,8 +259,14 @@ function hud(c, s, pier, mouse) {
   let msg = s.notice ? s.banner : ''
   if (!msg && s.time < 4.5 && s.start < 3)
     msg = pier ? 'Shoot red   /   Spare teal medics' : 'Hold fire   /   Dodge the red bolts'
+  if (!pier && s.goal && s.time < 4.5 && !s.notice) msg = 'Down ' + s.goal + ' ships this act'
   if (s.phase === 'ride' && bossStage(s)) msg = 'Inbound   /   ' + stage
-  if (s.slot !== 3 && !msg && s.phase === 'fight' && s.targets.some((t) => t.kind === 'R' && t.hp > 0))
+  if (
+    s.slot !== 3 &&
+    !msg &&
+    s.phase === 'fight' &&
+    s.targets.some((t) => t.kind === 'R' && t.hp > 0 && t.age >= 0 && t.charge < 0.55)
+  )
     msg = 'Riot shield   /   Aim above plate'
   if (s.boss?.beam)
     msg = s.boss.beam.horizontal
@@ -266,6 +289,11 @@ function hud(c, s, pier, mouse) {
       aim = pick(s, x, y)
     if (s.game === 'star' && s.slot === 1) {
       for (const offset of [-104, 104]) arc(c, x + offset, y, 14, blue, 2)
+    }
+    const plated = aim?.kind === 'R' && aim.charge < 0.55 && s.slot !== 3 && y >= aim.y - aim.r * 0.52
+    if (plated) {
+      // Mark the exposed optic when the pointer is over the closed plate.
+      arc(c, aim.x, aim.y - aim.r * 0.85, 17, '#ffe685', 3)
     }
     const color = s.hit
       ? '#ffffff'

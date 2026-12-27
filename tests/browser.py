@@ -42,13 +42,18 @@ window.pump=()=>{
   for(const f of frames)f(ts)
   ts+=100.000001
 }
+let holding=false
 window.drive=(inputs,begin,end)=>{
+  if(!begin)holding=false
   const el=document.querySelector('canvas'), b=el.getBoundingClientRect()
   for(let tick=begin;tick<end;tick+=12){
     if(inputs[tick]){
       const i=inputs[tick]
-      el.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',pointerId:1,
-        clientX:b.x+i.x*b.width/1280,clientY:b.y+i.y*b.height/720,buttons:i.fire?1:0}))
+      const event={bubbles:true,pointerType:'mouse',pointerId:1, button:0,
+        clientX:b.x+i.x*b.width/1280,clientY:b.y+i.y*b.height/720,buttons:i.fire?1:0}
+      if(i.fire!==holding)el.dispatchEvent(new PointerEvent(i.fire?'pointerdown':'pointerup',event))
+      el.dispatchEvent(new PointerEvent('pointermove',event))
+      holding=i.fire
     }
     pump()
   }
@@ -231,13 +236,18 @@ def armoury(page, game):
     page.keyboard.press('1')
     pilot = json.loads(subprocess.check_output(['bun','tests/pilot.js',game],cwd=ROOT))
     page.evaluate('inputs=>drive(inputs,0,960)',{str(t):v for t,v in pilot['inputs']})
-    page.keyboard.press('u')
+    assert page.locator('#armBtn').text_content()=='Armoury +1'
+    if game=='pier':
+        page.keyboard.press('u')
+    else:
+        click('#armBtn')
     assert '1 mod point' in page.locator('.funds').text_content()
     click('.mod:first-child')
     assert page.locator('.mod:enabled').count() == 0
     click('.model:nth-child(2)')
     click('#options .solid')
     page.evaluate('pump();pump()')
+    assert page.locator('#armBtn').text_content()=='Armoury'
     page.keyboard.press('e')
     page.evaluate('pump()')
     page.locator('canvas').evaluate("c=>c.dispatchEvent(new WheelEvent('wheel',{deltaY:90}))")
@@ -255,13 +265,68 @@ def armoury(page, game):
     page.get_by_role('button',name='Select game').evaluate('b=>b.click()')
 
 
+def interruptions(page):
+    # Corrupt preference containers once. A later launch must still be playable.
+    page.evaluate("""localStorage.setItem('qsol.railshooterlab.1', JSON.stringify(
+        {start:99, difficulty:['Expert'], speed:-1, loadouts:{pier:-1,star:[]}}))""")
+    page.reload()
+    assert page.locator('#preset').text_content() == 'Arcade'
+    assert page.locator('#route').input_value() == '0'
+    page.set_viewport_size({'width':844,'height':390})
+    session = page.context.new_cdp_session(page)
+
+    def touch(kind, *points):
+        session.send('Input.dispatchTouchEvent', {'type':kind, 'touchPoints':list(points)})
+
+    def point(selector, finger):
+        b=page.locator(selector).bounding_box()
+        return {'id':finger,'x':b['x']+b['width']*.5,'y':b['y']+b['height']*.5}
+
+    for game in ['pier','star']:
+        page.locator('#'+game+' .start').evaluate('b=>b.click()')
+        page.evaluate("for(let i=0;i<25;i++)pump()")
+        aim=point('canvas',1)
+        # A drag into the cabinet and a cancelled touch must not consume anything.
+        page.mouse.move(4,8)
+        page.mouse.down()
+        page.mouse.move(aim['x'],aim['y'])
+        page.evaluate("pump()")
+        page.mouse.up()
+        for selector in ['canvas','#guard']+(['#bomb'] if game=='star' else []):
+            touch('touchStart',point(selector,1))
+            touch('touchCancel')
+            page.evaluate("pump()")
+        # Two independent touches should work together and be cleared by pause.
+        touch('touchStart',aim)
+        touch('touchStart',aim,point('#guard',2))
+        page.evaluate("pump();window.dispatchEvent(new Event('blur'))")
+        touch('touchEnd')
+        page.evaluate("for(let i=0;i<15;i++)pump()")
+        page.get_by_role('button',name='Resume').evaluate('b=>b.click()')
+        page.evaluate("for(let i=0;i<700;i++)pump()")
+        with page.expect_download() as download:
+            page.get_by_role('button',name='Run JSON').evaluate('b=>b.click()')
+        path=OUT/f'{game}-cancel.json'
+        download.value.save_as(path)
+        run=json.loads(path.read_text())
+        frame=288+12*(3 if game=='pier' else 4)
+        active=[(k,i) for k,i in run['inputs'] if i['fire'] or i['guard'] or i['bomb']]
+        assert active[0][0]==frame and active[0][1]['guard'] and active[0][1]['fire'],active
+        assert all(frame<=k<frame+12 and not i['bomb'] for k,i in active),active
+        assert any(k==frame+12 and not i['fire'] and not i['guard'] for k,i in run['inputs'])
+        assert run['shots']==(0 if game=='pier' else 1)
+        subprocess.run(['bun','tools/replay.js',path],cwd=ROOT,check=True,capture_output=True)
+        page.get_by_role('button',name='Select game').evaluate('b=>b.click()')
+    session.detach()
+
+
 if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p, serve() as base:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--disable-gpu'])
         for url in [base, (OUT/'RailShooterLab.html').as_uri()]:
-            for mode in ['desktop','touch','aim','armoury','pilot']:
-                mobile=mode=='touch'
+            for mode in ['interruptions','desktop','touch','aim','armoury','pilot']:
+                mobile=mode in ('touch','interruptions')
                 page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':800},has_touch=mobile, device_scale_factor=1.25 if mode=='aim' else 1)
                 errors=[]
                 page.on('pageerror',lambda err:errors.append(str(err)))
@@ -270,11 +335,13 @@ if __name__=='__main__':
                 page.set_default_timeout(5000)
                 if url.startswith('file:'):
                     page.context.set_offline(True)
-                if mode in ('pilot','aim','armoury'):
+                if mode in ('pilot','aim','armoury','interruptions'):
                     page.add_init_script(CLOCK)
                 page.goto(url)
                 page.evaluate('document.fonts.ready')
-                if mode=='aim':
+                if mode=='interruptions':
+                    interruptions(page)
+                elif mode=='aim':
                     aim_check(page)
                 elif mode=='armoury':
                     for game in ['pier','star']:

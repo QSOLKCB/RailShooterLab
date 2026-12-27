@@ -56,7 +56,7 @@ test('reject unknown, missing and cross-version starts', () => {
   const run = pilot('pier')
   for (const start of [1, 2, '3', 99, undefined]) expect(() => reader({ ...run, start })).toThrow()
   expect(() => reader({ ...run, format: 'railshooterlab.run/1' })).toThrow()
-  expect(() => reader({ ...run, format: 'railshooterlab.run/4' })).toThrow()
+  expect(() => reader({ ...run, format: 'railshooterlab.run/5' })).toThrow()
   expect(() => create('pier', 'Arcade', 2)).toThrow()
 })
 function encounter(game, check) {

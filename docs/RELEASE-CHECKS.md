@@ -1,0 +1,54 @@
+# Rail Shooter Lab · v1.0.0 release checks
+
+The candidate uses `railshooterlab.run/4`. The comparison baseline is [c37f7b5](https://github.com/QSOLKCB/RailShooterLab/commit/c37f7b511de9059ca095baddda23a125e24abec3), the first Foundry build. The [test instructions](CHECKS.md) cover the regular suite, offline package and browser setup. The checks below used Linux x86-64, Bun 1.3.6 and headless Chromium 133 and 158.
+
+## Reproduced problems and corrections
+
+| Case | What happened on the earlier build | Candidate behaviour |
+| --- | --- | --- |
+| Pier Zero · Act II fuel | Blowing the first fuel cell just after tick 270 killed the neighbouring VTOL during its spawn delay. | The blast checks visibility and vulnerability. |
+| Riot plates | A blocked body shot flashed as a hit and increased accuracy. An open plate could close before a simultaneous player shot resolved. | Only a volley that connects earns hit credit. A lethal player shot on the firing tick prevents retaliation. An optic marker helps with closed plates. |
+| Timing | The Arcade clock lasted 7,201 combat ticks. Roll could still be unavailable 222 ticks after use. | The clock expires at 7,200 combat ticks and base roll is available again at tick 222. |
+| Six bosses | The shield indicator could lag the final emitter's destruction by one tick. | The full volley resolves against the shield, then the core unlocks immediately. |
+| Starwake · avoidance | A pilot could skip every formation, kill only the ten boss parts and win even on Expert. Exiting ships could shoot off screen. | Each act requires 8, 12 or 16 formation kills. Reserve waves allow recovery. Exiting ships stop firing outside the visible attack area. |
+| Input | A cancelled tap could consume an action. A drag that started outside the canvas could fire. | Cancelled presses are cleared. The cabinet requires a press inside the game before held fire can start. |
+| Recordings | Invalid game or preset types, invalid speeds and impossible purchases could pass through the reader. A run longer than ten minutes could offer an unusable replay file. | Validate metadata, control rows and purchases. After 72,000 ticks offer statistics only. |
+
+Earlier recordings retain their original simulation rules. Scores are separate for the new campaigns. The checks replayed four player-supplied files from formats 1 and 3 and saved campaign runs from formats 2 and 3. Player inputs are excluded from this repository.
+
+## Balance experiment
+
+[The trial driver](../tests/balance.js) tests both versions with identical seed sets. It samples visible targets every 28–46 ticks (about 233–383 ms), holds each aim and adds up to 38 horizontal and 32 vertical units of error on the 1280 × 720 sight plane. It knows target positions and attack timings. It does not edit the game state. The same decisions can lead to different later targets as the game changes.
+
+- **Basic** uses one weapon, skips manual defence and buys no upgrades. Automatic reloads and incidental Starwake pickups still apply.
+- **Defensive** also seeks dock supplies, takes cover or rolls on warnings and spends points in menu order. Neither policy fires novas.
+
+Run from the repository root. Each command emits one JSON line per game, preset and policy. Times average successful clears only. Damage averages all attempts. The first two commands cover 12 tuning seeds per condition. The second pair uses 24 fresh seeds per condition.
+
+```sh
+bun tests/balance.js 3 12
+bun tests/balance.js 4 12
+bun tests/balance.js 3 24 12
+bun tests/balance.js 4 24 12
+```
+
+### Expert · 24 fresh seeds per weapon and policy
+
+| Game | Weapon | Basic wins before | Basic wins now | Defensive wins now | Defensive mean time now |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Pier Zero | Tern P4 | 21 | 21 | 24 | 72.4 s |
+| Pier Zero | Swift S6 | 24 | 24 | 24 | 64.7 s |
+| Pier Zero | Heron H8 | 24 | 24 | 24 | 69.2 s |
+| Pier Zero | Peregrine S9 | 24 | 24 | 24 | 70.6 s |
+| Starwake | Ibis I8 | 17 | 17 | 24 | 159.2 s |
+| Starwake | Osprey R7 | 1 | 13 | 24 | 161.0 s |
+| Starwake | Kingfisher K7 | 17 | 18 | 24 | 161.6 s |
+| Starwake | Puffin P6 | 24 | 24 | 24 | 157.2 s |
+
+Both policies cleared every Recruit and Arcade trial on these fresh seeds. Across all three presets and both policies the candidate cleared 1,125 of 1,152 fresh trials. The baseline cleared 1,112. These are synthetic comparisons, not predictions of human win rates.
+
+The nominal Swift interval increased from 89 to 116 ms, Heron fell from 390 to 340 ms and Osprey fell from 155 to 120 ms. Actual shots resolve on 120 Hz ticks. With defence, the Expert gap between the fastest and slowest average clear fell from 10.0 to 7.7 seconds in Pier Zero and from 11.6 to 4.4 seconds in Starwake. The final mod rank moved from stage 5 to 8 in Pier Zero and from 4 to 7 in Starwake. Shorter routes have closer milestones.
+
+## Remaining playtests
+
+The automated pilot still favours Swift for speed and Puffin for forgiving splash damage. Try the same section with each weapon on a physical mouse and touchscreen. Record missed shots, first mod purchase, reserve waves and whether incoming warnings are legible. The audio check measures synthesised samples. Speaker output and input latency need hardware checks. Firefox and Safari remain unverified.

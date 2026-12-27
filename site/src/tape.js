@@ -1,7 +1,8 @@
 // A new row starts at the zero-based tick where the controls changed.
 // Keeping inputs instead of screenshots lets the two games share a scrubber.
-import { step, create } from './sim.js'
+import { step, create, names, presets } from './sim.js'
 
+export const speeds = [70, 85, 100, 115, 130]
 export function record(tape, tick, input) {
   if (!tape) return null
   if (tick >= 120 * 600) return null
@@ -27,9 +28,15 @@ export function record(tape, tick, input) {
 export function reader(run) {
   let s, row
   if (
+    !run ||
+    typeof run.game !== 'string' ||
+    !Object.hasOwn(names, run.game) ||
+    typeof run.mode !== 'string' ||
+    !Object.hasOwn(presets, run.mode) ||
+    !speeds.includes(run.speed) ||
     !(
       (run.format === 'railshooterlab.run/1' && !Object.hasOwn(run, 'start')) ||
-      (['railshooterlab.run/2', 'railshooterlab.run/3'].includes(run.format) &&
+      (['railshooterlab.run/2', 'railshooterlab.run/3', 'railshooterlab.run/4'].includes(run.format) &&
         [0, 3, 6].includes(run.start))
     ) ||
     !Number.isInteger(run.ticks) ||
@@ -41,12 +48,17 @@ export function reader(run) {
   )
     throw Error('Missing or invalid rail recording')
   const version = Number(run.format.at(-1))
-  for (const [idx, [tick, input]] of run.inputs.entries()) {
+  for (const [idx, entry] of run.inputs.entries()) {
+    if (!Array.isArray(entry) || entry.length !== 2) throw Error('Invalid row ' + idx)
+    const [tick, input] = entry
     if (
       !Number.isInteger(tick) ||
-      ('slot' in input && (version !== 3 || ![0, 1, 2, 3].includes(input.slot))) ||
+      !input ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      ('slot' in input && (version < 3 || ![0, 1, 2, 3].includes(input.slot))) ||
       ('buy' in input &&
-        (version !== 3 ||
+        (version < 3 ||
           !Array.isArray(input.buy) ||
           !input.buy.length ||
           input.buy.length > 6 ||
@@ -69,7 +81,11 @@ export function reader(run) {
     while (s.ticks < tick) {
       if (s.end) throw Error('Inputs extend beyond game over')
       if (run.inputs[row + 1]?.[0] === s.ticks) row++
-      step(s, run.inputs[row][1])
+      const input = run.inputs[row][1]
+      const spent = input.buy ? s.ranks.reduce((a, b) => a + b) : 0
+      step(s, input)
+      if (input.buy && s.ranks.reduce((a, b) => a + b) !== spent + input.buy.length)
+        throw Error('Impossible mod purchase on row ' + row)
       s.events.length = 0
     }
     return s
