@@ -636,10 +636,7 @@ canvas {
     display: none;
   }
   .touch {
-    position: absolute;
-    bottom: 4px;
-    right: 8px;
-    width: 33%;
+    position: static;
     height: 40px;
   }
   .touch button {
@@ -712,5 +709,226 @@ canvas.mouse-sight {
   #preset {
     width: 100%;
     font-size: 11px;
+  }
+}
+
+.locker {
+  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
+  background: #0b111ccf;
+  color: var(--accent);
+  flex: 1;
+}
+dialog:has(.models) {
+  width: min(860px, 96vw);
+  padding: clamp(14px, 3.2vmin, 32px);
+}
+.models,
+.upgrades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.model,
+.mod {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  padding: 13px;
+  gap: 6px;
+  height: auto;
+  min-width: 0;
+}
+.model {
+  background:
+    repeating-linear-gradient(0deg, #b9dfff08 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, #b9dfff08 0 1px, transparent 1px 22px), #0d121c;
+}
+.model:hover,
+.model[aria-pressed='true'] {
+  background: radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--signal) 18%, #121b26), #0d121c);
+  border-color: var(--signal);
+}
+.model[aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--signal);
+}
+.model img {
+  width: 100%;
+  aspect-ratio: 512/332;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 4px #0007);
+}
+.model b {
+  font:
+    normal clamp(13px, 1.6vw, 18px) Russo,
+    sans-serif;
+}
+.model small,
+.funds {
+  color: var(--signal);
+  font: bold 12px var(--mono);
+  text-transform: uppercase;
+}
+#spec {
+  min-height: 3em;
+}
+#spec b {
+  color: white;
+  margin-right: 6px;
+}
+.funds {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin: 14px 0 10px;
+}
+.upgrades {
+  grid-template-columns: repeat(3, 1fr);
+}
+.mod {
+  font-weight: 500;
+  background: #101721;
+  border-color: var(--accent);
+  color: white;
+}
+.mod b {
+  width: 100%;
+  font-size: 14px;
+}
+.mod span {
+  float: right;
+  color: var(--accent);
+}
+.mod small {
+  color: #bbc6dc;
+}
+.mod:disabled {
+  border-color: #333d4c;
+  cursor: default;
+}
+.guide {
+  font-size: 14px;
+  color: #abbacf;
+}
+@media (max-width: 1100px) {
+  .actions {
+    gap: 7px;
+  }
+  .actions button {
+    padding: 0 8px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .actions .help svg {
+    display: none;
+  }
+  .hints {
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+}
+@media (max-width: 720px) {
+  .models {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .model,
+  .mod {
+    padding: 8px;
+    gap: 3px;
+  }
+  .model small {
+    font-size: 10px;
+  }
+  .model img {
+    height: clamp(47px, 9vh, 80px);
+  }
+  .upgrades {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .mod {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .mod b,
+  .mod small {
+    font-size: 12px;
+  }
+  #spec,
+  .guide {
+    font-size: 13px;
+  }
+  dialog:has(.models) h2 {
+    margin-bottom: 10px;
+  }
+  dialog:has(.models) #options {
+    margin-top: 10px;
+  }
+  .actions .solid svg {
+    display: none;
+  }
+  .actions button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  .touch {
+    gap: 5px;
+  }
+  .touch button {
+    font-size: 14px;
+    padding: 0 8px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .touch {
+    width: min(90%, 390px);
+    gap: 4px;
+  }
+  .touch button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  dialog:has(.models) {
+    padding: 12px;
+  }
+  dialog:has(.models) h2 {
+    font-size: 21px;
+    margin: 0 0 6px;
+  }
+  .models {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .model img {
+    height: 48px;
+  }
+  .model,
+  .mod {
+    padding: 6px;
+    gap: 2px;
+  }
+  .model small,
+  .mod small {
+    font-size: 10px;
+  }
+  .upgrades {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .mod {
+    display: flex;
+  }
+  .guide {
+    display: none;
+  }
+  #spec,
+  .funds,
+  dialog:has(.models) #options {
+    font-size: 12px;
+    margin: 6px 0;
+    min-height: 0;
+  }
+  dialog:has(.models) #options button {
+    flex-basis: 42%;
+    height: 34px;
   }
 }

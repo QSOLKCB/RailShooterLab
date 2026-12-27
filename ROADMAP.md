@@ -2,6 +2,7 @@
 
 | Experiment | Starting point | Next measurement |
 | --- | --- | --- |
+| Armoury | Four weapons per game, four supply types and three two-rank tracks per game | Compare per-weapon hit rates and clear times with human players. Check whether the first point arrives in time to help new players. |
 | Pier Zero | Six-lane waves, three bosses and cursor alignment at multiple sizes | Replay a final-second shot at several duck timings and compare blocks, hits and reloads. |
 | Starwake | Twenty-four formations, three bosses and mirrored beam lanes | Compare three roll cooldowns on one flight. Measure damage and lost firing time before adding solid obstacles. |
 | Input | Pointer, keyboard and emulated touch | Check physical phones in both orientations, pointer interruption and simultaneous steering and roll. Investigate calibrated light-gun and gamepad support. |

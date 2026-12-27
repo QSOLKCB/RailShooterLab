@@ -111,7 +111,15 @@ def smoke(page, touch):
         if touch:
             page.set_viewport_size({'width':844,'height':390})
             assert page.locator('#guard').is_visible()
+            page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+            assert page.evaluate("document.querySelector('canvas').getBoundingClientRect().bottom<=document.querySelector('.touch').getBoundingClientRect().top+1")
             page.set_viewport_size({'width':390,'height':844})
+            page.locator('#cycle').tap()
+            page.wait_for_timeout(120)
+            page.locator('#mods').tap()
+            assert page.locator('.model').nth(1).get_attribute('aria-pressed') == 'true'
+            page.locator('.model').nth(2).tap()
+            page.locator('#options .solid').tap()
             page.touchscreen.tap(x,y)
             page.locator('#guard').tap()
             if name=='star':
@@ -185,12 +193,74 @@ def aim_check(page):
     subprocess.run(['bun','tools/replay.js',path],cwd=ROOT,check=True,capture_output=True)
 
 
+def armoury(page, game):
+    def click(selector):
+        page.locator(selector).evaluate('el=>el.click()')
+
+    click('#'+game+' .locker')
+    images = page.locator('.model img')
+    assert images.count() == 4
+    assert len(set(images.evaluate_all('list=>list.map(img=>img.src)'))) == 4
+    # Rendered equipment should have a clear border around the model.
+    assert images.evaluate_all("""async list=>{
+        for (const img of list){
+            await img.decode()
+            const c=document.createElement('canvas')
+            const w=c.width=img.naturalWidth,h=c.height=img.naturalHeight
+            const ctx=c.getContext('2d')
+            ctx.drawImage(img,0,0)
+            const pixels=ctx.getImageData(0,0,w,h).data
+            let count=0
+            for(let i=0;i<w*h;i++){
+                if(pixels[i*4+3]){
+                    if(!Math.floor(i/w)||i>=w*(h-1)||!(i%w)||i%w===w-1) return false
+                    count++
+                }
+            }
+            if(count<5000) return false
+        }
+        return true
+    }"""), game
+    click('.model:nth-child(4)')
+    click('#options button:last-child')
+    page.reload()
+    click('#'+game+' .locker')
+    assert page.locator('.model').nth(3).get_attribute('aria-pressed') == 'true'
+    click('#options .solid')
+    page.evaluate('pump()')
+    page.keyboard.press('1')
+    pilot = json.loads(subprocess.check_output(['bun','tests/pilot.js',game],cwd=ROOT))
+    page.evaluate('inputs=>drive(inputs,0,960)',{str(t):v for t,v in pilot['inputs']})
+    page.keyboard.press('u')
+    assert '1 mod point' in page.locator('.funds').text_content()
+    click('.mod:first-child')
+    assert page.locator('.mod:enabled').count() == 0
+    click('.model:nth-child(2)')
+    click('#options .solid')
+    page.evaluate('pump();pump()')
+    page.keyboard.press('e')
+    page.evaluate('pump()')
+    page.locator('canvas').evaluate("c=>c.dispatchEvent(new WheelEvent('wheel',{deltaY:90}))")
+    page.evaluate('for(let i=0;i<720;i++)pump()')
+    with page.expect_download() as download:
+        page.get_by_role('button',name='Run JSON').evaluate('b=>b.click()')
+    path=OUT/f'{game}-mod.json'
+    download.value.save_as(path)
+    run=json.loads(path.read_text())
+    assert run['upgrades']==[1,0,0]
+    assert run['weapon']==('Peregrine S9' if game=='pier' else 'Puffin P6')
+    assert {i['slot'] for _,i in run['inputs']}=={0,1,2,3}
+    assert [(k,i['buy']) for k,i in run['inputs'] if 'buy' in i]==[(960,[0])]
+    subprocess.run(['bun','tools/replay.js',path],cwd=ROOT,check=True,capture_output=True)
+    page.get_by_role('button',name='Select game').evaluate('b=>b.click()')
+
+
 if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p, serve() as base:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--disable-gpu'])
         for url in [base, (OUT/'RailShooterLab.html').as_uri()]:
-            for mode in ['desktop','touch','aim','pilot']:
+            for mode in ['desktop','touch','aim','armoury','pilot']:
                 mobile=mode=='touch'
                 page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':800},has_touch=mobile, device_scale_factor=1.25 if mode=='aim' else 1)
                 errors=[]
@@ -200,12 +270,15 @@ if __name__=='__main__':
                 page.set_default_timeout(5000)
                 if url.startswith('file:'):
                     page.context.set_offline(True)
-                if mode in ('pilot','aim'):
+                if mode in ('pilot','aim','armoury'):
                     page.add_init_script(CLOCK)
                 page.goto(url)
                 page.evaluate('document.fonts.ready')
                 if mode=='aim':
                     aim_check(page)
+                elif mode=='armoury':
+                    for game in ['pier','star']:
+                        armoury(page,game)
                 elif mode=='pilot':
                     for name in ['pier','star']:
                         validate(page,name)

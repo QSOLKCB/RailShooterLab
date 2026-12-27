@@ -59,7 +59,7 @@ export function mesh() {
       color,
     )
   }
-  return { vertices, faces, part, plate, badge }
+  return { vertices, faces, part, plate, badge, solid }
 }
 const spans = new Spans()
 const channel = (x) => clamp(Math.round(x), 0, 255)

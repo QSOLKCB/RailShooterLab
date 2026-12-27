@@ -23,3 +23,11 @@ Font files are redistributed under the SIL Open Font License 1.1.
 Russo One from @fontsource/russo-one 5.2.6, Latin normal 400.
 Space Grotesk from QSOLKCB/3DLab commit 2825b6b4afdc93defd587a367740585a96bcf334.
 See site/assets/Russo-OFL.txt and site/assets/Space-OFL.txt.
+
+QSOLKCB/WEAPON-MODEL-FOUNDRY 4b53549ec576ed1c095efe66a33c7982f807aa0e
+Apache License 2.0, Trent Slade and contributors, QSOL-IMC.
+tools/foundry.py selects and repacks art/{tern,swift,heron,peregrine,
+ibis,osprey,kingfisher,puffin}.json in site/src/foundry-data.js.
+site/src/foundry.js adapts handoff/002A/model.py profile extrusion to
+the lab's camera and palette. Starwake replaces grips and stocks with
+wing mounts. Weapon behaviour and game effects are original to this lab.

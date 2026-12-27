@@ -1,3 +1,4 @@
+import { equipped, capacity, credits, maxHP, powers, threshold } from './arsenal.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
 import { drawOrbit, orbitActors } from './orbit.js'
@@ -102,6 +103,21 @@ function effects(c, s, pier) {
       line(c, '#ff4b2b', 13, x, y, 640, 670)
       line(c, white, 4, x, y, 640, 670)
       glow(c, x, y, 160, '#ff4e1e')
+    } else if (e.kind === 'burst') {
+      arc(c, x, y, 8 + t * e.size, e.color, 6 * (1 - t))
+      glow(c, x, y, e.size, e.color + '59')
+    } else if (e.kind === 'link') {
+      let ax = e.ox,
+        ay = e.oy
+      const jitter = seed(1 + Math.floor(s.time * 25))
+      for (let i = 1; i <= 9; i++) {
+        const bx = e.ox + ((x - e.ox) * i) / 9 + (i === 9 ? 0 : 24 * jitter() - 12),
+          by = e.oy + ((y - e.oy) * i) / 9 + (i === 9 ? 0 : 24 * jitter() - 12)
+        line(c, e.color, 8, ax, ay, bx, by)
+        line(c, white, 3, ax, ay, bx, by)
+        ax = bx
+        ay = by
+      }
     } else if (e.kind === 'shot') {
       const emit = (ox, oy) => {
         line(c, e.color, 7, ox, oy, x, y)
@@ -119,6 +135,48 @@ function effects(c, s, pier) {
   }
 }
 const dark = '#090e1ce0'
+function cargo(c, s, pier) {
+  const { x, y, kind, life } = s.supply
+  const { color, symbol, name } = powers[kind]
+  const r = pier ? 39 : 58
+  at(c, x, y)
+  glow(c, 0, 0, r * 1.7, color + '77')
+  arc(c, 0, 0, r, ink, 9)
+  arc(c, 0, 0, r, color, 5, life / 5)
+  poly(c, dark, -30, 0, 0, -30, 30, 0, 0, 30)
+  text(c, symbol, 0, 10, 28, color)
+  const label = (pier ? 'SHOOT' : 'FLY IN') + '  /  ' + name.toUpperCase()
+  const width = label.length * 10 + 26
+  panel(c, -width / 2, -r - 38, width, 28, dark, color)
+  text(c, label, 0, -r - 18, 16, color, 'center', true)
+  c.restore()
+}
+function loadout(c, s, pier) {
+  const w = equipped(s),
+    x = pier ? 327 : 903,
+    width = pier ? 292 : 342
+  const available = credits(s),
+    rank = s.ranks.reduce((a, b) => a + b)
+  const info = available
+    ? 'UPGRADE  +' + available
+    : rank === 6
+      ? 'MAX RANK'
+      : 'NEXT MOD  ' + (s.kills % threshold(s)) + '/' + threshold(s)
+  panel(c, x, 628, width, 65, dark, w.color)
+  text(c, '0' + (s.slot + 1), x + 16, 656, 22, w.color, 'left')
+  text(c, w.name.toUpperCase(), x + 61, 656, 21, white, 'left')
+  text(c, info, x + 16, 681, 17, available ? '#ffe176' : '#c1cada', 'left', true)
+  for (let i = 0; i < 6; i++) box(c, x + width - 101 + i * 14, 670, 10, 10, i < rank ? w.color : '#455369')
+  const active = [
+    s.boost ? 'FAST ' + Math.ceil(s.boost) + 's' : '',
+    s.shield ? 'SHIELD' : '',
+    s.surge ? '×2 ' + Math.ceil(s.surge) + 's' : '',
+  ].filter(Boolean)
+  if (active.length) {
+    panel(c, 27, 587, 282, 34, dark, '#ffe176')
+    text(c, active.join('  '), 168, 610, 17, '#ffe176', 'center', true)
+  }
+}
 function hud(c, s, pier, mouse) {
   const tint = pier ? '#ff8547' : blue
   const stage = stages(s)[s.stage]
@@ -157,14 +215,17 @@ function hud(c, s, pier, mouse) {
   text(c, main, 1196, 65, 29, pier && s.clock < 10 ? hot : white, 'right')
   panel(c, 27, 628, 282, 65, dark, tint)
   text(c, pier ? 'ARMOUR' : 'HULL', 44, 654, 18, white, 'left', true)
-  const w = 245 / s.tune.armour
-  for (let i = 0; i < s.tune.armour; i++)
+  if (s.arsenal) loadout(c, s, pier)
+  const w = 245 / maxHP(s)
+  for (let i = 0; i < maxHP(s); i++)
     box(c, 45 + w * i, 665, w - 4, 14, i < s.hp ? (s.hp < 3 ? hot : tint) : '#3e4655')
   if (pier) {
     panel(c, 1001, 628, 244, 65, dark, tint)
     text(c, 'MAG', 1019, 654, 18, white, 'left', true)
-    for (let i = 0; i < 10; i++) box(c, 1019 + 21 * i, 664, 17, 14, i < s.ammo ? tint : '#3e4655')
-    text(c, s.ammo + ' / 10', 1225, 654, 18, white, 'right', true)
+    const unit = 210 / capacity(s)
+    for (let i = 0; i < capacity(s); i++)
+      box(c, 1019 + unit * i, 664, unit * 0.8, 14, i < s.ammo ? tint : '#3e4655')
+    text(c, s.ammo + ' / ' + capacity(s), 1225, 654, 18, white, 'right', true)
   } else {
     panel(c, 362, 655, 215, 38, dark, tint)
     text(c, 'NOVA  ' + s.bombs, 471, 681, 19, tint)
@@ -179,10 +240,10 @@ function hud(c, s, pier, mouse) {
     )
   }
   let msg = s.notice ? s.banner : ''
-  if (s.time < 4.5 && s.start < 3)
+  if (!msg && s.time < 4.5 && s.start < 3)
     msg = pier ? 'Shoot red   /   Spare teal medics' : 'Hold fire   /   Dodge the red bolts'
   if (s.phase === 'ride' && bossStage(s)) msg = 'Inbound   /   ' + stage
-  if (s.phase === 'fight' && s.targets.some((t) => t.kind === 'R' && t.hp > 0))
+  if (s.slot !== 3 && !msg && s.phase === 'fight' && s.targets.some((t) => t.kind === 'R' && t.hp > 0))
     msg = 'Riot shield   /   Aim above plate'
   if (s.boss?.beam)
     msg = s.boss.beam.horizontal
@@ -203,6 +264,9 @@ function hud(c, s, pier, mouse) {
     const x = s.x,
       y = s.y,
       aim = pick(s, x, y)
+    if (s.game === 'star' && s.slot === 1) {
+      for (const offset of [-104, 104]) arc(c, x + offset, y, 14, blue, 2)
+    }
     const color = s.hit
       ? '#ffffff'
       : aim?.neutral && aim.kind === '+'
@@ -251,6 +315,7 @@ export function render(c, s, shake = true, mouse = false) {
   // Only the scenery shakes. Projected targets, warnings, tracers and
   // the cursor all share the same unmodified 1280 x 720 sight plane.
   c.restore()
+  if (s.supply) cargo(c, s, pier)
   if (pier) dockActors(c, s)
   else orbitActors(c, s)
   markers(c, s, pier)

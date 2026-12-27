@@ -1,5 +1,12 @@
 // Short game effects only. No samples, streams or timers.
 const tones = {
+  rapid: [305, 66, 0.09, 0.14, 'square'],
+  scatter: [148, 24, 0.28, 0.26, 'triangle'],
+  rail: [1180, 47, 0.34, 0.17, 'sawtooth'],
+  fan: [610, 92, 0.15, 0.09, 'square'],
+  arc: [1800, 180, 0.18, 0.1, 'sine'],
+  plasma: [325, 62, 0.36, 0.17, 'sawtooth'],
+  upgrade: [320, 1440, 0.36, 0.16, 'triangle'],
   alarm: [470, 115, 0.6, 0.17, 'square'],
   laser: [890, 128, 0.12, 0.075, 'sawtooth'],
   shot: [215, 45, 0.18, 0.24, 'triangle'],
@@ -43,7 +50,7 @@ export function sound(id) {
   osc.connect(env)
   osc.start()
   osc.stop(now + duration)
-  if (['shot', 'blast', 'block'].includes(id)) {
+  if (['shot', 'scatter', 'rail', 'rapid', 'blast', 'block'].includes(id)) {
     const source = context.createBufferSource()
     source.buffer = noise
     source.connect(env)

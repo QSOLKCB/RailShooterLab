@@ -1,3 +1,5 @@
+import { weapons, tracks, threshold, credits } from './arsenal.js'
+import { previewModel } from './foundry.js'
 import { create, step, summary, names, STEP, W, H, presets, starts, stages } from './sim.js'
 import { render } from './view.js'
 import { reader, record } from './tape.js'
@@ -23,6 +25,9 @@ let start = 0,
   muted = false,
   shake = !matchMedia('(prefers-reduced-motion: reduce)').matches
 let saved = {}
+const loadouts = { pier: 0, star: 0 }
+let slot = 0,
+  purchases = []
 try {
   const prefs = JSON.parse(localStorage.getItem(key))
   if (prefs) {
@@ -31,18 +36,22 @@ try {
     if ([70, 85, 100, 115, 130].includes(prefs.speed)) speed = prefs.speed
     if (typeof prefs.shake === 'boolean') shake = prefs.shake
     muted = !!prefs.muted
+    for (const game of Object.keys(loadouts)) {
+      if ([0, 1, 2, 3].includes(prefs.loadouts?.[game])) loadouts[game] = prefs.loadouts[game]
+    }
     if (prefs.saved && typeof prefs.saved === 'object') saved = prefs.saved
   }
 } catch {}
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, saved }))
+    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, saved, loadouts }))
   } catch {}
 }
-const recordKey = (game) => (start === 1 ? '' : 'v2-' + start + '-') + game + '-' + difficulty + '-' + speed
+const recordKey = (game) => (start === 1 ? '' : 'v3-' + start + '-') + game + '-' + difficulty + '-' + speed
 function update() {
   $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
   $('#route').value = start
+  for (const card of cards) card.querySelector('.locker').hidden = start === 1
   cards.forEach(
     (card) =>
       (card.querySelector('output').textContent = String(Number(saved[recordKey(card.id)]) || 0).padStart(
@@ -137,12 +146,23 @@ function info(game) {
       row('Twin cannons', 'Hold click, Space or Z') +
       row('Touch', 'Drag to steer and fire') +
       row('Defensive roll', 'Shift, right click or Roll') +
-      row('Nova blast', 'X or Nova · two per run') +
+      row('Nova blast', start === 1 ? 'X or Nova · two per run' : 'X or Nova · two at launch') +
       '<p>The sight sits ahead of your ship. Leave marked lanes before the beam fires. Parallax sweeps across the screen. Eclipse locks two lanes.</p>'
   show(
     'Controls',
     names[game],
-    row('Route', starts[start]) + description + row('Pause', 'Esc or P'),
+    row('Route', starts[start]) +
+      description +
+      (start === 1
+        ? ''
+        : row('Swap weapon', '1–4, Q / E, wheel or Swap') +
+          row('Armoury', 'U, pause or Mods') +
+          '<p>' +
+          (pier ? 'Shoot the supply diamonds.' : 'Steer the hull into supply diamonds.') +
+          ' Overdrive speeds up fire for 7 s. Double damage lasts 6 s. Shield stops one hit. Resupply restores up to two health and ' +
+          (pier ? 'refills all magazines.' : 'adds one nova.') +
+          '</p>') +
+      row('Pause', 'Esc or P'),
     [
       [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
       ['Back', () => (state ? pause() : popup.close())],
@@ -204,6 +224,103 @@ $('#settings').onclick = () => {
   fill(difficulty, speed, shake)
 }
 $('#settings').setAttribute('aria-label', 'Lab settings')
+function armoury(game) {
+  if (start === 1 || preview || state?.end) return
+  if (state && !paused) pause()
+  const options = weapons[game]
+  const ranks = state ? [...state.ranks] : [0, 0, 0]
+  for (const rank of purchases) ranks[rank]++
+  let available = state ? credits(state) - purchases.length : 0
+  const period = threshold({ game })
+  const selectedWeapon = () => (state ? slot : loadouts[game])
+  const models = options
+    .map(
+      (w, i) => `
+    <button class="model" style="--signal:${w.color}">
+      <small>0${i + 1} / ${w.type}</small>
+      <img alt="" src="${previewModel(w).toDataURL()}">
+      <b>${w.name}</b>
+    </button>`,
+    )
+    .join('')
+  const upgrades = tracks[game]
+    .map(
+      ([title, desc]) => `
+    <button class="mod"><b>${title} <span></span></b><small>${desc}</small></button>`,
+    )
+    .join('')
+  show(
+    names[game] + ' / Foundry',
+    'Armoury',
+    '<div class="models">' +
+      models +
+      '</div><p id="spec"></p>' +
+      '<div class="funds"></div><div class="upgrades">' +
+      upgrades +
+      '</div>' +
+      '<p class="guide">' +
+      (game === 'pier' ? 'Shoot supply diamonds' : 'Fly your ship into supply diamonds') +
+      ' for boosts. Mods last until the end of this run.</p>',
+    [
+      [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
+      ['Back', () => (state ? pause() : popup.close())],
+    ],
+    game,
+  )
+  const guns = [...popup.querySelectorAll('.model')],
+    mods = [...popup.querySelectorAll('.mod')]
+  function refresh() {
+    const id = selectedWeapon(),
+      w = options[id]
+    guns.forEach((b, i) => b.setAttribute('aria-pressed', i === id))
+    const rounds = w.rounds ? ' · ' + (w.rounds + 2 * ranks[0]) + ' rounds' : ''
+    const interval = w.delay * (w.rounds ? 1 : 1 - 0.12 * ranks[0])
+    $('#spec').innerHTML =
+      '<b>' +
+      w.name +
+      ' · ' +
+      w.damage +
+      ' DMG · ' +
+      Math.round(interval * 1000) +
+      ' ms' +
+      rounds +
+      '</b> ' +
+      w.detail
+    $('.funds').textContent =
+      (state
+        ? ranks.every((n) => n === 2)
+          ? 'Fully upgraded'
+          : available + ' mod point' + (available === 1 ? '' : 's') + '  /  '
+        : 'Run upgrades  /  ') + (ranks.every((n) => n === 2) ? '' : '1 point per ' + period + ' kills')
+    mods.forEach((b, i) => {
+      b.disabled = !available || ranks[i] >= 2
+      b.querySelector('span').textContent = ranks[i] + '/2'
+    })
+  }
+  guns.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        if (state) slot = i
+        else {
+          loadouts[game] = i
+          save()
+        }
+        sound('select')
+        refresh()
+      }),
+  )
+  mods.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        if (!available || ranks[i] >= 2) return
+        purchases.push(i)
+        ranks[i]++
+        available--
+        refresh()
+      }),
+  )
+  refresh()
+}
 function recording() {
   return { ...summary(state, speed), inputs: tape }
 }
@@ -277,6 +394,7 @@ function end() {
       row('Accuracy', stats.accuracy + '%') +
       row('Best combo', '×' + s.bestChain) +
       row('Simulation time', stats.seconds + ' s') +
+      (s.arsenal ? row('Supplies / mods', s.powerups + ' / ' + s.ranks.reduce((a, b) => a + b)) : '') +
       (s.game === 'pier' ? row('Shots blocked', s.blocked) : row('Bolts evaded', s.dodged)),
     [
       ['Play again', () => play(s.game)],
@@ -310,6 +428,7 @@ function pause() {
     row('Score', state.score) + row('Game speed', speed + '%'),
     [
       ['Resume', resume],
+      ...(state.arsenal ? [['Armoury', () => armoury(state.game)]] : []),
       ['Controls', () => info(state.game)],
       ['Restart', () => play(state.game)],
       ['Select game', menu],
@@ -330,6 +449,7 @@ function resume() {
 function menu() {
   cancelAnimationFrame(frame)
   state = null
+  purchases = []
   paused = false
   resetInput()
   popup.close()
@@ -344,10 +464,7 @@ function resize() {
   if (!state) return
   const area = $('#cabinet')
   const height =
-    area.clientHeight -
-    (getComputedStyle($('.touch')).position === 'absolute' ? 0 : $('.touch').offsetHeight) -
-    $('.hints').offsetHeight -
-    review.offsetHeight
+    area.clientHeight - $('.touch').offsetHeight - $('.hints').offsetHeight - review.offsetHeight
   const w = Math.max(1, Math.min(area.clientWidth, (height * W) / H))
   canvas.style.width = w + 'px'
   canvas.style.height = (w * H) / W + 'px'
@@ -369,6 +486,9 @@ function play(game) {
   selected = game === 'pier' ? 0 : 1
   tape = []
   state = create(game, difficulty, start)
+  purchases = []
+  slot = state.arsenal ? loadouts[game] : 0
+  $('#cycle').hidden = $('#mods').hidden = !state.arsenal
   document.body.classList.add('playing')
   $('#arcade').hidden = true
   $('#cabinet').hidden = false
@@ -378,6 +498,7 @@ function play(game) {
   $('.hints').textContent = selected
     ? 'MOVE  Mouse / WASD     •     FIRE  Click / Space     •     ROLL  Shift     •     NOVA  X'
     : 'FIRE  Click / Z     •     COVER  Hold Space or right click     •     RELOAD  R'
+  if (state.arsenal) $('.hints').textContent += '     •     SWAP  1–4 / Wheel     •     ARMOURY  U'
   canvas.setAttribute('aria-label', names[game] + '. Press Escape to pause and view controls.')
   resize()
   resume()
@@ -385,7 +506,8 @@ function play(game) {
 cards.forEach((card, n) => {
   card.onclick = (e) => {
     selected = n
-    if (e.target.closest('.help')) info(card.id)
+    if (e.target.closest('.locker')) armoury(card.id)
+    else if (e.target.closest('.help')) info(card.id)
     else play(card.id)
   }
 })
@@ -457,6 +579,25 @@ canvas.onpointermove = (e) => {
   }
   if (e.pointerType === 'mouse' || pointers.has(e.pointerId)) point(e)
 }
+function cycle(dir) {
+  if (!state?.arsenal || paused || state.end || preview) return
+  slot = (slot + dir + 4) % 4
+}
+$('#cycle').onclick = () => cycle(1)
+$('#mods').onclick = () => {
+  if (state) armoury(state.game)
+}
+let lastWheel = -Infinity
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey || !state?.arsenal || !e.deltaY || paused || preview || state.end) return
+    e.preventDefault()
+    if (e.timeStamp - lastWheel >= 140) cycle(Math.sign(e.deltaY))
+    lastWheel = e.timeStamp
+  },
+  { passive: false },
+)
 $('#guard').onpointerdown = (e) => {
   e.preventDefault()
   e.currentTarget.setPointerCapture(e.pointerId)
@@ -514,6 +655,11 @@ window.addEventListener('keydown', (e) => {
     pause()
     return
   }
+  if (state.arsenal) {
+    if (k === 'KeyU') return armoury(state.game)
+    if (/^Digit[1-4]$/.test(k)) slot = Number(k.at(-1)) - 1
+    if (k === 'KeyQ' || k === 'KeyE') cycle(k === 'KeyQ' ? -1 : 1)
+  }
   if (move.includes(k)) {
     stopMouseSight()
     aim = null
@@ -544,6 +690,8 @@ function loop(now) {
     const pier = state.game === 'pier'
     const input = {
       ...(pressed || aim),
+      ...(state.arsenal ? { slot } : {}),
+      ...(purchases.length ? { buy: purchases } : {}),
       dx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
       dy: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
       fire: tap || pointers.size > 0 || held.has('KeyZ') || (!pier && held.has('Space')),
@@ -553,6 +701,7 @@ function loop(now) {
     }
     tape = record(tape, state.ticks, input)
     step(state, input)
+    if (purchases.length) purchases = []
     pressed = null
     tap = false
     reload = false

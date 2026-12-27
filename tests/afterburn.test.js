@@ -56,7 +56,7 @@ test('reject unknown, missing and cross-version starts', () => {
   const run = pilot('pier')
   for (const start of [1, 2, '3', 99, undefined]) expect(() => reader({ ...run, start })).toThrow()
   expect(() => reader({ ...run, format: 'railshooterlab.run/1' })).toThrow()
-  expect(() => reader({ ...run, format: 'railshooterlab.run/3' })).toThrow()
+  expect(() => reader({ ...run, format: 'railshooterlab.run/4' })).toThrow()
   expect(() => create('pier', 'Arcade', 2)).toThrow()
 })
 function encounter(game, check) {
@@ -110,6 +110,7 @@ for (const act of [1, 2])
     const { beam } = s.boss
     s.bolts = []
     s.roll = s.safe = 0
+    s.shield = false
     if (act === 1) s.y = beam.y - 136
     else s.x = 1280 - beam.x
     const escape = structuredClone(s)

@@ -1,3 +1,4 @@
+import { capacity, reloadTime } from './arsenal.js'
 import { trooper, weapon } from './models.js'
 import { isFlying, clamp, ease } from './sim.js'
 import {
@@ -415,9 +416,9 @@ export function foreground(c, s) {
   for (let j = 0; j < 8; j++) panel(c, j * 164 - 20, y + 41, 150, 315, '#252d3b', '#565566', 15)
   if (s.cover > 0.18) {
     panel(c, 436, y + 80, 408, 87, ink, blue, 9)
-    text(c, s.ammo < 10 ? 'RELOADING' : 'IN COVER', 640, y + 122, 28, blue)
+    text(c, s.ammo < capacity(s) ? 'RELOADING' : 'IN COVER', 640, y + 122, 28, blue)
     box(c, 475, y + 141, 330, 6, '#313848')
-    box(c, 475, y + 141, 330 * (s.ammo === 10 ? 1 : s.reload / 0.62), 6, blue)
+    box(c, 475, y + 141, 330 * (s.ammo === capacity(s) ? 1 : s.reload / reloadTime(s)), 6, blue)
   }
   weapon(c, s)
 }

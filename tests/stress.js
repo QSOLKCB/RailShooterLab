@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { create, step, summary, presets, names } from '../site/src/sim.js'
+import { maxHP, capacity, credits } from '../site/src/arsenal.js'
 import { reader, record } from '../site/src/tape.js'
 
 let seed = 1983
@@ -27,14 +28,25 @@ for (let j = 0; j < 1000; j++) {
         bomb: random(65) === 0,
         reload: random(9) === 0,
       }
-      if (random(3)) Object.assign(input, { x: t?.x ?? random(1280), y: t?.y ?? random(720) })
+      if (state.arsenal) {
+        input.slot = random(4)
+        if (credits(state) && !random(3)) input.buy = [random(3)]
+        if (state.supply && !random(5)) {
+          input.x = state.supply.x
+          input.y = state.supply.y - (game === 'star' ? 136 : 0)
+          input.fire = true
+        }
+      }
+      if (input.x == null && random(3))
+        Object.assign(input, { x: t?.x ?? random(1280), y: t?.y ?? random(720) })
       tape = record(tape, state.ticks, input)
-      change += 1 + random(90)
+      change += input.buy ? 1 : 1 + random(90)
     }
     step(state, input)
     state.events.length = 0
-    assert(state.hp >= 0 && state.hp <= state.tune.armour)
-    assert(state.ammo >= 0 && state.ammo <= 10)
+    assert(state.hp >= 0 && state.hp <= maxHP(state))
+    assert(state.ammo >= 0 && state.ammo <= (game === 'pier' ? capacity(state) : 10))
+    assert(state.hits <= state.shots && credits(state) >= 0)
     assert(Number.isFinite(state.x + state.y + state.score + state.clock))
   }
   const expected = summary(state, 100)

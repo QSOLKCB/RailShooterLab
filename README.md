@@ -2,13 +2,13 @@
 
 **[Play Rail Shooter Lab](https://qsolkcb.github.io/RailShooterLab/)** · [Offline HTML](https://qsolkcb.github.io/RailShooterLab/RailShooterLab.html) · [SHA256SUMS](https://qsolkcb.github.io/RailShooterLab/SHA256SUMS)
 
-**Two arcade campaigns, eighteen stages, six bosses.** Duck behind cover in **Pier Zero** or bank through a barrage in **Starwake**. Both use the same 120 Hz simulation clock, local sound synthesis and frame-by-frame review.
+**Two arcade campaigns, eight Foundry weapons, eighteen stages and six bosses.** Duck behind cover in **Pier Zero** or bank through a barrage in **Starwake**. Both use the same 120 Hz simulation clock, local sound synthesis and frame-by-frame review.
 
 ![The game selector with Pier Zero and Starwake](docs/arcade.webp)
 
 ## Pick a route
 
-Each act has two stages of combat and a boss. Clearing a boss refills armour or hull for the next act. Starwake’s two novas must last the whole run.
+Each act has two stages of combat and a boss. Clearing a boss refills armour or hull for the next act. Starwake launches with two novas. Resupply diamonds can add more.
 
 | Act | Pier Zero | Starwake |
 | --- | --- | --- |
@@ -34,13 +34,34 @@ uv run --offline --no-project python -m http.server 8000 --directory site --bind
 
 With the server running, open [localhost:8000](http://127.0.0.1:8000/). Select a game with the mouse or arrow keys and Enter. **P** or **Esc** pauses, **M** toggles audio and **F** toggles fullscreen in supported browsers. Switching tabs pauses the run. On a phone, turn the screen sideways for a larger view.
 
+## Armoury
+
+Choose **Armoury** on either poster to preview the four weapons and pick a starting slot. The browser remembers that choice separately for each game. In a run, press **1–4** to select a weapon or cycle with **Q / E**, the mouse wheel or **Swap**. The **Original** route keeps its original equipment and scoring.
+
+| Slot | Pier Zero | Starwake |
+| --- | --- | --- |
+| 1 | **Tern P4** · 10 rounds. Earn 100 extra points for each optic hit. | **Ibis I8** · Fast twin lasers for sustained fire on one target. |
+| 2 | **Swift S6** · 18 rounds. Hold fire and sweep a line of sentries. | **Osprey R7** · Cover three lanes. Multiple beams crossing one enemy count once. |
+| 3 | **Heron H8** · 6 rounds. Scatter damages nearby enemies and spares nearby couriers. | **Kingfisher K7** · Chain a direct hit to two more nearby targets. |
+| 4 | **Peregrine S9** · 4 rounds. Pierce a closed riot plate or hit the optic for six damage. | **Puffin P6** · Plasma deals four damage on impact and two to nearby targets. |
+
+![Foundry side profiles and upgrade tracks in Pier Zero](docs/armoury.webp)
+
+**Mod points** come from kills. Earn one every six kills in Pier Zero or every ten in Starwake, up to six per run. Press **U**, choose **Armoury** in the pause menu or tap **Mods**. Each point buys one rank. Each track has two ranks. Mods apply when you resume, carry between acts and reset on restart or act retry.
+
+- **Pier Zero** adds two rounds to each magazine per rank of Magazine. Speed loader cuts 0.12 seconds from each reload per rank. Each weapon keeps its own rounds. A swap waits for an active reload to finish.
+- **Starwake** reduces the base firing interval by 12% per Capacitor rank. Each Thrusters rank takes 0.35 seconds off the roll cooldown.
+- **Plating** adds one point of health and one to maximum armour or hull per rank in either game.
+
+**Supply diamonds** appear at each Pier Zero stop and every other Starwake formation. Shoot one at the port or fly your hull into one in space. You have up to five seconds. Overdrive cuts the firing interval by 40% for seven seconds. Shield absorbs one hit. Double damage doubles weapon damage for six seconds. Resupply restores up to two health and either refills all magazines or adds one nova.
+
 ## Pier Zero
 
 ![Pier Zero at the Breakwater](docs/pier.webp)
 
 Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
 
-- Shoot the glowing optic for triple damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks body shots until its shield opens. The optic stays vulnerable.
+- Shoot the glowing optic for two extra damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks ordinary body shots until its shield opens. The optic stays vulnerable.
 - Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers.
 - Destroy both guns on **The Warden**. **Kiln Walker** has a third gun above its core. Duck through its shockwave. **Icebreaker**’s paired cannons orbit the core and fire twice.
 
@@ -91,11 +112,13 @@ The game stores preferences and best scores for each game, route, preset and spe
 
 - Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `L` a marksman, `R` a riot unit, `V` a VTOL, `+` a courier and `X` a fuel cell.
 - The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
-- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Expanded campaigns use `railshooterlab.run/2` and record the zero-based start stage (0, 3 or 6). The verifier dispatches by format.
+- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Campaigns with the armoury use `railshooterlab.run/3` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. Older `railshooterlab.run/2` campaigns retain their previous rules in the verifier. The new campaigns use a separate scoreboard.
 
 See [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
 
 ## Inspirations and credits
+
+[WEAPON-MODEL-FOUNDRY](https://github.com/QSOLKCB/WEAPON-MODEL-FOUNDRY/tree/4b53549ec576ed1c095efe66a33c7982f807aa0e) supplies eight original models. [The importer](tools/foundry.py) selects the source panels and boxes. [The renderer](site/src/foundry.js) builds the mirrored solids locally with game-specific colours and replaces grips and stocks with wing mounts for Starwake. Both editions include this geometry. No external model requests are needed.
 
 The [software pass](site/src/mesh.js) uses the [3DLab triangle span walker](https://github.com/QSOLKCB/3DLab/blob/70b391ba1f1365edec0525ec76504e5c8eff4cdc/site/src/spans.js) with reciprocal depth and directional lighting. [GameTricks](https://github.com/QSOLKCB/GameTricks/tree/297dc59b725ed71bc5f12805278798793d66ae38) supplied the angle selection and independent weapon projection techniques. The [models](site/src/models.js) render into small, reusable views with a six-million-pixel cache limit. See [NOTICE](NOTICE) for sources and the eight original background paintings.
 

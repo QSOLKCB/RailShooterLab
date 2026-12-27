@@ -1,3 +1,4 @@
+import { equipped, capacity, reloadTime, maxHP, equip, rearm, supply, collect } from './arsenal.js'
 // The world and input share a 1280 by 720 sight plane. Time advances only in ticks.
 export const W = 1280,
   H = 720,
@@ -91,7 +92,7 @@ const routes = [
 export const isFlying = (t) => ['D', '+', 'V'].includes(t.kind)
 const tall = (t) => ['S', 'H', 'R', 'L', 'X'].includes(t.kind)
 const laneX = [145, 325, 520, 755, 935, 1135]
-export function create(game, difficulty = 'Arcade', start = 0) {
+export function create(game, difficulty = 'Arcade', start = 0, version = start === 1 ? 1 : 3) {
   if (!Object.hasOwn(names, game) || !Object.hasOwn(presets, difficulty))
     throw Error('Unknown game or preset')
   if (!Number.isInteger(start) || !Object.hasOwn(starts, start)) throw Error('Unknown start')
@@ -108,6 +109,18 @@ export function create(game, difficulty = 'Arcade', start = 0) {
     phaseTime: 0,
     end: null,
     classic,
+    version,
+    arsenal: version === 3,
+    slot: 0,
+    nextSlot: 0,
+    ranks: [0, 0, 0],
+    drops: 0,
+    supply: null,
+    powerups: 0,
+    boost: 0,
+    surge: 0,
+    shield: false,
+    novas: 0,
     start,
     stage,
     act: Math.floor(stage / 3),
@@ -152,6 +165,7 @@ export function create(game, difficulty = 'Arcade', start = 0) {
     boss: null,
   }
   if (game === 'star') s.phase = 'flight'
+  else rearm(s)
   return s
 }
 function fx(s, kind, x, y, life = 0.3, size = 1, color = '#ff9e45', text = '') {
@@ -172,6 +186,13 @@ function finish(s, won, reason) {
 }
 function hurt(s) {
   if (s.safe > 0 || s.roll > 0) return
+  if (s.shield) {
+    s.shield = false
+    s.safe = 1.12
+    announce(s, 'Shield absorbed hit')
+    s.events.push('block')
+    return
+  }
   s.hp--
   s.damage++
   s.safe = 1.12
@@ -317,29 +338,83 @@ export function pick(s, x, y) {
   return best
 }
 function fire(s, pier) {
+  const w = equipped(s)
   s.shots++
-  s.fireDelay = pier ? 0.156 : 0.095
+  s.fireDelay = w.delay * (s.boost ? 0.6 : 1) * (pier ? 1 : 1 - 0.12 * s.ranks[0])
   s.kick = 0.1
-  s.events.push(pier ? 'shot' : 'laser')
-  const t = pick(s, s.x, s.y)
-  fx(s, 'shot', s.x, s.y, 0.102, 1, pier ? '#ffda83' : '#6dfaff')
-  if (!t) return
-  s.hits++
-  s.hit = 0.125
-  const crit = pier && tall(t) && t.kind !== 'X' && s.y < t.y - t.r * 0.52
-  if (crit) {
-    s.critical++
-    fx(s, 'text', s.x, s.y - 60, 0.5, 1, '#ffd37e', 'OPTIC')
-  }
-  if (t.kind === 'R' && !crit && t.charge < 0.55) {
-    fx(s, 'text', t.x, t.y - 76, 0.42, 1, '#ffdf80', 'AIM HIGH')
-    s.events.push('block')
+  s.events.push(w.tone)
+  const color = s.arsenal ? w.color : pier ? '#ffda83' : '#6dfaff'
+  const shot = (x, y) => fx(s, 'shot', x, y, 0.102, 1, color)
+  shot(s.x, s.y)
+  if (pier && s.supply && Math.hypot(s.supply.x - s.x, s.supply.y - s.y) <= 41) {
+    announce(s, collect(s))
+    s.hits++
+    s.hit = 0.125
     return
   }
-  impact(s, t, crit ? 3 : 1)
+  const primary = pick(s, s.x, s.y)
+  const hits = new Map()
+  if (primary) hits.set(primary, w.damage)
+  // Build the whole volley against one visibility snapshot. A core cannot
+  // take splash from the salvo that breaks its final emitter.
+  if (!pier && s.slot === 1) {
+    for (const off of [-104, 104]) {
+      const x = s.x + off
+      shot(x, s.y)
+      const side = pick(s, x, s.y)
+      if (side) hits.set(side, 1)
+    }
+  }
+  const scatter = pier && s.slot === 2
+  const plasma = !pier && s.slot === 3
+  const arc = !pier && s.slot === 2
+  if (scatter || plasma || (arc && primary)) {
+    const radius = scatter ? 196 : plasma ? 155 : 275
+    let from = arc ? primary : s
+    if (!arc) fx(s, 'burst', s.x, s.y, 0.22, radius, color)
+    for (let jump = 0; jump < (arc ? 2 : 1); jump++) {
+      let nearest = null,
+        best = Infinity
+      for (const other of s.targets) {
+        if (hits.has(other) || other.neutral || !vulnerable(other)) continue
+        const dist = Math.hypot(other.x - from.x, other.y - from.y)
+        if (dist > radius) continue
+        if (!arc) hits.set(other, scatter ? 1 : 2)
+        else if (dist < best) {
+          nearest = other
+          best = dist
+        }
+      }
+      if (!nearest) break
+      fx(s, 'link', nearest.x, nearest.y, 0.17, 1, color)
+      Object.assign(s.effects.at(-1), { ox: from.x, oy: from.y })
+      hits.set(nearest, 1)
+      from = nearest
+    }
+  }
+  if (hits.size) {
+    s.hits++
+    s.hit = 0.125
+  }
+  for (const [t, damage] of hits) {
+    if (s.end || !vulnerable(t)) continue
+    const crit = pier && t === primary && tall(t) && t.kind !== 'X' && s.y < t.y - t.r * 0.52
+    if (crit) {
+      s.critical++
+      if (s.arsenal && s.slot === 0) s.score += 100
+      fx(s, 'text', s.x, s.y - 60, 0.5, 1, '#ffd37e', s.arsenal && s.slot === 0 ? 'OPTIC +100' : 'OPTIC')
+    }
+    if (t.kind === 'R' && !crit && s.slot !== 3 && t.charge < 0.55) {
+      fx(s, 'text', t.x, t.y - 76, 0.42, 1, '#ffdf80', 'AIM HIGH')
+      s.events.push('block')
+      continue
+    }
+    impact(s, t, (damage + (crit ? 2 : 0)) * (s.surge ? 2 : 1))
+  }
 }
 function dockWave(s) {
   phase(s, 'fight')
+  if (s.wave === 0) supply(s)
   s.targets = []
   if (bossStage(s)) {
     startBoss(s)
@@ -406,15 +481,15 @@ function dock(s, i) {
   }
   const down = i.guard || s.reload > 0
   s.cover = clamp(s.cover + (down ? 1 : -1) * STEP * 8, 0, 1)
-  if (down && s.ammo < 10) {
+  if (down && s.ammo < capacity(s)) {
     s.reload += STEP
-    if (s.reload >= 0.62) {
-      s.ammo = 10
+    if (s.reload >= reloadTime(s)) {
+      s.ammo = capacity(s)
       s.reload = 0
       s.events.push('reload')
     }
   }
-  if (!down && i.reload && s.ammo < 10) s.reload = STEP
+  if (!down && i.reload && s.ammo < capacity(s)) s.reload = STEP
   if (s.phase === 'next') {
     if (s.phaseTime >= 0.68) {
       s.wave++
@@ -478,12 +553,13 @@ function dock(s, i) {
       s.wave = 0
       if (!s.classic) s.act = Math.floor(s.stage / 3)
       s.clock += 10
-      s.hp = Math.min(s.tune.armour, s.hp + (s.classic ? 1 : 2))
+      s.hp = Math.min(maxHP(s), s.hp + (s.classic ? 1 : 2))
       if (clearedBoss) {
         s.clock = Math.max(s.clock, s.tune.clock)
-        s.hp = s.tune.armour
+        s.hp = maxHP(s)
       }
-      s.ammo = 10
+      s.supply = null
+      rearm(s)
       s.cover = s.reload = 0
       phase(s, 'ride')
       announce(s, clearedBoss ? 'Boss down   /   Armour restored' : 'Area clear   +10 s')
@@ -618,7 +694,7 @@ function flight(s, i) {
   s.rail += STEP
   if (s.cooldown <= 0 && i.guard) {
     s.roll = 0.54
-    s.cooldown = 1.85
+    s.cooldown = 1.85 - 0.35 * s.ranks[1]
     s.events.push('roll')
   }
   if (s.phase === 'flight') {
@@ -632,6 +708,7 @@ function flight(s, i) {
     } else {
       if (wave >= s.wave) {
         s.stage = (s.classic ? 0 : s.act * 3) + Math.floor(wave / 4)
+        if (wave % 2 === 0) supply(s)
         formation(s, s.classic ? originalRoutes[wave] : routes[s.stage][wave % 4])
         s.wave++
       }
@@ -656,8 +733,10 @@ function flight(s, i) {
       }
     }
   }
+  if (s.supply && Math.hypot(s.supply.x - s.x, s.supply.y - shipY(s)) <= 75) announce(s, collect(s))
   if (i.bomb && s.bombs > 0 && s.pulse === 0) {
     s.bombs--
+    s.novas++
     s.pulse = 0.7
     s.bolts = []
     s.events.push('blast')
@@ -673,7 +752,7 @@ function flight(s, i) {
       s.bolts = []
       s.targets = []
       s.ring = null
-      s.hp = s.tune.armour
+      s.hp = maxHP(s)
       s.lastDrop = s.kills
       phase(s, 'flight')
       announce(s, 'Boss down   /   Hull restored')
@@ -691,7 +770,7 @@ function flight(s, i) {
     r.p += STEP / 3.2
     if (r.p >= 1) {
       if (Math.hypot(r.x - s.x, r.y - shipY(s)) < 112) {
-        s.hp = Math.min(s.tune.armour, s.hp + 2)
+        s.hp = Math.min(maxHP(s), s.hp + 2)
         s.pickups++
         s.score += 400
         s.events.push('heal')
@@ -742,12 +821,19 @@ export function step(s, i = {}) {
   s.x = clamp(s.x + (pier ? dx : clamp(dx, -9, 9)), pier ? 0 : 70, pier ? W : 1210)
   s.y = clamp(s.y + (pier ? dy : clamp(dy, -8, 8)), pier ? 0 : 86, pier ? H : 492)
   s.bank += (clamp((s.x - prev) / 6, -1, 1) - s.bank) * 0.085
+  if (s.arsenal) {
+    equip(s, i)
+    s.boost = Math.max(0, s.boost - STEP)
+    s.surge = Math.max(0, s.surge - STEP)
+    if (s.supply && (s.supply.life -= STEP) <= 0) s.supply = null
+  }
   if (pier) dock(s, i)
   else flight(s, i)
 }
 export function summary(s, speed) {
   return {
-    format: s.classic ? 'railshooterlab.run/1' : 'railshooterlab.run/2',
+    format: 'railshooterlab.run/' + s.version,
+    ...(s.arsenal ? { weapon: equipped(s).name, powerups: s.powerups, upgrades: [...s.ranks] } : {}),
     ...(s.classic ? {} : { start: s.start }),
     game: s.game,
     mode: s.difficulty,
@@ -767,6 +853,6 @@ export function summary(s, speed) {
     remainingArmour: s.hp,
     ...(s.game === 'pier'
       ? { opticHits: s.critical, blocked: s.blocked, couriersHit: s.penalties }
-      : { dodged: s.dodged, repairs: s.pickups, novasUsed: 2 - s.bombs }),
+      : { dodged: s.dodged, repairs: s.pickups, novasUsed: s.novas }),
   }
 }

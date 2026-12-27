@@ -1,3 +1,5 @@
+import { forge } from './foundry.js'
+import { equipped } from './arsenal.js'
 import { mesh, raster, baked, atlasView } from './mesh.js'
 import { at, disc, glow, line, TAU, white, blue, poly } from './paint.js'
 const iron = 0x323c51,
@@ -125,7 +127,7 @@ function fighter(kind) {
   p(0, 0, -45, 9, 9, 3, lamp, 12)
   return m
 }
-function interceptor() {
+function interceptor(w) {
   const m = mesh(),
     p = m.part
   for (const d of pair) {
@@ -134,9 +136,14 @@ function interceptor() {
     m.plate(0x687f9f, -8, 3, [d * 55, 32], [d * 126, -33], [d * 131, -59], [d * 60, -33])
     m.plate(red, -10, 3, [d * 61, 32], [d * 77, 18], [d * 107, -55], [d * 91, -52])
     m.plate(carbon, -10, 2, [d * 38, 21], [d * 56, 4], [d * 73, -47], [d * 44, -43])
-    p(d * 116, 0, -22, 8, 9, 89, iron, 8)
-    p(d * 116, 0, 20, 5, 6, 24, silver, 8)
-    p(d * 116, 0, -67, 8, 7, 9, ice)
+    if (w) {
+      p(d * 96, -9, -33, 19, 13, 50, carbon)
+      forge(m, w, 120, d * 96, -17, 3, d * 0.98)
+    } else {
+      p(d * 116, 0, -22, 8, 9, 89, iron, 8)
+      p(d * 116, 0, 20, 5, 6, 24, silver, 8)
+      p(d * 116, 0, -67, 8, 7, 9, ice)
+    }
     p(d * 38, 0, 1, 39, 42, 148, iron, 12)
     p(d * 38, -5, 9, 37, 41, 110, ivory, 8)
     p(d * 38, 0, -64, 42, 41, 29, carbon, 12)
@@ -159,20 +166,27 @@ function interceptor() {
   p(0, 0, -77, 16, 6, 4, fire)
   return m
 }
-const craft = interceptor()
+const craft = new Map()
 const orientation = (s) => atlasView(-0.57 * s.bank + (s.roll ? TAU * (1 - s.roll / 0.54) : 0), 96)
-function mount(x, z, a) {
-  const depth = 640 / (640 + z * Math.cos(0.49) + x * Math.sin(a) * Math.sin(0.49))
-  return [x * Math.cos(a) * depth, (x * Math.sin(a) * Math.cos(0.49) - z * Math.sin(0.49)) * depth]
+function mount(x, z, a, y = 0) {
+  const u = x * Math.cos(a) - y * Math.sin(a),
+    v = x * Math.sin(a) + y * Math.cos(a)
+  const depth = 640 / (640 + z * Math.cos(0.49) + v * Math.sin(0.49))
+  return [u * depth, (v * Math.cos(0.49) - z * Math.sin(0.49)) * depth]
 }
 export function cannons(s, d) {
-  return mount(116 * d, 32, (orientation(s) * TAU) / 96)
+  const a = (orientation(s) * TAU) / 96
+  return s.arsenal ? mount(96 * d, 63, a, -17) : mount(116 * d, 32, a)
 }
 export function player(c, s) {
   const face = orientation(s)
   const a = (face * TAU) / 96,
     pitch = 0.49
-  const img = baked('player' + face, () => raster(craft, 512, 512, 0, pitch, a, 1060, 640))
+  const w = s.arsenal ? equipped(s) : null
+  if (!craft.has(w)) craft.set(w, interceptor(w))
+  const img = baked('player' + (w?.name ?? '') + '-' + face, () =>
+    raster(craft.get(w), 512, 512, 0, pitch, a, 1060, 640),
+  )
   for (const d of pair) {
     const [x, y] = mount(38 * d, -87, a)
     const tail = 83 + Math.sin(s.time * 70) * 10
@@ -248,20 +262,29 @@ const gunAngle = (s) => (s.x - 640) * 0.00017
 const gunX = (s) => 846 + (s.x - 640) * 0.24
 const gunY = (s) => 687 + s.cover * 228 + (s.y - 350) * 0.068 + s.kick * 194
 const zoom = 1.08
-const k = (654 * 207) / (509 + 207 * Math.cos(0.56) * Math.cos(0.51))
-const u = -k * Math.sin(0.56),
-  v = -k * Math.cos(0.56) * Math.sin(0.51)
+function tip(s) {
+  const z = s.arsenal ? 222 : 207
+  const k = (654 * z) / (509 + z * Math.cos(0.56) * Math.cos(0.51))
+  return [-k * Math.sin(0.56), -k * Math.cos(0.56) * Math.sin(0.51)]
+}
 export function muzzle(s) {
   const co = Math.cos(gunAngle(s)),
-    si = Math.sin(gunAngle(s))
+    si = Math.sin(gunAngle(s)),
+    [u, v] = tip(s)
   return [gunX(s) + zoom * (u * co - v * si), gunY(s) + zoom * (v * co + u * si)]
 }
 export function weapon(c, s) {
-  const img = baked('weapon', () => raster(receiver(), 660, 760, -0.56, 0.51, 0, 654, 509))
+  const w = s.arsenal ? equipped(s) : null
+  const img = baked('weapon' + (w?.name ?? ''), () => {
+    const m = w ? mesh() : receiver()
+    if (w) forge(m, w, 384, 0, 0, 30)
+    return raster(m, 660, 760, -0.56, 0.51, 0, 654, 509)
+  })
   at(c, gunX(s), gunY(s), zoom, gunAngle(s))
   c.drawImage(img, -330, -380)
   if (s.kick > 0.047) {
-    glow(c, u, v, 110, '#ffa42a')
+    const [u, v] = tip(s)
+    glow(c, u, v, 110, w?.color ?? '#ffa42a')
     glow(c, u, v, 42, white)
   }
   c.restore()
