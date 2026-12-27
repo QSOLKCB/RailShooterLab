@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import { create, step, summary, presets, names } from '../site/src/sim.js'
+import { reader, record } from '../site/src/tape.js'
+
+let seed = 1983
+function random(n) {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+  return Math.floor((seed * n) / 4294967296)
+}
+const totals = {}
+for (let j = 0; j < 1000; j++) {
+  const game = Object.keys(names)[j % 2]
+  const state = create(game, Object.keys(presets)[j % 3])
+  let tape = [],
+    input
+  let change = 0
+  const stop = 200 + random(5500)
+  while (!state.end && state.ticks < stop) {
+    if (state.ticks === change) {
+      const t = state.targets[random(state.targets.length)]
+      input = {
+        dx: random(3) - 1,
+        dy: random(3) - 1,
+        fire: random(4) !== 0,
+        guard: random(5) === 0,
+        bomb: random(65) === 0,
+        reload: random(9) === 0,
+      }
+      if (random(3)) Object.assign(input, { x: t?.x ?? random(1280), y: t?.y ?? random(720) })
+      tape = record(tape, state.ticks, input)
+      change += 1 + random(90)
+    }
+    step(state, input)
+    state.events.length = 0
+    assert(state.hp >= 0 && state.hp <= state.tune.armour)
+    assert(state.ammo >= 0 && state.ammo <= 10)
+    assert(Number.isFinite(state.x + state.y + state.score + state.clock))
+  }
+  const expected = summary(state, 100)
+  const recorded = JSON.parse(JSON.stringify({ ...expected, inputs: tape }))
+  const seek = reader(recorded)
+  assert.deepEqual(summary(seek(state.ticks), 100), expected)
+  seek(random(state.ticks))
+  assert.deepEqual(summary(seek(state.ticks), 100), expected)
+  const key = game + ' / ' + expected.outcome
+  totals[key] = (totals[key] || 0) + 1
+}
+console.log('1,000 seeded recordings matched after JSON round trip and seeking', totals)

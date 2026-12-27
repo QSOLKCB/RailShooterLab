@@ -1,0 +1,526 @@
+import { create, step, summary, names, STEP, W, H, presets } from './sim.js'
+import { render } from './view.js'
+import { reader, record } from './tape.js'
+import { audio, sound } from './audio.js'
+
+const $ = (q) => document.querySelector(q)
+const canvas = $('canvas'),
+  c = canvas.getContext('2d', { alpha: false })
+const popup = $('dialog'),
+  cards = Array.from(document.querySelectorAll('article'))
+const key = 'qsol.railshooterlab.1'
+let state = null,
+  tape = [],
+  preview = null,
+  paused = false,
+  selected = 0,
+  frame = 0,
+  last = 0,
+  lag = 0
+let difficulty = 'Arcade',
+  speed = 100,
+  muted = false,
+  shake = !matchMedia('(prefers-reduced-motion: reduce)').matches
+let saved = {}
+try {
+  const prefs = JSON.parse(localStorage.getItem(key))
+  if (prefs) {
+    if (Object.hasOwn(presets, prefs.difficulty)) difficulty = prefs.difficulty
+    if ([70, 85, 100, 115, 130].includes(prefs.speed)) speed = prefs.speed
+    if (typeof prefs.shake === 'boolean') shake = prefs.shake
+    muted = !!prefs.muted
+    if (prefs.saved && typeof prefs.saved === 'object') saved = prefs.saved
+  }
+} catch {}
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify({ difficulty, speed, muted, shake, saved }))
+  } catch {}
+}
+const recordKey = (game) => game + '-' + difficulty + '-' + speed
+function update() {
+  $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
+  cards.forEach(
+    (card) =>
+      (card.querySelector('output').textContent = String(Number(saved[recordKey(card.id)]) || 0).padStart(
+        6,
+        '0',
+      )),
+  )
+  $('#volume use').setAttribute('href', muted ? '#muted' : '#sound')
+  const label = muted ? 'Unmute sound' : 'Mute sound'
+  $('#volume').title = label + ' (M)'
+  $('#volume').setAttribute('aria-label', label)
+}
+function listen() {
+  try {
+    audio(!muted)
+  } catch {
+    muted = true
+    update()
+  }
+}
+function mute() {
+  muted = !muted
+  listen()
+  sound('select')
+  update()
+  save()
+}
+async function full() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    $('#screen').title = 'Fullscreen unavailable in this window'
+  }
+}
+$('#screen').hidden = !document.fullscreenEnabled
+document.addEventListener('fullscreenchange', () => {
+  const label = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen'
+  $('#screen').title = label + ' (F)'
+  $('#screen').setAttribute('aria-label', label)
+})
+$('#volume').onclick = mute
+$('#screen').onclick = full
+$('#pauseBtn').onclick = pause
+
+function show(tag, title, html, options, game = 'pier') {
+  popup.classList.toggle('blue', game === 'star')
+  $('#eyebrow').textContent = tag
+  $('#heading').textContent = title
+  $('#content').innerHTML = html
+  $('#options').replaceChildren()
+  options.forEach(([label, action], n) => {
+    const b = document.createElement('button')
+    b.textContent = label
+    if (!n) b.className = 'solid'
+    b.onclick = action
+    $('#options').append(b)
+  })
+  if (!popup.open) popup.showModal()
+  $('#options button').focus({ preventScroll: true })
+  popup.scrollTop = 0
+}
+function dismiss() {
+  if (state) state.end ? menu() : resume()
+  else popup.close()
+}
+popup.addEventListener('cancel', (e) => {
+  e.preventDefault()
+  dismiss()
+})
+$('dialog form').onsubmit = (e) => {
+  e.preventDefault()
+  dismiss()
+}
+const row = (a, b) => '<div class="row"><b>' + a + '</b><span>' + b + '</span></div>'
+function info(game) {
+  const pier = game === 'pier'
+  const description = pier
+    ? '<p>Clear four dock sections and bring down the Warden before time runs out. Shoot the orange machines. Red rings fill as they prepare to fire.</p>' +
+      row('Aim and fire', 'Point + click, hold or tap') +
+      row('Cover + reload', 'Hold Space, right click or Cover') +
+      row('Quick reload', 'R or empty the magazine') +
+      row('Keyboard aim / fire', 'Arrows or WASD / Z') +
+      '<p>Aim for the glowing optic. Fuel cells hit nearby enemies. Avoid teal medical drones. Each one costs four seconds and 500 points.</p>'
+    : '<p>Pilot through twelve formations and take down the Citadel. Move your ship off the red impact circles. Fly through green rings to repair the hull.</p>' +
+      row('Steer', 'Mouse, WASD or arrows') +
+      row('Twin cannons', 'Hold click, Space or Z') +
+      row('Touch', 'Drag to steer and fire') +
+      row('Defensive roll', 'Shift, right click or Roll') +
+      row('Nova blast', 'X or Nova · two per run') +
+      '<p>The sight sits ahead of your ship. Roll through incoming fire or steer clear of the Citadel’s marked lanes before they flash.</p>'
+  show(
+    'Controls',
+    names[game],
+    description + row('Pause', 'Esc or P'),
+    [
+      [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
+      ['Back', () => (state ? pause() : popup.close())],
+    ],
+    game,
+  )
+}
+$('#settings').onclick = () => {
+  show(
+    'Cabinet setup',
+    'Lab settings',
+    '<label class="row">Difficulty<select id="difficulty">' +
+      Object.keys(presets)
+        .map((n) => '<option>' + n + '</option>')
+        .join('') +
+      '</select></label>' +
+      '<label class="row">Game speed <input type="range" id="speed" min="70" max="130" step="15"><output id="percent"></output></label>' +
+      '<label class="row">Camera shake<input type="checkbox" id="shake"></label>' +
+      '<p id="tune"></p><p>Each game keeps a separate local best for each difficulty and speed. Review the last run tick by tick or download the controls and results as JSON. Recording stops after ten minutes.</p>',
+    [
+      [
+        'Apply settings',
+        () => {
+          difficulty = $('#difficulty').value
+          speed = Number($('#speed').value)
+          shake = $('#shake').checked
+          save()
+          update()
+          popup.close()
+        },
+      ],
+      [
+        'Reset',
+        () => {
+          fill('Arcade', 100, true)
+        },
+      ],
+    ],
+  )
+  function tune() {
+    const preset = presets[$('#difficulty').value]
+    $('#percent').textContent = $('#speed').value + '%'
+    $('#tune').textContent =
+      preset.armour +
+      ' armour · ' +
+      preset.clock +
+      ' s dock timer · ' +
+      preset.travel.toFixed(2) +
+      ' s enemy bolt travel. Speed changes how quickly simulation time passes.'
+  }
+  function fill(d, v, k) {
+    $('#difficulty').value = d
+    $('#speed').value = v
+    $('#shake').checked = k
+    tune()
+  }
+  $('#speed').oninput = tune
+  $('#difficulty').onchange = tune
+  fill(difficulty, speed, shake)
+}
+$('#settings').setAttribute('aria-label', 'Lab settings')
+function recording() {
+  return { ...summary(state, speed), inputs: tape }
+}
+const review = $('#review'),
+  slider = $('#position')
+function scrub() {
+  const view = preview(Number(slider.value))
+  $('#counter').textContent = view.ticks + ' / ' + state.ticks
+  render(c, view, shake)
+}
+function showReview() {
+  popup.close()
+  preview = reader(recording())
+  review.hidden = false
+  slider.max = state.ticks
+  slider.value = Math.max(0, state.ticks - 120)
+  resize()
+  slider.focus()
+}
+function closeReview() {
+  review.hidden = true
+  preview = null
+  resize()
+  end()
+}
+$('#prev').onclick = () => {
+  slider.stepDown()
+  scrub()
+}
+$('#next').onclick = () => {
+  slider.stepUp()
+  scrub()
+}
+$('#done').onclick = closeReview
+slider.oninput = scrub
+function report() {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(recording()) + '\n'], { type: 'application/json' }),
+  )
+  const a = document.createElement('a')
+  a.href = url
+  a.download = state.game + '-' + state.ticks + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+function end() {
+  resetInput()
+  const s = state,
+    stats = summary(s, speed),
+    k = recordKey(s.game),
+    best = state.newBest ?? s.score > (Number(saved[k]) || 0)
+  state.newBest = best
+  if (best) {
+    saved[k] = s.score
+    save()
+  }
+  $('#pauseBtn').hidden = true
+  show(
+    names[s.game] + ' / ' + difficulty,
+    s.end.won ? 'Mission clear' : 'Game over',
+    '<p>' +
+      s.end.reason +
+      ' · ' +
+      speed +
+      '% speed</p><strong>' +
+      String(s.score).padStart(6, '0') +
+      '</strong>' +
+      (best ? ' <small>New best</small>' : '') +
+      row('Targets down', s.kills) +
+      row('Accuracy', stats.accuracy + '%') +
+      row('Best combo', '×' + s.bestChain) +
+      row('Simulation time', stats.seconds + ' s') +
+      (s.game === 'pier' ? row('Shots blocked', s.blocked) : row('Bolts evaded', s.dodged)),
+    [
+      ['Play again', () => play(s.game)],
+      ...(tape ? [['Review', showReview]] : []),
+      ['Run JSON', report],
+      ['Select game', menu],
+    ],
+    s.game,
+  )
+}
+function pause() {
+  if (!state || state.end) return
+  paused = true
+  resetInput()
+  cancelAnimationFrame(frame)
+  show(
+    names[state.game] + ' / ' + difficulty,
+    'Paused',
+    row('Score', state.score) + row('Game speed', speed + '%'),
+    [
+      ['Resume', resume],
+      ['Controls', () => info(state.game)],
+      ['Restart', () => play(state.game)],
+      ['Select game', menu],
+    ],
+    state.game,
+  )
+}
+function resume() {
+  popup.close()
+  resetInput()
+  canvas.focus()
+  paused = false
+  last = 0
+  lag = 0
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(loop)
+}
+function menu() {
+  cancelAnimationFrame(frame)
+  state = null
+  paused = false
+  resetInput()
+  popup.close()
+  $('#arcade').hidden = false
+  $('#cabinet').hidden = true
+  $('#pauseBtn').hidden = true
+  document.body.classList.remove('playing')
+  update()
+  cards[selected].querySelector('.start').focus({ preventScroll: true })
+}
+function resize() {
+  if (!state) return
+  const area = $('#cabinet')
+  const height =
+    area.clientHeight -
+    (getComputedStyle($('.touch')).position === 'absolute' ? 0 : $('.touch').offsetHeight) -
+    $('.hints').offsetHeight -
+    review.offsetHeight
+  const w = Math.max(1, Math.min(area.clientWidth, (height * W) / H))
+  canvas.style.width = w + 'px'
+  canvas.style.height = (w * H) / W + 'px'
+  const res = w < 740 ? 960 : w > 1540 ? 1600 : 1280
+  if (canvas.width !== res) {
+    canvas.width = res
+    canvas.height = (res * H) / W
+  }
+  if (preview) scrub()
+  else render(c, state, shake)
+}
+new ResizeObserver(resize).observe($('#cabinet'))
+window.addEventListener('resize', resize)
+function play(game) {
+  listen()
+  sound('select')
+  selected = game === 'pier' ? 0 : 1
+  tape = []
+  state = create(game, difficulty)
+  document.body.classList.add('playing')
+  $('#arcade').hidden = true
+  $('#cabinet').hidden = false
+  $('#pauseBtn').hidden = false
+  $('#guard').textContent = selected ? 'Roll' : 'Hold cover'
+  $('#bomb').hidden = !selected
+  $('.hints').textContent = selected
+    ? 'MOVE  Mouse / WASD     •     FIRE  Click / Space     •     ROLL  Shift     •     NOVA  X'
+    : 'FIRE  Click / Z     •     COVER  Hold Space or right click     •     RELOAD  R'
+  canvas.setAttribute('aria-label', names[game] + '. Press Escape to pause and view controls.')
+  resize()
+  resume()
+}
+cards.forEach((card, n) => {
+  card.onclick = (e) => {
+    selected = n
+    if (e.target.closest('.help')) info(card.id)
+    else play(card.id)
+  }
+})
+const held = new Set(),
+  pointers = new Map(),
+  guards = new Set()
+let aim = null,
+  tap = false,
+  reload = false,
+  bomb = false,
+  roll = false
+function resetInput() {
+  held.clear()
+  pointers.clear()
+  guards.clear()
+  aim = null
+  tap = false
+  reload = false
+  bomb = false
+  roll = false
+}
+function point(e) {
+  const b = canvas.getBoundingClientRect()
+  aim = { x: ((e.clientX - b.x) * W) / b.width, y: ((e.clientY - b.y) * H) / b.height }
+}
+canvas.oncontextmenu = (e) => e.preventDefault()
+canvas.onpointerdown = (e) => {
+  if (paused || !state || state.end) return
+  e.preventDefault()
+  listen()
+  canvas.setPointerCapture(e.pointerId)
+  if (e.button === 2) {
+    guards.add(e.pointerId)
+    roll = true
+    return
+  }
+  if (e.button !== 0) return
+  point(e)
+  pointers.set(e.pointerId, true)
+  tap = true
+}
+canvas.onpointermove = (e) => {
+  if (paused || !state || state.end) return
+  if (e.pointerType === 'mouse') {
+    // Chording the two buttons changes pointermove.buttons without a second pointerdown.
+    if (e.buttons & 2) {
+      if (!guards.has(e.pointerId)) roll = true
+      guards.add(e.pointerId)
+    } else guards.delete(e.pointerId)
+    if (e.buttons & 1) pointers.set(e.pointerId, true)
+    else pointers.delete(e.pointerId)
+  }
+  if (e.pointerType === 'mouse' || pointers.has(e.pointerId)) point(e)
+}
+$('#guard').onpointerdown = (e) => {
+  e.preventDefault()
+  e.currentTarget.setPointerCapture(e.pointerId)
+  guards.add(e.pointerId)
+  roll = true
+}
+$('#bomb').onpointerdown = (e) => {
+  e.preventDefault()
+  bomb = true
+}
+function release(e) {
+  pointers.delete(e.pointerId)
+  guards.delete(e.pointerId)
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  window.addEventListener(event, release)
+const move = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS']
+window.addEventListener('keydown', (e) => {
+  const k = e.code
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.repeat) {
+    if (state && !popup.open && !preview && ['Space', 'Enter', ...move].includes(k)) e.preventDefault()
+    return
+  }
+  if (popup.open) {
+    if (k === 'KeyP' && paused) resume()
+    return
+  }
+  if (preview) {
+    if (k === 'Escape') closeReview()
+    return
+  }
+  if (k === 'KeyM') {
+    mute()
+    return
+  }
+  if (k === 'KeyF') {
+    full()
+    return
+  }
+  if (!state) {
+    if (['ArrowRight', 'ArrowLeft'].includes(k)) {
+      e.preventDefault()
+      selected = 1 - selected
+      cards[selected].querySelector('.start').focus()
+    } else if (k === 'Enter' && !e.target.closest('button')) {
+      e.preventDefault()
+      play(cards[selected].id)
+    }
+    return
+  }
+  if (k === 'Escape' || k === 'KeyP') {
+    e.preventDefault()
+    pause()
+    return
+  }
+  if (move.includes(k)) {
+    aim = null
+    e.preventDefault()
+  }
+  if (k === 'Space' && e.target.closest('button')) canvas.focus()
+  if (k === 'Space' || k === 'KeyZ') e.preventDefault()
+  if (k === 'KeyR') reload = true
+  if (k === 'KeyX') bomb = true
+  if (k.startsWith('Shift')) roll = true
+  held.add(k)
+})
+window.addEventListener('keyup', (e) => held.delete(e.code))
+function onBlur() {
+  resetInput()
+  if (state && !state.end && !paused) pause()
+}
+window.addEventListener('blur', onBlur)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) onBlur()
+})
+const down = (a, b) => Number(held.has(a) || held.has(b))
+function loop(now) {
+  if (!state || paused || state.end) return
+  if (last) lag += (Math.min(0.12, (now - last) / 1000) * speed) / 100
+  last = now
+  while (lag >= STEP && !state.end) {
+    const pier = state.game === 'pier'
+    const input = {
+      ...aim,
+      dx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+      dy: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
+      fire: tap || pointers.size > 0 || held.has('KeyZ') || (!pier && held.has('Space')),
+      guard: pier ? guards.size > 0 || held.has('Space') : roll,
+      reload,
+      bomb,
+    }
+    tape = record(tape, state.ticks, input)
+    step(state, input)
+    tap = false
+    reload = false
+    roll = false
+    bomb = false
+    lag -= STEP
+  }
+  for (const event of new Set(state.events)) sound(event)
+  state.events.length = 0
+  render(c, state, shake)
+  if (state.end) end()
+  else frame = requestAnimationFrame(loop)
+}
+update()

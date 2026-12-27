@@ -1,0 +1,12 @@
+Rail Shooter Lab
+Copyright 2026 Trent Slade and contributors, QSOL-IMC
+Apache License 2.0
+
+Pier Zero and Starwake are original arcade games. The two title illustrations
+were generated for this project with OpenAI image generation. In-game
+graphics and sound effects are drawn and synthesised locally in code.
+
+Font files are redistributed under the SIL Open Font License 1.1.
+Russo One from @fontsource/russo-one 5.2.6, Latin normal 400.
+Space Grotesk from QSOLKCB/3DLab commit 2825b6b4afdc93defd587a367740585a96bcf334.
+See site/assets/Russo-OFL.txt and site/assets/Space-OFL.txt.
