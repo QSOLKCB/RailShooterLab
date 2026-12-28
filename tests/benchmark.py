@@ -1,0 +1,92 @@
+"""Measure fixed simulation windows, including Canvas 2D readback. No vsync or display claims."""
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+# Use exactly the same driver and windows on an archived checkout.
+if 'RSL_BASE' in os.environ:
+    sys.path.insert(0, str(Path(os.environ['RSL_BASE']) / 'tests'))
+from browser import ROOT, serve, sync_playwright
+
+BENCH = """async runs => {
+  const {reader} = await import('./src/tape.js')
+  const {render} = await import('./src/view.js')
+  const now = () => performance.now()
+  const stats = samples => {
+    samples.sort((a,b)=>a-b)
+    return [0.5,0.95,0.99,1].map(p=>+samples[Math.ceil(samples.length*p)-1].toFixed(3))
+  }
+  const results = {}
+  const blank = {dx:0,dy:0,guard:false,bomb:false,reload:false,fire:false}
+  const idle = {...runs.star,inputs:[[0,blank]]}
+  const swap = {...runs.pier,inputs:Array.from({length:40},(_,i)=>[18*i,{...blank,slot:i%4}])}
+  for (const [name,run,begin,count=1] of [
+    ['dock',runs.pier,6760], ['walker',runs.pier,4670], ['formation',idle,490],
+    ['eclipse',runs.star,18700], ['blasts',runs.star,2230], ['switch',swap,240],
+    ['pair',runs.star,18700,2],
+  ]) {
+    const views=Array.from({length:count},()=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=count===1?1280:960
+      canvas.height=canvas.width*9/16
+      return {c:canvas.getContext('2d',{alpha:false}),read:reader(run)}
+    })
+    const sim=[],draw=[],frame=[]
+    let bolts=0,targets=0,effects=0,sparks=0
+    for (let i=-12;i<120;i++) {
+      const start=now()
+      for (const v of views) v.s=v.read(begin+i)
+      const rendered=now()
+      for (const {s,c} of views) {
+        render(c,s)
+        c.getImageData(0,0,1,1)
+      }
+      const stop=now()
+      if (i<0) continue
+      sim.push(rendered-start)
+      draw.push(stop-rendered)
+      frame.push(stop-start)
+      const {s}=views[0]
+      bolts=Math.max(bolts,s.bolts.length)
+      targets=Math.max(targets,s.targets.filter(t=>t.hp&&t.age>=0).length)
+      effects=Math.max(effects,s.effects.length)
+      sparks=Math.max(sparks,s.effects.filter(e=>e.kind==='explosion').length*26)
+    }
+    results[name]={frame:stats(frame),sim:stats(sim),draw:stats(draw),bolts,targets,effects,sparks}
+  }
+  const read=reader(runs.star),seeks=[]
+  read(runs.star.ticks)
+  for(let i=0;i<100;i++){
+    const start=now()
+    read(19500-i*130)
+    seeks.push(now()-start)
+  }
+  results.reverse=stats(seeks)
+  return results
+}"""
+
+if __name__ == '__main__':
+    runs = {g: json.loads(subprocess.check_output(['bun', 'tests/pilot.js', g], cwd=ROOT))
+            for g in ['pier', 'star']}
+    with sync_playwright() as p, serve() as base:
+        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
+                                    args=['--disable-gpu', '--enable-precise-memory-info'])
+        page = browser.new_page(viewport={'width': 1280, 'height': 800})
+        page.goto(base)
+        page.evaluate('document.fonts.ready')
+        session = page.context.new_cdp_session(page)
+
+        def heap():
+            session.send('HeapProfiler.collectGarbage')
+            return session.send('Runtime.getHeapUsage')['usedSize']
+
+        before = heap()
+        results = page.evaluate(BENCH, runs)
+        warm = heap()
+        repeat = page.evaluate(BENCH, runs)
+        print(json.dumps(dict(version=browser.version, system=platform.platform(),
+                              heap=[before, warm, heap()], first=results, repeat=repeat)))
+        browser.close()
