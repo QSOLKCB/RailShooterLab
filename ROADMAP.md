@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns. RSL-R007 adds positional sound, warning priority and a local cue sheet. RSL-R008 adds six recorded boss encounters, visible attack deadlines and a shield timeline. RSL-R009 adds Starwake flight instruments and four steering comparisons.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns. RSL-R007 adds positional sound, warning priority and a local cue sheet. RSL-R008 adds six recorded boss encounters, visible attack deadlines and a shield timeline. RSL-R009 adds Starwake flight instruments and four steering comparisons. RSL-R010 adds cabinet setup and measures the first recorded input from four control paths.
 
 ### First · Compare two runs in Review
 
@@ -38,7 +38,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Flight · RSL-R009** — [The Flight Envelope](docs/RSL-R009.md) compares the same steering samples at both motion settings. Review plots lateral and vertical escape routes, counts warning ticks outside beam lanes and follows repairs and formations. Test the last climb, mirrored crossing, mine and ring before changing the controls. The three Thrusters budgets kept all 703 shots on one recorded path. Only the second rank saved hull at that press interval.
 
-**Next experiment · RSL-R010** — Start The Arcade Cabinet by recording the same targets and evasions using mouse, keys and touch. Measure input-to-tick alignment through scaling, fullscreen, cancellation and focus changes. Compare a gamepad and a calibrated light gun where hardware is available. Keep device measurements separate from emulation.
+**Controls · RSL-R010** — [The Arcade Cabinet](docs/RSL-R010.md) compares keyboard, mouse, touch and a simulated standard pad. The short keyboard press that missed input 216 now scores the same Pier Zero optic hit. All four traces dodge the first Starwake volley. Test the five-mark correction, stick drift, interrupted touch and focus recovery on physical equipment.
+
+**Next experiment · RSL-R011** — Start The Agent Workbench with the existing pilot, CLI verifier and Review input samples. Specify a versioned local JSON interface for a reproducible run. Have an independent client reproduce the first action and final summary, including errors on an invalid command. Keep existing recordings readable. Evaluate the need for another implementation after measuring the JavaScript path.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -57,14 +59,14 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | Armoury | Four weapons per game, four supply types and three two-rank tracks per game | Compare human clears against the [seeded trials](docs/RELEASE-CHECKS.md). Check whether new players spend their first point, how often they need reinforcements and whether Swift and Puffin dominate human runs. |
 | Pier Zero | Six-lane waves, three bosses and cursor alignment at multiple sizes | Replay a final-second shot at several duck timings and compare blocks, hits and reloads. |
 | Starwake | Twenty-four scheduled formations, reserve waves, three bosses and mirrored beam lanes | Repeat the three [cooldown trials](tests/flight.js) with human timings. Measure missed shots and damage before adding solid obstacles. |
-| Input | Pointer, keyboard and emulated touch | Check physical phones in both orientations, pointer interruption and simultaneous steering and roll. Investigate calibrated light-gun and gamepad support. |
+| Input | Mouse, keyboard, split touch, standard Gamepad API and absolute pointer correction | Measure physical switch-to-display latency, calibration residuals, drift and multi-contact comfort on the same targets. |
 | Rendering | Canvas 2D with software meshes, a bounded view cache and eight panoramas | Measure median and tail frame times on integrated GPUs and low-power CPUs. Repeat the WebGL 2 mesh comparison on physical GPUs at the same tick and camera. |
 | Replays | Local import, verified comparison and JSON export for the first ten minutes | Check long imports on low-memory phones and compare event navigation with human reviewers. |
 | Sound | Combat stereo, mono, Classic and offline WAV | Compare warning recognition during bursts. Measure latency and recovery after switching tabs. |
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005, RSL-R006, RSL-R007, RSL-R008 and RSL-R009 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R010 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005, RSL-R006, RSL-R007, RSL-R008, RSL-R009 and RSL-R010 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R011 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
@@ -76,7 +78,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R007 — THE SOUND OF COMBAT | [Implemented](docs/RSL-R007.md) · Demolab synthesis techniques, environmental effects, adaptive stereo and deterministic offline rendering. Physical listening tests remain open. |
 | RSL-R008 — THE SIX GUARDIANS | [Implemented](docs/RSL-R008.md) · Six distinct silhouettes, emitter and core states, attack clocks, phase navigation and six one-tick defence comparisons. |
 | RSL-R009 — THE FLIGHT ENVELOPE | [Implemented](docs/RSL-R009.md) · Heading and bank cues, formations, bolt and mine warnings, timed repair gates, reach maps and four flight comparisons. |
-| RSL-R010 — THE ARCADE CABINET | Improve mouse, keyboard, touch and gamepad operation. Investigate calibrated light guns, fullscreen, accessibility and local cabinets. |
+| RSL-R010 — THE ARCADE CABINET | [Implemented](docs/RSL-R010.md) · Buffered presses, keyboard fine aim, touch options, standard pad, fullscreen alignment and tick display. Absolute mouse calibration remains experimental. |
 | RSL-R011 — THE AGENT WORKBENCH | Develop versioned JSON interfaces, pilots, headless trials, replay inspection, SDK documentation and justified Rust CLI integration. |
 | RSL-R012 — THE FINAL QUALIFICATION | Complete human balance studies, adversarial checks, visual regression, benchmarking, device playtests, documentation and release preparation. |
 
@@ -92,4 +94,5 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 - The [sound checks](docs/CHECKS.md#rsl-r007-qualification) verify offline PCM bytes. Live Web Audio scheduling, device resampling, slow playback and interruptions can change output. Check gaps on slow devices, stereo direction, mono clarity and listening fatigue during long bursts. Classic retains its random noise and has no deterministic export.
 - Repeat the [guardian checks](docs/CHECKS.md#rsl-r008-qualification) on small physical screens and low-power hardware. Test whether players can recognise the second shot, read both overlapping timers, track the rotating guns and clear mirrored beams with audio muted. Measure missed warnings, reaction time and paired Review performance before retuning attacks. Synthetic clears leave human fairness open.
 - Repeat the [flight checks](docs/CHECKS.md#rsl-r009-qualification) with people and on low-power displays. The route estimates assume pointer speed and one fixed axis. Mixed-axis movement, keyboard travel and future enemy shots can change the result. A late frame in paired mine playback reached 21.5 ms in headless Chromium. Check physical pacing and small-screen readability. Ice, debris and station structures remain scenery.
+- Repeat the [cabinet checks](docs/CHECKS.md#rsl-r010-qualification) on physical controllers, a mouse-emulating gun, phones and a local cabinet. The automated pad uses injected standard samples. A press entirely between gamepad polls is invisible. Absolute calibration covers axis scale and offset only. Native gun protocols, off-screen input and controller-only browser permissions remain outside this test. Measure input-to-photon latency separately.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

@@ -82,3 +82,7 @@ The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM
 ## RSL-R009 · Development checks
 
 [The Flight Envelope](RSL-R009.md) preserves steering and combat rules. The PR #10 archive and this checkout verified all eight new flights. The 84 pilot files, three 24-seed balance sweeps and 192 holdout rows matched byte for byte. Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. All three roll cooldowns retained 703 shots on one synthetic flight. The second Thrusters rank saved one hull point at the tested cadence. Human recognition, physical controls and device frame pacing remain open.
+
+## RSL-R010 · Development checks
+
+[The Arcade Cabinet](RSL-R010.md) fixes lost between-tick taps. The PR #11 reader and the current reader verified the same 32 new browser recordings. Mouse, keyboard, emulated touch and injected standard pad inputs agreed on the Pier optic and block and the Starwake hit and dodge. All 84 pilot comparisons and three 24-seed sweeps matched the merge. Expert Osprey cleared 13/24 basic and 24/24 defensive runs. Physical latency, calibration, browser permissions and human play remain open. The published release evidence stands.
