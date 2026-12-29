@@ -1,5 +1,6 @@
 import { equipped, tracks } from './arsenal.js'
-import { stages, shipY, protectedByCover, aiming, landing } from './sim.js'
+import { stages, shipY, protectedByCover, aiming, landing, boltRadius } from './sim.js'
+import { specialist } from './tactics.js'
 import { reader, verify } from './tape.js'
 
 // Inputs address intervals [n,n+1). Events and differences address the
@@ -15,13 +16,46 @@ export function inputAt(run, tick) {
   return run.inputs[lo][1]
 }
 
+// Observable actions during non-boss wind-ups. A single action can fall
+// inside several windows. This reports timing, never the player's intent.
+function observe(s, i, previous, active, windows) {
+  const pier = s.game === 'pier'
+  const visible = t => t.hp && (pier ? t.charge > 0 : specialist(t) && aiming(s, t))
+  for (const [t, w] of active) {
+    if (i.guard && !previous.guard) w.guardInput ??= s.ticks - 1
+    if (!pier && Math.hypot(s.x - w.x, shipY(s) - w.y) >= boltRadius) w.moved ??= s.ticks
+    if (pier ? protectedByCover(s) : s.roll > 0) w.protected ??= s.ticks
+    if (s.end || !s.targets.includes(t) || !visible(t)) {
+      w.end = s.ticks
+      active.delete(t)
+    }
+  }
+  if (s.boss || s.end) return
+  for (const t of s.targets) {
+    if (!visible(t) || active.has(t)) continue
+    const w = { start: s.ticks, source: t.kind, lane: t.lane ?? t.slot, guardHeld: i.guard,
+      protected: (pier ? protectedByCover(s) : s.roll > 0) ? s.ticks : null,
+      guardInput: null, ...(!pier && { x: s.x, y: shipY(s), moved: null }) }
+    active.set(t, w)
+    windows.push(w)
+  }
+}
+
 export function inspect(run) {
-  const events = [], sounds = []
+  const events = [], sounds = [], windows = [], active = new Map()
   let previous = {}, priorBolts = []
   const launches = new WeakMap(), tracking = new WeakSet()
   const seek = verify(run, (s, i) => {
     const tick = s.ticks
+    observe(s, i, previous, active, windows)
     const add = (kind, label, data) => events.push({ tick, kind, label, ...data })
+    for (const d of s.decisions ?? []) {
+      const description = {
+        reserve: d.delay ? 'wait +' + d.delay + ' ticks' : 'reserved',
+        lock: 'locked', hold: 'held fire', withdraw: 'leaving', break: 'sidestep',
+      }
+      add(d.action === 'lock' ? 'lock' : 'decision', d.source + ' · ' + description[d.action], d)
+    }
     for (const cue of s.events) sounds.push({ tick, cue, frame48k: (tick - 1) * 400 })
     if (s.stage !== previous.stage) add('stage', stages(s)[s.stage])
     if (s.boss && previous.shields == null) add('boss', stages(s)[s.stage])
@@ -35,9 +69,9 @@ export function inspect(run) {
     for (const t of s.targets) {
       if (!t.hp || t.age < 0 || t.neutral || t.shielded) continue
       if (t.charge > 0 && t.charge <= 1 / 120 / t.period)
-        add('warning', t.kind + ' charging', { x: t.x, y: t.y })
+        add('warning', t.kind + ' charging', { x: t.x, y: t.y, fireAt: t.intent?.fireAt })
       if (aiming(s, t)) {
-        if (!tracking.has(t)) add('warning', t.kind + ' aiming', { x: t.x, y: t.y })
+        if (!tracking.has(t)) add('warning', t.kind + ' aiming', { x: t.x, y: t.y, fireAt: t.intent?.fireAt })
         tracking.add(t)
       } else tracking.delete(t)
     }
@@ -103,7 +137,7 @@ export function inspect(run) {
     previous = { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups, guard: i.guard, shields: s.boss?.shields }
   })
-  return { run, seek, events, sounds }
+  return { run, seek, events, sounds, windows }
 }
 
 export function compatible(a, b) {

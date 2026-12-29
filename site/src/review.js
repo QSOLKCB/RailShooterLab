@@ -1,6 +1,7 @@
 import { compare, compatible, differences, inputAt, inspect } from './inspect.js'
 import { readFile } from './tape.js'
-import { example } from './examples.js'
+import { flightPlan, chart } from './flight-plan.js'
+import { example, crossfire } from './examples.js'
 import { names, starts, protectedByCover, shipY, clamp } from './sim.js'
 import { weapons, equipped, reloadTime } from './arsenal.js'
 import { render } from './view.js'
@@ -39,6 +40,12 @@ function detail(s, run) {
   const i = s.ticks - 1
   const warnings = s.targets.filter(t => t.hp && t.charge > 0)
     .map(t => t.kind + ' ' + Math.floor(t.charge * 100) + '%')
+  for (const t of s.targets) {
+    if (!t.hp || !t.intent) continue
+    const { start, fireAt, lock } = t.intent
+    const action = start > s.ticks ? 'waiting' : lock ? 'locked' : 'charging'
+    warnings.push(t.kind + ' ' + action + ' · fires in ' + (fireAt - s.ticks))
+  }
   if (s.boss) warnings.push(s.boss.shields ? s.boss.shields + ' emitters' : 'Core open')
   if (s.boss?.beam) warnings.push('Beam ' + Math.floor(s.boss.beam.charge * 100) + '%')
   return [
@@ -53,7 +60,7 @@ function detail(s, run) {
 function metadata(run) {
   const gun = weapons[run.game][run.inputs[0][1].slot ?? 0].name
   return [starts[run.start ?? 1], run.mode, run.speed + '%', run.format.split('.')[1],
-    run.weapon ? gun + (gun !== run.weapon ? ' → ' + run.weapon : '') : 'Original kit',
+    run.tactics ? 'Coordinated trial' : 'Standard', run.weapon ? gun + (gun !== run.weapon ? ' → ' + run.weapon : '') : 'Original kit',
     run.seconds + ' s', '✓ ' + run.outcome + ' · ' + run.score + ' pts'].join('  /  ')
 }
 
@@ -75,7 +82,10 @@ export function setupReview(done, reduced) {
     if ($('overlay').checked) overlay(l.context, s)
     l.telemetry.textContent = describe(s)
     l.detail.hidden = !$('overlay').checked
-    if (!l.detail.hidden) l.detail.textContent = detail(s, l.run)
+    if (!l.detail.hidden) {
+      l.detail.textContent = detail(s, l.run)
+      chart(l.detail, s, flightPlan(s))
+    }
   }
   function draw(n) {
     slider.value = n
@@ -207,9 +217,9 @@ export function setupReview(done, reduced) {
   sync.onchange = () => timeline(sync.value === 'both' ? current() : active()[0].state.ticks)
   $('export').onclick = () => download('review-events', {
     format: 'railshooterlab.diagnostics/1', hz: 120, comparison: diff,
-    recordings: lanes.map(({ id, run, events, sounds, state }) => {
+    recordings: lanes.map(({ id, run, events, sounds, windows, state }) => {
       const { inputs, ...summary } = run
-      return { id, summary, events, sounds, state, lastInput: inputAt(run, state.ticks - 1) }
+      return { id, summary, events, sounds, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
     }),
   })
 
@@ -254,7 +264,13 @@ export function setupReview(done, reduced) {
       ' · consequence ' + (diff.consequence ?? 'none') +
       (diff.final.length ? ' · final summaries differ' : ' · same final summary')) :
       'Open B with matching game, route, rules, preset and speed to compare.'
-    if (demo) {
+    if (demo?.lock != null) {
+      jumpButton('jumps', 'Lock', demo.lock)
+      jumpButton('jumps', 'Launch', demo.fireAt)
+      jumpButton('jumps', 'Last approach', demo.impact - 1)
+      caption = 'Bomber lock ' + demo.lock + ' → launch ' + demo.fireAt + ' → impact ' + demo.impact +
+        '. A steers right at input ' + demo.input + '. B waits one tick and loses a hull point.'
+    } else if (demo) {
       const { input, impact } = demo
       const pier = demo.a.game === 'pier'
       const shot = lanes[0].events.find(e => e.tick === impact && e.kind === (pier ? 'attack' : 'impact'))
@@ -305,6 +321,12 @@ export function setupReview(done, reduced) {
       const demo = example(game)
       display([inspect(demo.a), inspect(demo.b)], demo.impact, demo)
     }
+  }
+  $('crossfire').onclick = () => {
+    generation++
+    const demo = crossfire()
+    $('overlay').checked = true
+    display([inspect(demo.a), inspect(demo.b)], demo.impact - 1, demo)
   }
   // Never let file or URL drops navigate away from a live cabinet.
   for (const type of ['dragover', 'drop']) window.addEventListener(type, e => e.preventDefault())

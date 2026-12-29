@@ -134,7 +134,7 @@ def review(page):
     page.wait_for_function("document.querySelector('#message').textContent.includes('16 MiB')", polling=20)
     assert page.locator('#lanes').inner_text() == before
     click('#laneB .remove')
-    for version in [1, 2, 3, 4]:
+    for version in [1, 2, 3, 5, 4]:
         for game in ['pier', 'star']:
             run = pilot(game, version)
             load('A', run)

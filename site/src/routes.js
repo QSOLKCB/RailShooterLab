@@ -31,18 +31,13 @@ export function route(x, y, threats, wait = 0) {
   let bands = [[x, x]], elapsed = 0
   const layers = []
   for (const hit of threats.slice().sort((a, b) => a.ticks - b.ticks)) {
-    let radius = beamRadius + 1
-    if (hit.horizontal) {
-      if (Math.abs(hit.y - y) < radius) return null
-      continue
-    }
-    if (!hit.beam) {
-      const dy = y - hit.y
-      if (Math.abs(dy) >= boltRadius + 1) continue
-      radius = Math.sqrt((boltRadius + 1) ** 2 - dy ** 2)
-    }
     bands = expand(bands, stride * Math.max(0, hit.ticks - Math.max(wait, elapsed)))
-    bands = exclude(bands, hit.x - radius, hit.x + radius)
+    if (hit.horizontal) {
+      if (Math.abs(hit.y - y) < beamRadius + 1) return null
+    } else if (hit.beam || Math.abs(y - hit.y) < boltRadius + 1) {
+      const radius = hit.beam ? beamRadius + 1 : Math.sqrt((boltRadius + 1) ** 2 - (y - hit.y) ** 2)
+      bands = exclude(bands, hit.x - radius, hit.x + radius)
+    }
     if (!bands.length) return null
     elapsed = hit.ticks
     if (layers.at(-1)?.ticks === elapsed) layers.pop()
@@ -65,4 +60,20 @@ export function route(x, y, threats, wait = 0) {
     goal = nearest
   }
   return path.reverse()
+}
+
+// Latest whole-tick pause before a certified path must begin. Reachable
+// sets shrink monotonically as the start is postponed.
+export function steering(x, y, threats) {
+  if (!threats.length) return null
+  const path = route(x, y, threats)
+  if (!path) return { path: null }
+  if (path.every(p => p.x === x)) return { path, stay: true }
+  let lo = 0, hi = path.at(-1).ticks
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (route(x, y, threats, mid)) lo = mid
+    else hi = mid
+  }
+  return { path: route(x, y, threats, lo), wait: lo }
 }

@@ -3,7 +3,10 @@ import { create, step, presets, shipY, aiming, landing, arrivals, canLaunch } fr
 import { route, stride } from '../site/src/routes.js'
 import { tactics, specialist } from '../site/src/tactics.js'
 import { reader, verify } from '../site/src/tape.js'
-import { compatible } from '../site/src/inspect.js'
+import { crossfire } from '../site/src/examples.js'
+import { flightPlan } from '../site/src/flight-plan.js'
+import { inspect, compare, compatible } from '../site/src/inspect.js'
+import { responses } from '../tools/responses.js'
 import { pilot } from './pilot.js'
 
 test('the coordinated trial is explicit, separate from standard and unavailable on Original', () => {
@@ -35,7 +38,7 @@ test('horizontal paths respect travel time, simultaneous hits, both edges and de
   expect(route(640, 400, [bolt(640, 6), bolt(591, 7)])[0].x).toBe(689)
   expect(route(640, 400, [{ ...bolt(640, 4), horizontal: true, beam: true }])).toBeNull()
   expect(route(640, 400, [bolt(640, 4)], 0)).toBeNull()
-  expect(route(640, 320, [bolt(640, 4)])).toEqual([])
+  expect(route(640, 320, [bolt(640, 4)])).toEqual([{ ticks: 4, x: 640 }])
 })
 
 test('a non-lethal shot starts a bounded break after damage', () => {
@@ -139,4 +142,36 @@ test('an escape certificate can be flown through the real collision resolver', (
   }
   expect(s.damage).toBe(0)
   expect(s.dodged).toBeGreaterThanOrEqual(threats.length)
+})
+
+test('Bomber lock survives seeks, one extra steering tick changes the outcome', () => {
+  const { a, b, input, impact, lock, fireAt } = crossfire()
+  const first = inspect(a), second = inspect(b)
+  expect([lock, fireAt, input, impact]).toEqual([306, 336, 512, 518])
+  expect(compare(a, b)).toMatchObject({ input, state: input + 1, consequence: impact, damage: impact })
+  expect(first.events.find(e => e.kind === 'lock').tick).toBe(lock)
+  expect(first.windows.find(w => w.source === 'bomber')).toMatchObject({ start: 258, end: 336, moved: 312 })
+  for (const n of [600, lock, fireAt, impact, input, 3600, impact - 1]) {
+    const state = first.seek(n)
+    expect(flightPlan(state)).toEqual(flightPlan(reader(a)(n)))
+  }
+  expect(flightPlan(first.seek(impact - 1)).wait).toBe(0)
+  expect(flightPlan(second.seek(impact - 1)).path).toBeNull()
+  expect([first.seek(impact).hp, second.seek(impact).hp]).toEqual([6, 5])
+})
+
+test('response comparison validates both receipts, held cover and fresh guard edges', () => {
+  const play = version => pilot('pier', 'Arcade', 24, 6, {
+    version, control: (s, i) => ({ ...i, fire: false, guard: s.ticks >= 320 && s.ticks < 400 }),
+  })
+  const standard = play(4), trial = play(5)
+  for (const run of [standard, trial]) {
+    const { windows } = inspect(run)
+    expect(windows[0]).toMatchObject({ start: 310, guardInput: 320, protected: 329, guardHeld: false })
+    expect(windows[1]).toMatchObject({ guardHeld: true, guardInput: null, protected: 359 })
+  }
+  expect(responses(standard, trial)[1].guardInput).toEqual({ count: 1, medianTicks: 10 })
+  expect(() => responses(standard, { ...trial, score: -1 })).toThrow('score')
+  expect(() => responses(standard, { ...trial, speed: 115 })).toThrow('speed')
+  expect(() => responses(trial, standard)).toThrow('run/4')
 })
