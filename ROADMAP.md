@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 makes coordinated attacks playable as a separate trial.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition.
 
 ### First · Compare two runs in Review
 
@@ -26,7 +26,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Coordinated trial · RSL-R003** — The [first spacing test](tests/spacing.js) shrank the minimum horizontal gap on 8 of 15 paired paths. [The Thinking Enemy](docs/RSL-R003.md) tests a different approach on the same inputs. Only one gap shrank, yet Recruit hull loss rose from five points to eight. Expert warnings still overlap. The default schedule stays unchanged. Compare observed responses and missed cues with people before adopting a timing change.
 
-**Next experiment · RSL-R004** — Start Controlled Demolition at the Pump Station tank. Compare repeatable damage states and a bounded chain reaction with the current single blast. Check delayed VTOL protection, courier safety, spent cells, debris and rewind before trying interactive cover. Keep earlier recording rules playable.
+**Pump Station trial · RSL-R004** — [Controlled Demolition](docs/RSL-R004.md) adds a damaged tank, one delayed blast, cosmetic fragments and a valve that can divert pressure into a one-use shutter. Review compares the two sides of the deadline at tick 600. The [opening traces](tests/pressure.js) compare both choices with the standard single blast. The experiment stays in one wave. Human reaction and strategy tests remain open.
+
+**Next experiment · RSL-R005** — Start The Visual Offensive with the same [recorded windows](tests/benchmark.py) in both campaigns. Use the Pump Station fork to check lighting, contact shadows, reflections, atmosphere and debris against the existing Canvas 2D route. Compare warning visibility in normal and reduced motion. Measure any acceleration experiment before considering a renderer change.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -52,13 +54,13 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 and RSL-R002 are implemented in this source tree. RSL-R003 is an opt-in trial. RSL-R004 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 and RSL-R002 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R005 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
 | RSL-R002 — THE ART OF IMPACT | [Implemented](docs/RSL-R002.md) · Hit confirmation, recoil, weapon presentation, environmental reactions, directional damage and reduced motion. |
 | RSL-R003 — THE THINKING ENEMY | [Opt-in trial](docs/RSL-R003.md) · Coordinated decisions, formation spacing, defensive reactions, tactics and difficulty timing. |
-| RSL-R004 — CONTROLLED DEMOLITION | Develop deterministic scenery damage, procedural debris, controlled chain reactions and interactive cover. |
+| RSL-R004 — CONTROLLED DEMOLITION | [Opt-in trial](docs/RSL-R004.md) · Deterministic scenery damage, procedural debris, a bounded chain reaction and interactive cover at Pump Station. |
 | RSL-R005 — THE VISUAL OFFENSIVE | Improve environment geometry, atmospheric depth, lighting, reflections, shadows, particles and explosions. Benchmark optional acceleration. |
 | RSL-R006 — THE ARMOURY | Refine all eight Foundry models, materials, animations, feedback, identities and mod decisions. |
 | RSL-R007 — THE SOUND OF COMBAT | Evaluate Demolab synthesis, environmental sound, adaptive mixing, spatial cues and deterministic playback. |
@@ -68,11 +70,12 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R011 — THE AGENT WORKBENCH | Develop versioned JSON interfaces, pilots, headless trials, replay inspection, SDK documentation and justified Rust CLI integration. |
 | RSL-R012 — THE FINAL QUALIFICATION | Complete human balance studies, adversarial checks, visual regression, benchmarking, device playtests, documentation and release preparation. |
 
-## Open qualification after RSL-R003
+## Open qualification
 
 - Physical mouse and touchscreen latency, browser zoom, interrupted touch on real phones, speaker and headphone output, real device audio recovery, Firefox, Safari, low-power CPUs and integrated GPU frame pacing still need independent checks. Headless Chromium covered DPR and fullscreen transitions.
 - Compare full and reduced motion with sound off on physical phones and desktop displays. Check whether players recognise the plate, exposed optic, mirrored warning and expiring roll during overlapping fire. The new cues have only been checked in automated runs and frame captures.
 - Run the [paired playtest](docs/RSL-R003.md#paired-playtest) on keyboard, pointer and touch. The level-flight check assumes pointer travel speed, one altitude and already committed shots. It cannot establish that a human saw a warning or that damage was inevitable. Investigate Recruit damage and Expert Osprey and Kingfisher losses before changing the default. Measure trial performance on physical devices.
-- Human judgement of upgrade choices and difficulty remains outstanding. The one-hit Act II tank has no persistent intermediate damage state.
+- Play the [Pump Station fork](docs/RSL-R004.md#human-playtest) on physical devices with all four weapons. Check whether players recognise the valve, understand the shutter and have time to divert pressure while recovering from a shot. Scripted inputs and emulated touch cannot establish fairness. The standard tank remains a single blast. Destruction beyond the first Pump Station wave and combined tactics and demolition rules are untested proposals.
+- Human judgement of upgrade choices and difficulty remains outstanding.
 - Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark. The event log records simulation cues. Sample-identical mixing and a full deterministic audio renderer remain future experiments.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

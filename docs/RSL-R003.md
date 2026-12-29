@@ -1,6 +1,6 @@
 # RSL-R003 · The Thinking Enemy
 
-**Should a specialist wait if the player has nowhere to turn?** Try **Lab settings → Enemy tactics → Coordinated trial**, then choose an expanded route. The test changes both games. It stays off by default. Fewer simultaneous warnings did not consistently mean less damage.
+**Should a specialist wait if the player has nowhere to turn?** Try **Lab settings → Playtest → Coordinated trial**, then choose an expanded route. The test changes both games. It stays off by default. Fewer simultaneous warnings did not consistently mean less damage.
 
 Baseline · PR #4 merge `3839764f27079d6326b6a1ce9bcd2a36151490f7`. The implementation through `1395817ab7e4a039fd513298e827f64556a36661` uses local modules, the existing artwork and the 120 Hz simulation. No dependencies, new campaigns, asset imports or licence changes.
 
@@ -116,4 +116,4 @@ Local Bun 1.4.5 ran 188 tests with 15,690 assertions against 174 baseline tests.
 | Paired | 7.8 / 8.0 / 8.4 / 11.1 | 7.7 / 8.0 / 8.3 / 11.4 |
 | Reverse seek | 0.3 / 0.9 / 1.3 / 1.4 | 0.3 / 0.8 / 1.3 / 1.3 |
 
-Final collected JavaScript heap was 2,373,780 bytes before and 2,399,180 after. The short runs do not measure long-session growth, trial rendering, display latency or physical GPU performance. Hardware, browser, human and live deployment checks remain on the [roadmap](../ROADMAP.md#open-qualification-after-rsl-r003).
+Final collected JavaScript heap was 2,373,780 bytes before and 2,399,180 after. The short runs do not measure long-session growth, trial rendering, display latency or physical GPU performance. Hardware, browser, human and live deployment checks remain on the [roadmap](../ROADMAP.md#open-qualification).

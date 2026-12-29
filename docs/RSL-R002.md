@@ -77,4 +77,4 @@ The [benchmark](../tests/benchmark.py) ran the two revisions back to back on a R
 | Paired | 8.3 / 9.3 / 10.3 / 11.3 | 8.6 / 9.6 / 10.6 / 12.6 |
 | Seek | 0.3 / 0.9 / 1.4 / 1.7 | 0.4 / 0.9 / 1.6 / 1.7 |
 
-The repeat pass showed higher formation and paired medians and a 21.4 ms switch outlier. Final collected JavaScript heap was 2,307,856 bytes before and 2,375,332 after. These short samples cannot establish long-session memory behaviour or display pacing. Physical mouse, touchscreen, speaker, headphone, low-power GPU, Firefox, Safari and live Pages checks remain open in the [roadmap](../ROADMAP.md#open-qualification-after-rsl-r003).
+The repeat pass showed higher formation and paired medians and a 21.4 ms switch outlier. Final collected JavaScript heap was 2,307,856 bytes before and 2,375,332 after. These short samples cannot establish long-session memory behaviour or display pacing. Physical mouse, touchscreen, speaker, headphone, low-power GPU, Firefox, Safari and live Pages checks remain open in the [roadmap](../ROADMAP.md#open-qualification).
