@@ -107,9 +107,32 @@
       <button id="soundCheck">Sound check</button>
       <button id="guardians">Six Guardians</button>
       <button id="fly">Flight Envelope</button>
+      <button id="agents" aria-controls="workbench" aria-expanded="false">Agent Workbench</button>
     </div>
     <button id="done">Arcade</button>
   </div>
+  <section id="workbench" aria-label="Agent Workbench" hidden>
+    <form id="trial">
+      <label>Campaign<select id="trialGame">
+        <option value="pier">Pier Zero</option><option value="star" selected>Starwake</option>
+      </select></label>
+      <label>Start<select id="trialStart">
+        <option value="0">Full</option><option value="3">Act II</option><option value="6">Act III</option>
+      </select></label>
+      <label>Rules<select id="trialRules">
+        <option value="4">Standard</option><option value="5">Coordinated</option>
+        <option value="6">Demolition</option>
+      </select></label>
+      <label>Difficulty<select id="trialMode">
+        <option>Recruit</option><option>Arcade</option><option selected>Expert</option>
+      </select></label>
+      <label>Weapon<select id="trialSlot"></select></label>
+      <label>Pilot seed<input id="trialSeed" type="number" value="6715" min="0" max="4294967295" required></label>
+      <button class="solid">Run pair</button>
+    </form>
+    <p>Same seed and weapon. A aims and fires. B also defends, buys mods and targets dock supplies. Both runs stay local.</p>
+    <div id="pilotRows"></div>
+  </section>
   <div id="message" role="status"></div>
   <p id="intro">Open a local Run JSON or try a one-tick example. Files stay on this device.</p>
   <div class="controls" id="sorties" hidden>
