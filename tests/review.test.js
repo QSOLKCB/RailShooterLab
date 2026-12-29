@@ -1,3 +1,5 @@
+import { create, step, landing, protectedByCover, shipY, vulnerable } from '../site/src/sim.js'
+import { marathon } from './marathon.js'
 import { expect, test } from 'bun:test'
 import { pilot } from './pilot.js'
 import { example } from '../site/src/examples.js'
@@ -79,6 +81,7 @@ for (const game of ['pier', 'star']) {
       expect(live.seek(e.tick)).toEqual(fresh(e.tick))
     }
     expect(live.events.length).toEqual(count)
+    expect(inspect(JSON.parse(JSON.stringify(live.run))).sounds).toEqual(live.sounds)
     expect(live.sounds.every(e => e.frame48k === (e.tick - 1) * 400)).toBe(true)
     expect(live.events.filter(e => e.kind === 'boss')).toHaveLength(3)
   })
@@ -95,8 +98,6 @@ for (const game of ['pier', 'star']) {
       expect(seek(1200)).toEqual(clean)
     })
 }
-
-import { create, step, landing, protectedByCover, shipY, vulnerable } from '../site/src/sim.js'
 
 test('cover label and the Act II fuel cell follow the authoritative thresholds across seeks', () => {
   const i = { dx: 0, dy: 0, x: 520, y: 451, guard: false, fire: false, bomb: false, reload: false }
@@ -164,4 +165,15 @@ test('lethal beam precedes final fire, roll protects and victory preempts a pend
   const frozen = structuredClone(win)
   step(win)
   expect(win).toEqual(frozen)
+})
+
+test('a legal clear on tick 72,000 survives the file reader and all checkpoint intervals', async () => {
+  const file = new Blob([JSON.stringify(marathon())])
+  const run = await readFile(file)
+  expect(run.ticks).toBe(72000)
+  expect(run.cleared).toBe(true)
+  const seek = verify(run)
+  const final = structuredClone(seek(72000))
+  for (let n = 72000; n > 0; n -= 600) expect(seek(n - 1).end).toBeNull()
+  expect(seek(72000)).toEqual(final)
 })

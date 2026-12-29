@@ -148,6 +148,11 @@ def review(page):
     }""", star)
     page.wait_for_function("document.querySelector('#decision').textContent.includes('Identical')", polling=20)
     assert not export('#export', 'twins.json')['comparison']['first']
+    click('#laneB .remove')
+    long_run = subprocess.check_output(['bun', 'tests/marathon.js'], cwd=ROOT)
+    load('A', long_run)
+    jump(72000)
+    assert '72000 END' in page.locator('#laneA .telemetry').text_content()
     click('#done')
     assert page.evaluate('JSON.stringify(localStorage)') == original
     assert int(page.locator('#pier output').inner_text()) == 12345

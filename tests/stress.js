@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { create, step, summary, presets, names } from '../site/src/sim.js'
 import { maxHP, capacity, credits } from '../site/src/arsenal.js'
 import { reader, record } from '../site/src/tape.js'
-
 import { compare, inspect } from '../site/src/inspect.js'
 
 let seed = 1983
@@ -70,6 +69,20 @@ for (let j = 0; j < 1000; j++) {
     assert.deepEqual(seek(tick), partner(tick))
   }
   assert.deepEqual(partner(state.ticks), state)
+  // Perturb the final command only, so an earlier loss or an impossible
+  // later purchase cannot invalidate this intentionally changed trace.
+  const n = state.ticks - 1
+  const changed = recorded.inputs.slice()
+  if (changed.at(-1)[0] === n) changed.pop()
+  const before = seek(n)
+  const x = state.x > before.x || (state.x === before.x && state.x > 640) ? 70 : 1210
+  changed.push([n, { ...input, x, y: 300 }])
+  const other = { ...recorded, inputs: changed }
+  const alternate = summary(reader(other)(state.ticks), 100)
+  const delta = compare(recorded, { ...alternate, inputs: changed })
+  assert.equal(delta.input, n)
+  assert.equal(delta.state, state.ticks)
+  assert.equal(delta.first.position, state.ticks)
   const key = game + ' / ' + expected.outcome
   totals[key] = (totals[key] || 0) + 1
 }
