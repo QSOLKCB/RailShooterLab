@@ -83,7 +83,7 @@ Clear three waves at each regular stop. A full warning ring means the enemy fire
 
 The last round automatically sends you into cover to reload. The clock keeps running while you hide. Mouse aim uses a centred browser cursor. Recoil moves the weapon, and camera shake moves the scenery. Targets and hit tests stay aligned with the cursor.
 
-In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced**. Reduced motion overrides camera shake, suppresses recoil and roll spin, and tones down blasts and damage flashes. It keeps attack timers, aim, steering and roll protection intact. Review uses the same preference with shake and sound off.
+In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced**. Reduced motion overrides camera shake, suppresses recoil and roll spin, and tones down blasts and damage flashes. It also holds the weather and Starwake scenery still within each stage. Pier Zero still travels between stops. It keeps attack timers, aim, steering and roll protection intact. Review uses the same preference with shake and sound off.
 
 ## Starwake
 
@@ -155,6 +155,12 @@ See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [T
 | Expert | 4 | 50 s | 1.18 s |
 
 The game stores preferences and best scores for each game, route, preset and speed in browser storage when available. Run recordings stay in memory unless you export them. Runs up to and including 72,000 ticks support replay and review. Beyond ten simulation minutes, **Stats JSON** saves a non-playable summary.
+
+## The Visual Offensive
+
+In **Review → Pump Station**, pause at tick **530**. Follow the heavy’s red timer on the left while the fuel cell breaks and the VTOL explodes. Step past **600** to see the second blast or the raised shutter. Switch to **Reduced** and revisit the same ticks. In **Starwake**, look for the dark edges around incoming mines against the ice in Aurora Belt.
+
+[Matched frames and measurements](docs/RSL-R005.md) show both campaigns at the same ticks before and after the changes. The new lighting, reflections and debris work offline with existing recordings. Both editions use Canvas 2D.
 
 ## Build a variation
 
