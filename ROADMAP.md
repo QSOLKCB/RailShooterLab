@@ -2,16 +2,16 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** The following changes are proposed for Pier Zero and Starwake.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** The first milestone is implemented on the RSL-R001 branch. The remaining priorities are proposals for Pier Zero and Starwake.
 
 ### First · Compare two runs in Review
 
-- [ ] Open a local Run JSON file using the existing [recording reader](site/src/tape.js). Apply the [CLI's](tools/replay.js) 16 MiB limit before parsing, replay to completion and verify the entire summary. Keep the active review intact if a file is incomplete, exceeds 72,000 ticks or contains an impossible purchase.
-- [ ] Compare two runs with matching game, route, rules, preset and speed. Allow different inputs and show the loadouts. Mark the first changed command **and** the first resulting change to damage, ammo, cooldown, score or objective state. Handle a shorter run ending before its partner.
-- [ ] Step back one tick, then advance again. Compare the result with uninterrupted playback. A run compared with itself must have no differences. Keep formats 1–3 on their original rules and label incompatible pairs before comparison.
-- [ ] Make two synthetic cases with the [pilot](tests/pilot.js). Delay cover by one tick around an incoming shot in Pier Zero. Move a Starwake roll across the end of its cooldown. Show the original warning, input and damage on the same timeline at 120 Hz.
+- [x] Open a local Run JSON file using the existing [recording reader](site/src/tape.js). Apply the [CLI's](tools/replay.js) 16 MiB limit before parsing, replay to completion and verify the entire summary. Keep the active review intact if a file is incomplete, exceeds 72,000 ticks or contains an impossible purchase.
+- [x] Compare two runs with matching game, route, rules, preset and speed. Allow different inputs and show the loadouts. Mark the first changed command **and** the first resulting change to damage, ammo, cooldown, score or objective state. Handle a shorter run ending before its partner.
+- [x] Step back one tick, then advance again. Compare the result with uninterrupted playback. A run compared with itself must have no differences. Keep formats 1–3 on their original rules and label incompatible pairs before comparison.
+- [x] Make two synthetic cases with the [pilot](tests/pilot.js). Delay cover by one tick around an incoming shot in Pier Zero. Move a Starwake roll across the end of its cooldown. Show the original warning, input and damage on the same timeline at 120 Hz.
 
-The first deliverable is a comparison that works from the Pages build and the standalone HTML with the network disconnected. Use generated examples for public fixtures. Keep personal recordings local.
+[The deciding tick](docs/RSL-R001.md) documents the implementation, including the generated examples, a Pages-style local subpath and the disconnected standalone HTML. Personal recordings remain local. The existing published release stays at v1.0.0 until a separate release decision.
 
 ### Next · Make enemy decisions and weapon feedback readable
 
@@ -41,5 +41,30 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | Starwake | Twenty-four scheduled formations, reserve waves, three bosses and mirrored beam lanes | Compare three roll cooldowns on one flight. Measure damage and lost firing time before adding solid obstacles. |
 | Input | Pointer, keyboard and emulated touch | Check physical phones in both orientations, pointer interruption and simultaneous steering and roll. Investigate calibrated light-gun and gamepad support. |
 | Rendering | Canvas 2D with software meshes, a bounded view cache and eight panoramas | Measure median and tail frame times on integrated GPUs and low-power CPUs. Compare a WebGL route against the same tick and camera. |
-| Replays | Local review and JSON export for the first ten minutes | Add a browser recording importer and show the earliest difference between two runs. |
+| Replays | Local import, verified comparison and JSON export for the first ten minutes | Check long imports on low-memory phones and compare event navigation with human reviewers. |
 | Sound | Local Web Audio effects | Listen on speakers and headphones. Measure latency and recovery after switching tabs. |
+
+## Proposed mission sequence
+
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 covers the first milestone. The following missions remain proposals alongside the experiments above.
+
+| Mission | Proposed work |
+| --- | --- |
+| RSL-R002 — THE ART OF IMPACT | Refine hit confirmation, recoil, weapon presentation, environmental reactions, directional damage and reduced motion. |
+| RSL-R003 — THE THINKING ENEMY | Study coordinated decisions, formation spacing, defensive reactions, tactics and difficulty timing. |
+| RSL-R004 — CONTROLLED DEMOLITION | Develop deterministic scenery damage, procedural debris, controlled chain reactions and interactive cover. |
+| RSL-R005 — THE VISUAL OFFENSIVE | Improve environment geometry, atmospheric depth, lighting, reflections, shadows, particles and explosions. Benchmark optional acceleration. |
+| RSL-R006 — THE ARMOURY | Refine all eight Foundry models, materials, animations, feedback, identities and mod decisions. |
+| RSL-R007 — THE SOUND OF COMBAT | Evaluate Demolab synthesis, environmental sound, adaptive mixing, spatial cues and deterministic playback. |
+| RSL-R008 — THE SIX GUARDIANS | Distinguish the six bosses, clarify attack warnings and improve phases and encounters. |
+| RSL-R009 — THE FLIGHT ENVELOPE | Refine steering, banking, formations, projectile visibility, hazards and flight presentation. |
+| RSL-R010 — THE ARCADE CABINET | Improve mouse, keyboard, touch and gamepad operation. Investigate calibrated light guns, fullscreen, accessibility and local cabinets. |
+| RSL-R011 — THE AGENT WORKBENCH | Develop versioned JSON interfaces, pilots, headless trials, replay inspection, SDK documentation and justified Rust CLI integration. |
+| RSL-R012 — THE FINAL QUALIFICATION | Complete human balance studies, adversarial checks, visual regression, benchmarking, device playtests, documentation and release preparation. |
+
+## Open qualification after RSL-R001
+
+- Physical mouse and touchscreen latency, browser zoom, interrupted touch on real phones, speaker and headphone output, real device audio recovery, Firefox, Safari, low-power CPUs and integrated GPU frame pacing still need independent checks. Headless Chromium covered DPR and fullscreen transitions.
+- Human judgement of attack readability, dense escape routes, upgrade choices and difficulty is outstanding. No new attack scheduling, balance rules or destruction model was approved by these trials. The one-hit Act II tank has no persistent intermediate damage state.
+- Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark. The event log records simulation cues. Sample-identical mixing and a full deterministic audio renderer remain future experiments.
+- The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

@@ -65,7 +65,7 @@ Choose **Armoury** on either poster to preview the four weapons and pick a start
 
 ![Pier Zero at the Breakwater](docs/pier.webp)
 
-Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
+Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. **Exposed** means cover has yet to cross the blocking threshold or you are rising. A gold ring and high chirp mark an optic hit, two bars mark a plate impact and short side dashes mark a miss. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
 
 - Shoot the glowing optic for two extra damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks ordinary body shots until its shield opens. Aim at the highlighted optic when the plate is closed. A shot that only strikes the plate gets no hit credit. On the firing tick, a lethal shot stops the incoming attack.
 - Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers and enemies still waiting to appear.
@@ -87,7 +87,7 @@ The last round automatically sends you into cover to reload. The clock keeps run
 
 Fly through 24 scheduled formations across ten flight patterns. Each act has 40 ships before the boss. Down **8 on Recruit**, **12 on Arcade** or **16 on Expert**. If you fall short after wave eight, reinforcements keep coming until you meet the quota. The boss arrives at the next wave boundary. The counter resets after each boss. Original keeps its fixed route.
 
-Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
+Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. The small point on the hull marks its collision centre during incoming fire. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
 
 - **Lancers** bracket your position with two bolts. **Bombers** send a slow mine between faster shots. **Darts** weave across their formation and take one hit.
 - **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** also targets your mirror position across the screen. Leave the marked bands before they flash, then break the emitters to expose the core.
@@ -100,6 +100,19 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 | Fire | Hold left button | Hold Space or Z | Hold or drag |
 | Roll | Right click | Shift | Roll |
 | Nova | X on keyboard | X | Nova |
+
+## Compare two runs
+
+Choose **Review** from the arcade, or finish a run and select **Review** in Results. Try **One tick later** with either game to generate a pair offline. The two panes open on the deciding impact. Use **Input**, then **+**, to see what the simulation does with the command. Choose **Damage Δ** to return to the impact.
+
+![Pier Zero at the cover boundary, comparing a block with a lethal shot](docs/pier-comparison.webp)
+
+- **Open A** reads a local Run JSON. Drop one file on each pane or drop two on A. **Open B** accepts a different loadout or duration with the same game, start, recording rules, difficulty and speed. Remove B before changing A to an incompatible game. Each file must be at most 16 MiB and finish within 72,000 ticks. The entire result must match playback. A failed import keeps the existing review.
+- Play linked, or choose **A only** or **B only** to hold the other pane. Relinking uses the active tick. The shorter run freezes at its end. Scrub, rewind, step or select a playback multiplier down to ⅒×. **First miss** finds the first volley without hit credit, including a stopped plate shot. The event filter and arrows reach individual attacks and boss phases.
+- **Inspect** draws collision outlines and lists the sight, input samples, cooldowns and mod ranks. Input 0 produces state 1. **All differences** shows first changes by category and compares both final summaries. **Events JSON** exports local diagnostics including input samples at the displayed states. Use each pane's **Run JSON** to save a playable file.
+- Review is silent and uses a steady camera. Imported files stay in memory and never affect best scores. Verifying a summary establishes consistency with the rules. It cannot establish who played the run.
+
+See [the deciding tick report](docs/RSL-R001.md) for both synthetic examples, measurements and open hardware checks.
 
 ## Try an experiment
 
