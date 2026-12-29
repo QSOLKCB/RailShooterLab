@@ -1,3 +1,4 @@
+import { pacing } from './playtest.js'
 import { credits } from './arsenal.js'
 import { catalogue, fitArmoury } from './armoury.js'
 import { create, step, summary, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
@@ -47,6 +48,7 @@ function rules(game) {
 }
 const trialLabel = s => s.version === 6 ? ' · Demolition' : s.version === 5 ? ' · Trial' : ''
 let saved = {}
+let measureFrames = false, frames = null
 let controls = preferences(), calibration = null, sample = null
 const loadouts = { pier: 0, star: 0 }
 let slot = 0,
@@ -311,6 +313,8 @@ $('#settings').setAttribute('aria-label', 'Lab settings')
 $('#station').onclick = station
 function station() {
   show('Local controls', 'Arcade cabinet', panel, [['Done', closePopup]])
+  $('#measureFrames').checked = measureFrames
+  $('#measureFrames').onchange = e => { measureFrames = e.target.checked }
   setupStation(controls, () => {
     configurePad()
     save()
@@ -339,7 +343,7 @@ function align() {
     $('#cabinet').hidden = $('#alignment').hidden = $('#cancelSight').hidden = true
     pad.reset()
     station()
-  })
+  }, controls.trim)
   resize()
 }
 function armoury(game) {
@@ -378,7 +382,7 @@ function showReview() {
   $('#arcade').hidden = $('#cabinet').hidden = true
   document.body.classList.remove('playing')
   document.body.classList.add('reviewing')
-  review.open(state ? recording() : null)
+  review.open(state ? recording() : null, frames?.result())
 }
 $('#reviewBtn').onclick = showReview
 function closeReview() {
@@ -492,6 +496,7 @@ function menu() {
   silence()
   cancelAnimationFrame(frame)
   state = null
+  frames = null
   purchases = []
   paused = false
   resetInput()
@@ -543,6 +548,7 @@ function play(game) {
   $('#cabinet').hidden = false
   $('#pauseBtn').hidden = false
   strips()
+  frames = measureFrames ? pacing() : null
   sample = controls.sample ? meter() : null
   sample?.show(state)
   $('#guard').textContent = selected ? 'Roll' : 'Hold cover'
@@ -852,6 +858,7 @@ function loop(now) {
   if (!running()) return
   pollPad()
   if (!running()) return
+  if (last) frames?.add(now - last)
   if (last) lag += (Math.min(0.12, (now - last) / 1000) * speed) / 100
   last = now
   const from = state.ticks

@@ -1,5 +1,5 @@
 import { W, H } from './sim.js'
-import { calibrate, marks, position, validTrim } from './controls.js'
+import { calibrate, marks, position, residual, validTrim } from './controls.js'
 
 const $ = selector => document.querySelector(selector)
 export function preferences(value) {
@@ -36,6 +36,7 @@ export const panel = `
       <label class="row">Separate touch fire<input type="checkbox" id="separate"></label>
       <label class="row">Reverse touch row<input type="checkbox" id="mirror"></label>
       <label class="row">Show input ticks<input type="checkbox" id="meter"></label>
+      <label class="row" title="This visit only. Open Review after a run for the report.">Measure frame pacing<input type="checkbox" id="measureFrames"></label>
       <div class="sightSetup">
         <small>Pier Zero / Light gun</small>
         <p id="trimStatus" role="status"></p>
@@ -90,7 +91,7 @@ export function displayPad({ status, axis, held }) {
 
 // Use the same 16:9 rectangle, header and control strip as live play. Collect
 // presses on release so pointer cancellation cannot confirm a sample.
-export function alignment(done) {
+export function alignment(done, trim) {
   const area = $('#alignment'), mark = $('#mark'), accept = $('#accept')
   let points, result, shot, bounds
   function prompt() {
@@ -129,6 +130,7 @@ export function alignment(done) {
     $('#progress').textContent = result
       ? 'Max error ' + result.error.toFixed(1) + ' / 16 px'
       : 'Marks inconsistent. Try again.'
+    if (trim) $('#progress').textContent += ' · Saved aim error ' + residual(points, trim).toFixed(1) + ' px'
     $('#sightActions').hidden = false
     accept.hidden = !result
     $(result ? '#accept' : '#retry').focus({ preventScroll: true })

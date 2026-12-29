@@ -1,3 +1,4 @@
+import { playtestPanel } from './playtest-panel.js'
 import { agentReview } from './agent-review.js'
 import { instruments, lessons } from './flight-review.js'
 import { tour, chapters } from './guardian-review.js'
@@ -115,17 +116,18 @@ export function setupReview(done, reduced, listen, muted) {
   const current = () => Number(slider.value)
   const duration = () => Math.max(...active().map(l => l.run.ticks))
   const desk = soundDesk(active, jump, listen, muted)
+  function go(id, tick) {
+    if (sync.value !== 'both' && sync.value !== id) {
+      sync.value = id
+      timeline(tick)
+    } else jump(tick)
+  }
+  const sheets = playtestPanel({ go, download })
   const agents = agentReview({
-    pause, download, command,
+    pause, download, command, go,
     show(pair) {
       generation++
       display(pair)
-    },
-    go(id, tick) {
-      if (sync.value !== 'both' && sync.value !== id) {
-        sync.value = id
-        timeline(tick)
-      } else jump(tick)
     },
   })
   function pause() {
@@ -353,6 +355,7 @@ export function setupReview(done, reduced, listen, muted) {
       if (!menu.isConnected) $('laneB').append(menu)
     }
     agents.load(lanes)
+    sheets(lanes)
     if (!lanes.length) return
     $('flightLegend').hidden = lanes[0].run.game !== 'star'
     $('pumpLegend').hidden = !lanes[0].run.scenery
@@ -435,7 +438,7 @@ export function setupReview(done, reduced, listen, muted) {
       for (const file of files) {
         const run = await readFile(file)
         if (ticket !== generation) return
-        const lane = inspect(run)
+        const lane = { ...inspect(run), origin: 'import' }
         const partner = next[1 - index]
         if (partner) compatible(partner.run, run)
         next[index++] = lane
@@ -508,7 +511,7 @@ export function setupReview(done, reduced, listen, muted) {
   return {
     pause,
     volume: desk.status,
-    open(run) {
+    open(run, frames) {
       root.hidden = false
       for (const [index, id] of letters.entries()) {
         const slot = $('lane' + id)
@@ -535,7 +538,7 @@ export function setupReview(done, reduced, listen, muted) {
         }
       }
       $('done').textContent = run ? 'Results' : 'Arcade'
-      display(run ? [inspect(run)] : [], run ? Math.max(0, run.ticks - 120) : 0)
+      display(run ? [{ ...inspect(run), origin: 'cabinet', frames }] : [], run ? Math.max(0, run.ticks - 120) : 0)
       if (run) slider.focus()
       else $('laneA').querySelector('.open').focus()
     },
@@ -544,6 +547,8 @@ export function setupReview(done, reduced, listen, muted) {
       pause()
       desk.clear()
       agents.close()
+      sheets([])
+      $('playtests').open = false
       root.hidden = true
       lanes = []
       follow = chapters([], 0)

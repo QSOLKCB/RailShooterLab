@@ -47,7 +47,7 @@ function observe(s, i, previous, active, windows) {
 
 export function inspect(run) {
   const log = encounterLog()
-  let track
+  let track, reserves = 0, lastReserves = 0
   const soundtrack = [], observeSound = observer()
   const events = [], sounds = [], windows = [], active = new Map()
   let previous = {}, priorBolts = []
@@ -58,6 +58,8 @@ export function inspect(run) {
     observeSound(s, soundtrack)
     log.observe(s)
     if (s.game === 'star') {
+      reserves += Math.max(0, s.reserves - lastReserves)
+      lastReserves = s.reserves
       track ??= recorder(run.ticks)
       track.observe(s)
     }
@@ -163,7 +165,7 @@ export function inspect(run) {
     previous = { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups, guard: i.guard, shields: s.boss?.shields }
   })
-  return { run, seek, events, sounds, soundtrack, windows, encounters: log.encounters,
+  return { run, seek, events, sounds, soundtrack, windows, reserves, encounters: log.encounters,
     flight: track?.flight, trail: track?.trail }
 }
 
