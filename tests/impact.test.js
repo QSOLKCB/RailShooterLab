@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { create, step, shipY, presets, landing, canLaunch } from '../site/src/sim.js'
+import { alerts } from '../site/src/orbit.js'
 import { inspect } from '../site/src/inspect.js'
 import { pilot } from './pilot.js'
 
@@ -169,5 +170,22 @@ test('diagnostics preserve contact coordinates and historical plate scoring', ()
     expect(seek(451).hits).toBe(version === 3 ? 1 : 0)
     const credit = events.find(e => e.kind === 'hit' && e.tick === 451)
     expect(credit?.label).toBe(version === 3 ? 'Legacy plate credit' : undefined)
+  }
+})
+
+test('bolt warning accounts for protection expiring before the arrival sample', () => {
+  const s = create('star')
+  const c = { beginPath() {}, arc() {}, stroke() {} }
+  s.bolts = [{ ox: 120, oy: 230, tx: s.x, ty: shipY(s), p: 0.99 }]
+  const { ticks } = landing(s, s.bolts[0])
+  for (const counter of ['roll', 'safe']) {
+    for (const left of [ticks, ticks + 1]) {
+      const trial = structuredClone(s)
+      trial[counter] = left / 120
+      const evade = alerts(c, trial, true)
+      expect(evade).toBe(left === ticks)
+      for (let n = 0; n < ticks; n++) step(trial)
+      expect(!!trial.damage).toBe(evade)
+    }
   }
 })

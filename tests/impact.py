@@ -24,7 +24,7 @@ SCENES = """async current => {
         const state = JSON.stringify(s)
         render(c, s, shake, s.game === 'pier', reduced)
         if (JSON.stringify(s) !== state) throw Error('Rendering changed simulation')
-        return canvas.toDataURL('image/webp', 0.88).split(',')[1]
+        return canvas.toDataURL('image/png')
     }
     function capture(name, read, tick, reduced=false) {
         const s = read(tick)
@@ -33,7 +33,7 @@ SCENES = """async current => {
             throw Error(name + ': reduced motion still shakes')
         read(0)
         if (frame(read(tick), reduced, true) !== image) throw Error(name + ': seek changed pixels')
-        scenes[name] = {tick, image}
+        scenes[name] = {tick, image:canvas.toDataURL('image/webp', 0.88).split(',')[1]}
     }
     const dock = (start, tick, x, y) => verify(pilot('pier', 'Arcade', 24, start, {
         control: (s,i) => s.ticks < tick+200 ? {...i, x, y, fire:s.ticks===tick} : i
@@ -59,6 +59,40 @@ SCENES = """async current => {
     const s = eclipse(tick)
     if (s.boss?.beam?.x !== 340 || s.x !== 640 || shipY(s) !== 441) throw Error('Lost lane lock')
     capture('eclipse',eclipse,tick,true)
+    if (current) {
+        // Exercise the actual drawing transforms at shot time, after CSS
+        // input mapping (covered separately by precision.py).
+        const { create, step, beamRadius } = await import('./src/sim.js')
+        const { muzzle } = await import('./src/models.js')
+        const { alerts } = await import('./src/orbit.js')
+        const fills = []
+        const fill = c.fillRect.bind(c)
+        c.fillRect = (x,y,w,h) => { fills.push([x,y,w,h]); fill(x,y,w,h) }
+        alerts(c,s,true)
+        c.fillRect = fill
+        for (const x of [340,940])
+            if (!fills.some(([l,t,w,h]) => l===x-beamRadius && !t && w===2*beamRadius && h===720))
+                throw Error('Beam width or position disagrees with damage')
+        for (const [x,y] of [[0,0],[1280,0],[640,360],[0,720],[1280,720]]) {
+            for (let slot=0; slot<4; slot++) {
+                const state = create('pier')
+                while (state.phase==='ride') step(state)
+                step(state,{slot,x,y,fire:true})
+                const [u,v] = muzzle(state,false)
+                const points = []
+                const line = c.lineTo.bind(c)
+                c.lineTo = (a,b) => {
+                    if ((a===u && b===v) || (a===x && b===y))
+                        points.push(c.getTransform().transformPoint({x:a,y:b}))
+                    line(a,b)
+                }
+                render(c,state,true,true,false)
+                c.lineTo = line
+                if (!points.some((p,i) => p.x===u && p.y===v && points[i+1]?.x===x && points[i+1]?.y===y))
+                    throw Error('Recoil displaced the tracer')
+            }
+        }
+    }
     if (current && scenes.plate.image === scenes['plate-reduced'].image)
         throw Error('No change under reduced motion')
     return scenes

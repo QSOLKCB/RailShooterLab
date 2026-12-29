@@ -19,7 +19,7 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { clamp, shipY, aiming, landing, boltRadius, beamRadius } from './sim.js'
+import { clamp, STEP, shipY, aiming, landing, boltRadius, beamRadius } from './sim.js'
 
 const r = seed(123)
 const field = Array.from({ length: 116 }, (_, id) => ({ id, a: r() * TAU, d: r(), depth: r() * 120 }))
@@ -314,7 +314,9 @@ export function alerts(c, s, reduced) {
     const hit = landing(s, b)
     const inside = Math.hypot(hit.x - s.x, hit.y - y) < boltRadius
     const color = b.mine ? '#ffadfb' : '#ff793d'
-    if (inside && b.p >= 0.5) danger = true
+    // Protection counts down before impact. A roll can still be active
+    // now but expire one tick too soon for this arrival.
+    if (inside && b.p >= 0.5 && Math.max(s.safe, s.roll) <= hit.ticks * STEP + 1e-10) danger = true
     arc(c, hit.x, hit.y, boltRadius, '#14091fbf', 6)
     arc(c, hit.x, hit.y, boltRadius, color, inside ? 4 : 2, b.p)
     for (let i = 0; i < 4; i++)
@@ -325,10 +327,10 @@ export function alerts(c, s, reduced) {
 }
 export function hullStatus(c, s, danger) {
   const y = shipY(s)
-  if (s.roll || (danger && !s.safe)) {
+  if (s.roll || danger) {
     const top = y > 522 || (s.boss?.beam && y > 450) ? y - 84 : y + 62
-    panel(c, s.x - 48, top, 96, 27, ink, s.roll ? blue : hot)
-    text(c, s.roll ? 'ROLL' : 'EVADE', s.x, top + 20, 18, s.roll ? blue : white)
+    panel(c, s.x - 48, top, 96, 27, ink, danger ? hot : blue)
+    text(c, danger ? 'EVADE' : 'ROLL', s.x, top + 20, 18, danger ? white : blue)
     if (s.roll) box(c, s.x - 40, top + 24, 80 * s.roll / 0.54, 3, blue)
   }
   if (s.roll || s.bolts.length || s.boss?.beam) {
