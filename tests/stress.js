@@ -10,10 +10,11 @@ function random(n) {
   return Math.floor((seed * n) / 4294967296)
 }
 const start = Number(Bun.argv[2] ?? 0)
+const version = Bun.argv[3] == null ? undefined : Number(Bun.argv[3])
 const totals = {}
 for (let j = 0; j < 1000; j++) {
   const game = Object.keys(names)[j % 2]
-  const state = create(game, Object.keys(presets)[j % 3], start)
+  const state = create(game, Object.keys(presets)[j % 3], start, version)
   let tape = [],
     input
   let change = 0

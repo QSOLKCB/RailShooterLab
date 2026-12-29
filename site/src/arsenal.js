@@ -110,7 +110,7 @@ export const threshold = (s) => (s.game === 'pier' ? 6 : 10)
 // Keep the early first point. Spread the other five across the selected
 // route so even a fresh Act III can complete the upgrade tracks.
 export function spacing(s) {
-  if (s.version !== 4) return threshold(s)
+  if (s.version < 4) return threshold(s)
   return (s.game === 'pier' ? 4 : 6) * (3 - s.start / 3)
 }
 export const earned = (s) =>

@@ -46,7 +46,7 @@ if (import.meta.main) {
     count = Number(Bun.argv[3] || 12),
     offset = Number(Bun.argv[4] || 0)
   assert(
-    [3, 4].includes(version) &&
+    [3, 4, 5].includes(version) &&
       Number.isSafeInteger(count) &&
       count > 0 &&
       Number.isSafeInteger(offset) &&

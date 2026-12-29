@@ -49,7 +49,7 @@ export function inspect(run) {
       })
     }
     for (const b of priorBolts) {
-      if (b.p >= (s.version === 4 ? 1 - 1e-10 : 1))
+      if (b.p >= (s.version >= 4 ? 1 - 1e-10 : 1))
         add('impact', b.mine ? 'Mine arrival' : 'Bolt arrival', {
           launch: launches.get(b), x: b.x, y: b.y, shipX: s.x, shipY: shipY(s), roll: s.roll,
         })
