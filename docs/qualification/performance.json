@@ -1,0 +1,1166 @@
+{
+  "revision": "79a5101fdb7c8cb7ddb1f5e8160e75f6994c2bac",
+  "base": "8c9ec23f12a509a29abbf00b2772622dfba9db87",
+  "canvas": {
+    "version": "161.0.8219.4",
+    "system": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "heap": [1239088, 6470740, 6678636],
+    "first": {
+      "before": {
+        "dock": {
+          "frame": [5.3, 8.4, 9.4, 9.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.3, 8.3, 9.4, 9.7],
+          "bolts": 0,
+          "targets": 6,
+          "effects": 7,
+          "sparks": 48
+        },
+        "walker": {
+          "frame": [5.6, 6.7, 7, 7.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 6.7, 7, 7.2],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 5,
+          "sparks": 24
+        },
+        "formation": {
+          "frame": [5.7, 8.3, 8.5, 8.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.7, 8.3, 8.5, 8.6],
+          "bolts": 4,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "warden": {
+          "frame": [3, 6, 6.5, 6.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3, 6, 6.5, 6.8],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 24
+        },
+        "breaker": {
+          "frame": [5.9, 8.5, 9.3, 15.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.9, 8.5, 9.3, 15.7],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 6,
+          "sparks": 24
+        },
+        "citadel": {
+          "frame": [5.3, 9.1, 9.9, 25.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.3, 9.1, 9.9, 25.2],
+          "bolts": 1,
+          "targets": 2,
+          "effects": 7,
+          "sparks": 24
+        },
+        "parallax": {
+          "frame": [4.8, 5.5, 5.5, 5.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.8, 5.4, 5.5, 5.5],
+          "bolts": 1,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 24
+        },
+        "eclipse": {
+          "frame": [6, 6.3, 6.4, 6.5],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [6, 6.3, 6.4, 6.5],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "blasts": {
+          "frame": [5.1, 5.5, 8.4, 8.5],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.1, 5.5, 8.4, 8.5],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 11,
+          "sparks": 72
+        },
+        "switch": {
+          "frame": [2.5, 3.5, 5.6, 7],
+          "sim": [0, 0.1, 0.1, 0.4],
+          "draw": [2.5, 3.4, 5.6, 7],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 0,
+          "sparks": 0
+        },
+        "pair": {
+          "frame": [8.1, 9.5, 12.9, 13],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [8.1, 9.5, 12.9, 13],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "mine": {
+          "frame": [6.6, 10, 11.7, 15.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.6, 10, 11.7, 15.8],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "minePair": {
+          "frame": [8.5, 9.8, 10.2, 10.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [8.5, 9.8, 10.2, 10.6],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "ring": {
+          "frame": [5.2, 7.6, 7.9, 11.3],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.2, 7.6, 7.9, 11.3],
+          "bolts": 2,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 0
+        },
+        "crossing": {
+          "frame": [5.6, 5.8, 9.8, 10.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 5.8, 9.8, 10.1],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 4,
+          "sparks": 0
+        },
+        "hand": {
+          "frame": [4.2, 5.5, 7.5, 8.1],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.2, 5.5, 7.5, 8.1],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wing": {
+          "frame": [4.5, 5.1, 9, 9.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.5, 5.1, 9, 9.1],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "handPair": {
+          "frame": [5.3, 6.6, 6.8, 7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.3, 6.6, 6.8, 6.9],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wingPair": {
+          "frame": [5.6, 7, 8.8, 13],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 7, 8.8, 12.9],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "approach": {
+          "frame": [5.9, 6.7, 6.8, 7.3],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.9, 6.7, 6.8, 7.3],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 0,
+          "sparks": 0
+        },
+        "ice": {
+          "frame": [6.3, 8.8, 9.5, 18.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.3, 8.8, 9.5, 18.8],
+          "bolts": 7,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "tank": {
+          "frame": [4.5, 7.2, 7.6, 7.8],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [4.5, 7.1, 7.5, 7.8],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 6,
+          "sparks": 24
+        },
+        "burst": {
+          "frame": [4.1, 7.2, 9.4, 10.7],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [4.1, 7.2, 9.2, 10.7],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 48
+        },
+        "shutter": {
+          "frame": [3.2, 6.1, 6.4, 6.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3.2, 6.1, 6.3, 6.4],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "reverse": [0.3, 1, 1.3, 1.4]
+      },
+      "after": {
+        "dock": {
+          "frame": [5.2, 8.2, 9.2, 10],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 8.2, 9.2, 10],
+          "bolts": 0,
+          "targets": 6,
+          "effects": 7,
+          "sparks": 48
+        },
+        "walker": {
+          "frame": [5.7, 6.8, 7.2, 7.7],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.7, 6.8, 7.2, 7.7],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 5,
+          "sparks": 24
+        },
+        "formation": {
+          "frame": [5.7, 8.2, 8.4, 8.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.7, 8.2, 8.3, 8.4],
+          "bolts": 4,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "warden": {
+          "frame": [3, 6.1, 6.4, 6.6],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [3, 6.1, 6.4, 6.6],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 24
+        },
+        "breaker": {
+          "frame": [5.9, 8.6, 9.2, 9.3],
+          "sim": [0, 0.1, 0.4, 0.5],
+          "draw": [5.9, 8.5, 9.2, 9.3],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 6,
+          "sparks": 24
+        },
+        "citadel": {
+          "frame": [5.3, 8.9, 9.3, 9.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.3, 8.9, 9.3, 9.5],
+          "bolts": 1,
+          "targets": 2,
+          "effects": 7,
+          "sparks": 24
+        },
+        "parallax": {
+          "frame": [4.8, 5.4, 5.6, 5.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.8, 5.4, 5.6, 5.6],
+          "bolts": 1,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 24
+        },
+        "eclipse": {
+          "frame": [6, 6.3, 6.4, 6.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6, 6.3, 6.4, 6.5],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "blasts": {
+          "frame": [5.1, 5.6, 8.3, 8.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.1, 5.6, 8.2, 8.4],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 11,
+          "sparks": 72
+        },
+        "switch": {
+          "frame": [2.5, 3.2, 6, 6.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [2.5, 3.2, 6, 6.4],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 0,
+          "sparks": 0
+        },
+        "pair": {
+          "frame": [8.2, 9.9, 13.1, 23.2],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [8.2, 9.8, 13.1, 23.2],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "mine": {
+          "frame": [6.6, 9.8, 11.3, 16.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.6, 9.8, 11.3, 16.2],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "minePair": {
+          "frame": [8.4, 9.3, 10.5, 10.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [8.4, 9.3, 10.5, 10.6],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "ring": {
+          "frame": [5.2, 7.6, 8.1, 11.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 7.6, 8.1, 11.5],
+          "bolts": 2,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 0
+        },
+        "crossing": {
+          "frame": [5.6, 5.8, 7.4, 10],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 5.8, 7.4, 10],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 4,
+          "sparks": 0
+        },
+        "hand": {
+          "frame": [4.2, 5.4, 8.3, 8.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.2, 5.4, 8.3, 8.3],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wing": {
+          "frame": [4.5, 5.2, 9.2, 9.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.5, 5.1, 9.2, 9.2],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "handPair": {
+          "frame": [5.3, 6.6, 6.9, 6.9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.3, 6.6, 6.9, 6.9],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wingPair": {
+          "frame": [5.6, 6.9, 8.2, 9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 6.9, 8.1, 9],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "approach": {
+          "frame": [5.9, 6.7, 6.8, 7.1],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.9, 6.7, 6.8, 7.1],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 0,
+          "sparks": 0
+        },
+        "ice": {
+          "frame": [6.2, 8.7, 9.5, 9.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.2, 8.7, 9.5, 9.7],
+          "bolts": 7,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "tank": {
+          "frame": [4.5, 7.2, 7.7, 7.9],
+          "sim": [0, 0.1, 0.2, 0.3],
+          "draw": [4.5, 7.2, 7.6, 7.6],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 6,
+          "sparks": 24
+        },
+        "burst": {
+          "frame": [4.1, 7.1, 7.4, 7.5],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [4.1, 7.1, 7.4, 7.5],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 48
+        },
+        "shutter": {
+          "frame": [3.2, 6.1, 6.5, 7.5],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [3.2, 6.1, 6.5, 7.5],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "reverse": [0.4, 1, 1.3, 1.6]
+      }
+    },
+    "repeat": {
+      "before": {
+        "dock": {
+          "frame": [5.5, 7.8, 8.2, 10],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.5, 7.8, 8.2, 9.9],
+          "bolts": 0,
+          "targets": 6,
+          "effects": 7,
+          "sparks": 48
+        },
+        "walker": {
+          "frame": [5.7, 6.8, 6.9, 7],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.7, 6.8, 6.9, 7],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 5,
+          "sparks": 24
+        },
+        "formation": {
+          "frame": [5.9, 8.2, 8.7, 11.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.9, 8.2, 8.7, 11.3],
+          "bolts": 4,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "warden": {
+          "frame": [3, 6.3, 6.6, 6.9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3, 6.3, 6.6, 6.9],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 24
+        },
+        "breaker": {
+          "frame": [6.1, 8.6, 8.9, 9.1],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.1, 8.6, 8.9, 9.1],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 6,
+          "sparks": 24
+        },
+        "citadel": {
+          "frame": [5.3, 9, 9.1, 9.8],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [5.3, 9, 9.1, 9.7],
+          "bolts": 1,
+          "targets": 2,
+          "effects": 7,
+          "sparks": 24
+        },
+        "parallax": {
+          "frame": [4.9, 5.6, 5.9, 6.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.9, 5.5, 5.8, 6.7],
+          "bolts": 1,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 24
+        },
+        "eclipse": {
+          "frame": [6.1, 6.4, 6.4, 6.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.1, 6.3, 6.4, 6.6],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "blasts": {
+          "frame": [5.2, 5.7, 8.3, 8.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 5.6, 8.3, 8.5],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 11,
+          "sparks": 72
+        },
+        "switch": {
+          "frame": [2.5, 2.9, 6.5, 7.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [2.4, 2.9, 6.5, 7.5],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 0,
+          "sparks": 0
+        },
+        "pair": {
+          "frame": [8, 8.6, 12.1, 25.1],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [8, 8.6, 12, 25.1],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "mine": {
+          "frame": [6.7, 10.5, 11.5, 12.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.7, 10.4, 11.5, 12.7],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "minePair": {
+          "frame": [8.5, 9, 9.6, 9.6],
+          "sim": [0, 0.1, 0.1, 0.3],
+          "draw": [8.4, 9, 9.6, 9.6],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "ring": {
+          "frame": [5.2, 7.5, 7.9, 11.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 7.5, 7.9, 11.3],
+          "bolts": 2,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 0
+        },
+        "crossing": {
+          "frame": [5.6, 5.9, 9.8, 12],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.5, 5.9, 9.8, 12],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 4,
+          "sparks": 0
+        },
+        "hand": {
+          "frame": [4.2, 5.4, 7.4, 18.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.2, 5.3, 7.4, 18.3],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wing": {
+          "frame": [4.4, 5.3, 8.7, 10.9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.4, 5.3, 8.7, 10.9],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "handPair": {
+          "frame": [5.2, 6.5, 6.8, 7.3],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.2, 6.5, 6.8, 7.3],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wingPair": {
+          "frame": [5.4, 6.4, 6.6, 6.7],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.4, 6.4, 6.6, 6.6],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "approach": {
+          "frame": [5.9, 6.5, 6.8, 6.9],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.8, 6.5, 6.8, 6.9],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 0,
+          "sparks": 0
+        },
+        "ice": {
+          "frame": [6, 8.2, 9.2, 9.9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.9, 8.2, 9.2, 9.9],
+          "bolts": 7,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "tank": {
+          "frame": [4.4, 6.6, 6.9, 7.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.4, 6.6, 6.9, 7.3],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 6,
+          "sparks": 24
+        },
+        "burst": {
+          "frame": [4.1, 6.7, 7.1, 7.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.1, 6.7, 7.1, 7.3],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 48
+        },
+        "shutter": {
+          "frame": [3.2, 5.9, 6.3, 6.7],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3.2, 5.9, 6.3, 6.7],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "reverse": [0.3, 0.8, 1.5, 1.8]
+      },
+      "after": {
+        "dock": {
+          "frame": [5.5, 7.9, 8, 9.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.5, 7.8, 8, 9.6],
+          "bolts": 0,
+          "targets": 6,
+          "effects": 7,
+          "sparks": 48
+        },
+        "walker": {
+          "frame": [5.6, 6.9, 7.1, 7.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.6, 6.8, 7, 7.2],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 5,
+          "sparks": 24
+        },
+        "formation": {
+          "frame": [5.9, 8.2, 8.4, 8.7],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [5.9, 8.2, 8.4, 8.7],
+          "bolts": 4,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "warden": {
+          "frame": [3, 6.3, 6.7, 6.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3, 6.3, 6.7, 6.8],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 24
+        },
+        "breaker": {
+          "frame": [6, 8.8, 9, 9],
+          "sim": [0, 0.1, 0.5, 0.5],
+          "draw": [6, 8.6, 9, 9],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 6,
+          "sparks": 24
+        },
+        "citadel": {
+          "frame": [5.3, 9, 9.2, 9.3],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [5.3, 9, 9.2, 9.3],
+          "bolts": 1,
+          "targets": 2,
+          "effects": 7,
+          "sparks": 24
+        },
+        "parallax": {
+          "frame": [4.9, 5.5, 5.7, 5.7],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [4.9, 5.5, 5.7, 5.7],
+          "bolts": 1,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 24
+        },
+        "eclipse": {
+          "frame": [6.1, 6.3, 6.5, 6.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.1, 6.3, 6.5, 6.6],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "blasts": {
+          "frame": [5.2, 5.7, 7.9, 8.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 5.7, 7.9, 8.8],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 11,
+          "sparks": 72
+        },
+        "switch": {
+          "frame": [2.4, 2.9, 6.7, 7.7],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [2.4, 2.9, 6.7, 7.7],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 0,
+          "sparks": 0
+        },
+        "pair": {
+          "frame": [7.9, 8.5, 12, 12],
+          "sim": [0, 0.1, 0.1, 0.2],
+          "draw": [7.9, 8.5, 12, 12],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 7,
+          "sparks": 24
+        },
+        "mine": {
+          "frame": [6.7, 10.2, 11.4, 12.1],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6.7, 10.2, 11.4, 12.1],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "minePair": {
+          "frame": [8.5, 9.1, 9.8, 9.8],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [8.4, 9.1, 9.8, 9.8],
+          "bolts": 9,
+          "targets": 5,
+          "effects": 6,
+          "sparks": 24
+        },
+        "ring": {
+          "frame": [5.2, 7.5, 7.8, 11.9],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 7.5, 7.8, 11.9],
+          "bolts": 2,
+          "targets": 2,
+          "effects": 5,
+          "sparks": 0
+        },
+        "crossing": {
+          "frame": [5.5, 6, 9.7, 10.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.5, 6, 9.7, 10.6],
+          "bolts": 2,
+          "targets": 3,
+          "effects": 4,
+          "sparks": 0
+        },
+        "hand": {
+          "frame": [4.2, 5.3, 7.8, 12.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.2, 5.3, 7.8, 12.4],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wing": {
+          "frame": [4.4, 5.2, 8.9, 9.5],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [4.4, 5.2, 8.9, 9.5],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "handPair": {
+          "frame": [5.2, 6.5, 6.7, 7.3],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.2, 6.5, 6.7, 7.3],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "wingPair": {
+          "frame": [5.4, 6.5, 6.5, 6.5],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [5.4, 6.5, 6.5, 6.5],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 9,
+          "sparks": 72
+        },
+        "approach": {
+          "frame": [5.9, 6.5, 6.5, 6.6],
+          "sim": [0, 0, 0.1, 0.1],
+          "draw": [5.9, 6.4, 6.5, 6.6],
+          "bolts": 0,
+          "targets": 0,
+          "effects": 0,
+          "sparks": 0
+        },
+        "ice": {
+          "frame": [6, 8.2, 9.2, 9.4],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [6, 8.2, 9.2, 9.4],
+          "bolts": 7,
+          "targets": 5,
+          "effects": 1,
+          "sparks": 0
+        },
+        "tank": {
+          "frame": [4.4, 6.5, 7, 7.1],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.4, 6.5, 6.9, 7],
+          "bolts": 0,
+          "targets": 4,
+          "effects": 6,
+          "sparks": 24
+        },
+        "burst": {
+          "frame": [4.1, 6.6, 7.4, 8.2],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [4.1, 6.6, 7.3, 8.2],
+          "bolts": 0,
+          "targets": 3,
+          "effects": 6,
+          "sparks": 48
+        },
+        "shutter": {
+          "frame": [3.2, 5.9, 7, 7.6],
+          "sim": [0, 0.1, 0.1, 0.1],
+          "draw": [3.2, 5.9, 7, 7.5],
+          "bolts": 0,
+          "targets": 2,
+          "effects": 4,
+          "sparks": 0
+        },
+        "reverse": [0.3, 1, 1.8, 2.1]
+      }
+    },
+    "pumpRules": 6
+  },
+  "visual": {
+    "browser": "161.0.8219.4",
+    "editions": 3,
+    "stages": 27,
+    "longPair": {
+      "bytesPerFile": 8349931,
+      "changeToVerifiedMs": [232.5, 180.80000000447035, 210.10000000149012, 189.60000000149012, 208.5, 196.80000000447035],
+      "collectedHeapBytes": [1043356, 3761324, 3870872, 3949620]
+    }
+  },
+  "agent": [
+    { "bun": "1.4.5", "cpu": "AMD Ryzen 9 5950X 16-Core Processor", "samples": 21, "unit": "ms" },
+    {
+      "game": "pier",
+      "ticks": 8308,
+      "rows": 240,
+      "direct": { "median": 6.099, "p95": 6.681, "worst": 6.842 },
+      "agent": { "median": 6.346, "p95": 7.304, "worst": 7.334 },
+      "inspect": { "median": 7.97, "p95": 9.619, "worst": 11.31 }
+    },
+    {
+      "game": "star",
+      "ticks": 19609,
+      "rows": 380,
+      "direct": { "median": 15.582, "p95": 18.955, "worst": 19.338 },
+      "agent": { "median": 15.292, "p95": 19.785, "worst": 20.036 },
+      "inspect": { "median": 20.865, "p95": 22.729, "worst": 23.322 }
+    },
+    {
+      "trials": 48,
+      "wins": [13, 24],
+      "ms": 911.395
+    }
+  ],
+  "meshes": {
+    "acceleration": {
+      "version": "161.0.8219.4",
+      "result": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "results": {
+          "pump": {
+            "triangles": 5572,
+            "changed": 497,
+            "samples": {
+              "cpu": [13.4, 17.1],
+              "gl": [17.6, 19],
+              "cpuHit": [4.5, 5.8],
+              "glHit": [4.6, 5.2]
+            }
+          },
+          "dock": {
+            "triangles": 5436,
+            "changed": 0,
+            "samples": {
+              "cpu": [11.2, 12.4],
+              "gl": [15, 16],
+              "cpuHit": [2.7, 2.8],
+              "glHit": [2.8, 3.3]
+            }
+          },
+          "fleet": {
+            "triangles": 5488,
+            "changed": 315,
+            "samples": {
+              "cpu": [14, 14.9],
+              "gl": [26, 28.2],
+              "cpuHit": [5.6, 5.8],
+              "glHit": [5.7, 6.8]
+            }
+          },
+          "eclipse": {
+            "triangles": 3240,
+            "changed": 62,
+            "samples": {
+              "cpu": [9.1, 9.9],
+              "gl": [10.1, 10.5],
+              "cpuHit": [5.7, 6.3],
+              "glHit": [5.7, 5.9]
+            }
+          }
+        }
+      }
+    },
+    "gl": {
+      "version": "161.0.8219.4",
+      "result": {
+        "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+        "results": {
+          "pump": {
+            "triangles": 5572,
+            "changed": 197,
+            "samples": {
+              "cpu": [17.2, 24.4],
+              "gl": [10.5, 13.6],
+              "cpuHit": [8.9, 11.2],
+              "glHit": [9, 11.1]
+            }
+          },
+          "dock": {
+            "triangles": 5436,
+            "changed": 0,
+            "samples": {
+              "cpu": [17.9, 22.4],
+              "gl": [10.5, 11.2],
+              "cpuHit": [8.7, 10.4],
+              "glHit": [8.8, 11.1]
+            }
+          },
+          "fleet": {
+            "triangles": 5488,
+            "changed": 19,
+            "samples": {
+              "cpu": [17.1, 27.9],
+              "gl": [11.7, 13.3],
+              "cpuHit": [8.9, 10.5],
+              "glHit": [8.9, 10.1]
+            }
+          },
+          "eclipse": {
+            "triangles": 3240,
+            "changed": 4,
+            "samples": {
+              "cpu": [13.2, 16.4],
+              "gl": [10.4, 14],
+              "cpuHit": [9.6, 12.5],
+              "glHit": [9.4, 12.4]
+            }
+          }
+        }
+      }
+    },
+    "vulkan": {
+      "version": "161.0.8219.4",
+      "result": {
+        "renderer": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 5060 Ti (0x00002D04)), NVIDIA)",
+        "results": {
+          "pump": {
+            "triangles": 5572,
+            "changed": 197,
+            "samples": {
+              "cpu": [16.7, 25],
+              "gl": [9.5, 10.4],
+              "cpuHit": [8.9, 10.2],
+              "glHit": [8.5, 10.5]
+            }
+          },
+          "dock": {
+            "triangles": 5436,
+            "changed": 0,
+            "samples": {
+              "cpu": [16.3, 18.6],
+              "gl": [8.6, 10],
+              "cpuHit": [8, 9.8],
+              "glHit": [7.9, 9.1]
+            }
+          },
+          "fleet": {
+            "triangles": 5488,
+            "changed": 19,
+            "samples": {
+              "cpu": [16.9, 23.5],
+              "gl": [10.3, 12.7],
+              "cpuHit": [9.2, 10.8],
+              "glHit": [9.2, 11]
+            }
+          },
+          "eclipse": {
+            "triangles": 3240,
+            "changed": 4,
+            "samples": {
+              "cpu": [12.3, 13.7],
+              "gl": [8.7, 9.5],
+              "cpuHit": [8.8, 10],
+              "glHit": [8.8, 9.6]
+            }
+          }
+        }
+      }
+    },
+    "idle-gl": {
+      "version": "161.0.8219.4",
+      "result": {
+        "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+        "results": {
+          "pump": {
+            "triangles": 5572,
+            "changed": 197,
+            "samples": {
+              "cpu": [16.2, 24.3],
+              "gl": [9.8, 12.6],
+              "cpuHit": [8.5, 11.2],
+              "glHit": [8.3, 9.6]
+            }
+          },
+          "dock": {
+            "triangles": 5436,
+            "changed": 0,
+            "samples": {
+              "cpu": [15.1, 17.5],
+              "gl": [9.1, 9.7],
+              "cpuHit": [7.7, 10.5],
+              "glHit": [7.5, 8.8]
+            }
+          },
+          "fleet": {
+            "triangles": 5488,
+            "changed": 19,
+            "samples": {
+              "cpu": [16.6, 27.5],
+              "gl": [11, 12.1],
+              "cpuHit": [8.5, 9.6],
+              "glHit": [8.2, 9.1]
+            }
+          },
+          "eclipse": {
+            "triangles": 3240,
+            "changed": 4,
+            "samples": {
+              "cpu": [12, 13.9],
+              "gl": [9.1, 10],
+              "cpuHit": [8.4, 9.8],
+              "glHit": [8.4, 9]
+            }
+          }
+        }
+      }
+    },
+    "idle-vulkan": {
+      "version": "161.0.8219.4",
+      "result": {
+        "renderer": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 5060 Ti (0x00002D04)), NVIDIA)",
+        "results": {
+          "pump": {
+            "triangles": 5572,
+            "changed": 197,
+            "samples": {
+              "cpu": [16.1, 22.4],
+              "gl": [8.7, 10],
+              "cpuHit": [8.2, 8.8],
+              "glHit": [8.2, 10.3]
+            }
+          },
+          "dock": {
+            "triangles": 5436,
+            "changed": 0,
+            "samples": {
+              "cpu": [15.6, 18.8],
+              "gl": [8.5, 9.5],
+              "cpuHit": [7.7, 10],
+              "glHit": [7.8, 9.2]
+            }
+          },
+          "fleet": {
+            "triangles": 5488,
+            "changed": 19,
+            "samples": {
+              "cpu": [16.5, 22.5],
+              "gl": [9.1, 10.3],
+              "cpuHit": [8.4, 9.5],
+              "glHit": [8.3, 9.6]
+            }
+          },
+          "eclipse": {
+            "triangles": 3240,
+            "changed": 4,
+            "samples": {
+              "cpu": [12, 13],
+              "gl": [8.3, 9.2],
+              "cpuHit": [8.4, 9.1],
+              "glHit": [8.4, 9.6]
+            }
+          }
+        }
+      }
+    }
+  }
+}

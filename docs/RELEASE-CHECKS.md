@@ -90,3 +90,7 @@ The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM
 ## RSL-R011 · Development checks
 
 [The Agent Workbench](RSL-R011.md) reproduced 2,880 archived trial summaries, including losses, across Standard, Coordinated and Demolition. Standard Expert Osprey cleared 13/24 basic and 24/24 defensive runs on seeds 6713–6736. An independent client reproduced both fixed pilots through the local interface after an invalid command. The game rules, recording formats and published release evidence stand. These synthetic checks leave human play and physical hardware qualification open.
+
+## RSL-R012 · Final qualification
+
+[The automated pass](RSL-R012.md) matched the published Standard sweep byte for byte. The original seeds cleared 1,125/1,152. A separate set on the same rules cleared 1,122/1,152. Expert Osprey cleared 10/24 basic and 24/24 defensive runs on that new set. The comparisons leave combat rules and the two opt-in trials unchanged. The [archive runner](CHECKS.md#rsl-r012-qualification) checks both historical baselines. Its synthetic outputs are separate from [human and equipment observations](PLAYTEST.md). A release decision remains open. No new version is published here.
