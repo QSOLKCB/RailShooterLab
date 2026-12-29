@@ -163,8 +163,10 @@ function attacker(c, t) {
   bandit(c, t)
   c.restore()
 }
-function windup(c, t) {
-  const fraction = 1 - (t.shot - t.age) / 0.65
+function windup(c, s, t) {
+  const fraction = t.intent
+    ? (s.ticks - t.intent.start) / (t.intent.fireAt - t.intent.start)
+    : 1 - (t.shot - t.age) / 0.65
   const color = t.kind === 'bomber' ? '#ffadfb' : '#ff8150'
   const radius = Math.max(30, t.r + 9)
   at(c, t.x, t.y)
@@ -306,7 +308,24 @@ export function alerts(c, s, reduced) {
     warning(c, horizontal ? y : x, charge, horizontal, false, reduced)
     if (twin && x !== 640) warning(c, 1280 - x, charge, false, true, reduced)
   }
-  for (const t of s.targets) if (aiming(s, t)) windup(c, t)
+  for (const t of s.targets) {
+    if (!aiming(s, t)) continue
+    windup(c, s, t)
+    // Segmented amber sights are commitments, not yet flying bolts.
+    for (const h of t.intent?.lock ?? []) {
+      at(c, h.x, h.y)
+      const remaining = (t.intent.fireAt - s.ticks) / (t.intent.fireAt - t.intent.lockAt)
+      for (let i = 0; i < 4; i++) {
+        c.rotate(TAU / 4)
+        arc(c, 0, 0, boltRadius, ink, 9, 0.14, -0.07 * TAU)
+        arc(c, 0, 0, boltRadius, '#ffdb75', 4, 0.14, -0.07 * TAU)
+      }
+      if (h.mine) arc(c, 0, 0, boltRadius - 8, '#ffadfb', 3)
+      line(c, ink, 8, -17, 0, 17, 0)
+      line(c, '#ffdb75', 4, -16, 0, -16 + remaining * 32, 0)
+      c.restore()
+    }
+  }
   let danger = false
   const y = shipY(s)
   for (const b of s.bolts) {
@@ -333,7 +352,7 @@ export function hullStatus(c, s, danger) {
     text(c, danger ? 'EVADE' : 'ROLL', s.x, top + 20, 18, danger ? white : blue)
     if (s.roll) box(c, s.x - 40, top + 24, 80 * s.roll / 0.54, 3, blue)
   }
-  if (s.roll || s.bolts.length || s.boss?.beam) {
+  if (s.roll || s.bolts.length || s.boss?.beam || s.targets.some(t => t.hp && t.intent?.lock)) {
     disc(c, s.x, y, 8, ink)
     disc(c, s.x, y, 5, s.roll ? blue : white)
   }
