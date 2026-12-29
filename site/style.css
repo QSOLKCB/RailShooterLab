@@ -650,40 +650,6 @@ canvas {
     transition: none !important;
   }
 }
-#review {
-  display: flex;
-  width: min(94%, 780px);
-  gap: 10px;
-  align-items: center;
-  padding: 8px 0;
-}
-#review input {
-  min-width: 35px;
-  flex: 1;
-  accent-color: var(--ice);
-}
-#counter {
-  font: 14px var(--mono);
-  text-align: center;
-}
-#review button {
-  padding: 0 12px;
-  height: 36px;
-}
-#review:not([hidden]) ~ div {
-  display: none;
-}
-@media (max-width: 480px) {
-  #review {
-    gap: 5px;
-  }
-  #counter {
-    font-size: 11px;
-  }
-  #review button {
-    padding: 0 10px;
-  }
-}
 canvas.mouse-sight {
   cursor:
     url(assets/sight.svg) 16 16,
@@ -958,6 +924,260 @@ dialog:has(.models) {
   }
 }
 
-#cabinet:has(#review:not([hidden])) :is(.touch, .hints) {
+/* Review is a separate screen. The live cabinet keeps its own canvas and inputs. */
+nav #reviewBtn {
+  width: auto;
+  padding: 0 14px;
+}
+.playing #reviewBtn,
+.reviewing #settings,
+.reviewing #reviewBtn {
   display: none;
+}
+.reviewing header {
+  height: 52px;
+  padding: 0 3vw;
+}
+.reviewing h1 {
+  font-size: 19px;
+}
+.reviewing nav button {
+  height: 36px;
+  width: 36px;
+}
+#review {
+  width: min(94vw, 1620px);
+  margin: 18px auto 30px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.reviewHead,
+.examples,
+.slotBar,
+.controls,
+#timeline,
+#jumps,
+#groups {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reviewHead {
+  margin-bottom: 14px;
+}
+.reviewHead h2 {
+  font-size: 28px;
+  margin: 0 6px 0 3px;
+}
+.reviewHead span,
+#review small,
+.legend {
+  font: 12px/1.5 var(--mono);
+  color: var(--muted);
+}
+.reviewHead span {
+  color: var(--ice);
+}
+.examples {
+  margin-left: auto;
+}
+#review button,
+#review select {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+#review button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#review .open {
+  color: var(--signal);
+}
+#message:not(:empty),
+#intro {
+  margin: 12px 0;
+  color: #ffd5a2;
+}
+#lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.lane {
+  --signal: #ff905b;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--signal);
+  background: #0e121a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#laneB {
+  --signal: #65dcff;
+}
+.slotBar {
+  padding: 10px 12px;
+}
+.letter {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--signal);
+  color: #0e121a;
+  font: 17px Russo, sans-serif;
+  border-radius: 4px;
+}
+.name {
+  margin-right: auto;
+  font-size: 16px;
+}
+.meta,
+.telemetry,
+.detail {
+  padding: 0 12px 10px;
+  color: #c4cedc;
+  overflow-wrap: anywhere;
+}
+.telemetry,
+.detail {
+  font: 13px/1.55 var(--mono);
+}
+.telemetry {
+  padding-top: 10px;
+  color: var(--signal);
+}
+.empty {
+  margin: 0 12px 12px;
+  padding: 12vh 10px;
+  border: 1px dashed #596777;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 18px;
+}
+#lanes.single {
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 25%);
+  max-width: min(100%, 130vh);
+  margin: auto;
+}
+.lane.dragging {
+  outline: 2px dashed var(--signal);
+}
+#review canvas {
+  cursor: default;
+  touch-action: auto;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+#transport {
+  margin-top: 14px;
+}
+#toggle {
+  min-width: 76px;
+}
+#prev, #next, #earlier, #later {
+  min-width: 36px;
+}
+#counter {
+  margin: 0 auto 0 6px;
+  font: bold 16px var(--mono);
+}
+.controls label {
+  font-weight: bold;
+  padding-right: 6px;
+}
+.rail {
+  position: relative;
+  padding-top: 11px;
+}
+#marks {
+  height: 12px;
+  position: absolute;
+  inset: 9px 8px auto;
+}
+#marks i {
+  position: absolute;
+  width: 2px;
+  height: 5px;
+  background: #ffcb70;
+}
+#marks .damage { background: #ff5c45; height: 10px; }
+#marks .boss { background: var(--ice); height: 10px; }
+#marks .command {
+  width: 8px;
+  height: 8px;
+  background: white;
+  transform: translate(-4px, -3px) rotate(45deg);
+}
+#position {
+  width: 100%;
+  margin: 0;
+  height: 26px;
+  cursor: pointer;
+  accent-color: var(--ice);
+}
+#decision:not(:empty) {
+  border-left: 3px solid var(--ice);
+  padding: 10px 14px;
+  background: #12202e;
+  line-height: 1.5;
+}
+#timeline, #jumps, #groups, #analysis {
+  margin-top: 10px;
+}
+#event {
+  max-width: 100%;
+  min-width: 0;
+}
+#now {
+  color: #ffcd92;
+  font: 13px var(--mono);
+}
+#review summary {
+  color: var(--ice);
+  font-weight: bold;
+  cursor: pointer;
+}
+#final, .legend {
+  margin-top: 8px;
+}
+@media (max-width: 920px) {
+  #reviewBtn span, .examples small { display: none; }
+  nav #reviewBtn { padding: 0; width: 36px; }
+  #lanes.single { grid-template-columns: minmax(0, 1fr); }
+  .single .empty { padding: 6px; }
+  .slotBar { gap: 5px; padding: 8px; }
+  .meta { font-size: 12px; }
+  #review button, #review select { padding: 0 8px; }
+}
+@media (max-width: 680px) {
+  #lanes { grid-template-columns: minmax(0, 1fr); }
+  .examples { order: 1; margin: 0; width: 100%; }
+  .examples small { display: block; margin-right: auto; }
+  #done { margin-left: auto; }
+  .reviewHead h2 { font-size: 21px; }
+  .empty { padding: 18px 5px; }
+  #timeline #event { flex: 1 1 145px; }
+  #kind { flex-basis: 100%; }
+}
+@media (max-width: 400px) {
+  header { padding: 0 8px; }
+  nav { gap: 3px; }
+  .reviewing h1 { font-size: 15px; }
+}
+@media (min-width: 681px) {
+  #lanes:not(.single) {
+    row-gap: 0;
+  }
+  #lanes:not(.single) .lane {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lanes:not(.single) .loaded {
+    display: contents;
+  }
 }

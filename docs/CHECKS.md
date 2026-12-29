@@ -1,6 +1,6 @@
 # Checking the two games
 
-Run these from the repository root. The project uses Bun 1.3.6 with no runtime packages.
+Run these from the repository root. CI pins Bun 1.3.6. Neither campaign requires runtime packages.
 
 ```sh
 bun test
@@ -8,10 +8,11 @@ bun tests/stress.js
 # Also check Original, Act II and Act III
 for start in 1 3 6; do bun tests/stress.js "$start"; done
 bun tools/build.js
-bun tests/pilot.js pier > build/pier.json
-bun tools/replay.js build/pier.json
-bun tests/pilot.js star > build/star.json
-bun tools/replay.js build/star.json
+out=$(mktemp -d)
+bun tests/pilot.js pier > "$out/pier.json"
+bun tools/replay.js "$out/pier.json"
+bun tests/pilot.js star > "$out/star.json"
+bun tools/replay.js "$out/star.json"
 ```
 
 GitHub Actions runs the tests, default stress sequence and both full pilots. It builds the offline HTML twice from different working directories. It compares the SHA-256 hashes and packages the file with its checksum.
@@ -67,3 +68,33 @@ The Bun tests cover all three presets, losing runs, lockouts, armour, defensive 
 - The 16:9 playfield scales to the available space. Landscape gives a larger aiming area on phones.
 - Mobile touch was emulated. Physical touchscreens, audible speaker output, Firefox and Safari need separate checks.
 - Canvas 2D uses projected scenery and screen-space hit tests. Starwake’s asteroids and rings of station hardware are scenery. Hostile bolts and the Citadel beam can damage the ship.
+
+## RSL-R001 qualification
+
+The [engineering report](RSL-R001.md) separates the baseline from the new measurements. Browser scripts write generated files in `build/browser-checks/`. Use fresh directories for command-line output. The commands below work from the repository root after building the offline HTML.
+
+```sh
+out=$(mktemp -d)
+for game in pier star; do
+  for lane in A B; do
+    bun tools/example.js "$game" "$lane" > "$out/$game-$lane.json"
+    bun tools/replay.js "$out/$game-$lane.json"
+  done
+done
+bun tests/marathon.js > "$out/limit.json"
+bun tools/replay.js "$out/limit.json"
+bun tests/balance.js 4 24 12 > "$out/sweep.jsonl"
+bun tests/qualification.js > "$out/holdout.jsonl"
+uv run --no-project --with playwright python tests/review.py
+uv run --no-project --with playwright python tests/precision.py
+uv run --no-project --with playwright python tests/benchmark.py > "$out/current.json"
+mkdir "$out/baseline"
+git archive 17f862ad5ee6ed3abf39e1f9ba619d68152ddac8 | tar -x -C "$out/baseline"
+RSL_BASE="$out/baseline" uv run --no-project --with playwright python tests/benchmark.py > "$out/baseline.json"
+```
+
+[Review tests](../tests/review.test.js) cover strict input and result checks, legacy rules, private checkpoints, delayed cover, cooldown rejection, the last legal clear and boss ordering. [Stress](../tests/stress.js) now compares a second cursor and deliberately changes the last command in every case. It retains the original seeded sequence. Partial tapes are useful for engine testing and cannot be opened as completed runs.
+
+[Browser Review](../tests/review.py) exercises a project-relative URL and a network-disabled file, including both comparisons, independent and linked clocks, downloads, file limits, failed replacements, storage isolation, legacy imports, repeated restarts and a pause during The Warden. [Precision](../tests/precision.py) covers CSS corners, edges and centres through the recorded command path. Cabinet tests now include the optic cue and simulated audio interruption.
+
+[Benchmark](../tests/benchmark.py) emits arrays in milliseconds ordered by median, p95, p99 and maximum. It measures CPU work through a Canvas pixel readback and reports garbage-collected JavaScript heap sizes in bytes. Run both revisions back to back with the same browser. Avoid other workloads. The paired window draws the same recording twice even on a revision without the comparison UI.

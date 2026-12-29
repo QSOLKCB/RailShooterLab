@@ -19,7 +19,7 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { clamp, shipY } from './sim.js'
+import { clamp, shipY, landing, boltRadius, beamRadius } from './sim.js'
 
 const r = seed(123)
 const field = Array.from({ length: 116 }, (_, id) => ({ id, a: r() * TAU, d: r(), depth: r() * 120 }))
@@ -223,14 +223,18 @@ function dreadnought(c, s) {
   disc(c, x, y, 108, ink)
   for (let j = 0; j < 9; j++) arc(c, x, y, 98, accent, 9, 0.083, (j * TAU) / 9 - s.time)
 }
-function warning(c, x, charge, horizontal) {
+function warning(c, x, charge, horizontal, mirrored = false) {
   const length = horizontal ? 1280 : 720
   c.save()
   if (horizontal) c.transform(0, 1, 1, 0, 0, 0)
-  box(c, x - 91, 0, 182, length, '#ff392b38')
+  box(c, x - beamRadius, 0, 2 * beamRadius, length, '#ff392b38')
+  if (mirrored) {
+    for (let y = 0; y < length; y += 44)
+      line(c, '#ffac7877', 4, x - 21, y, x, y + 13, x + 21, y)
+  }
   for (const d of [-1, 1]) {
-    box(c, x + d * 91 - 1, 0, 3, length, '#ff8d6b')
-    box(c, x + d * 91 - 3, length * (1 - charge), 6, length * charge, hot)
+    box(c, x + d * beamRadius - 1, 0, 3, length, '#ff8d6b')
+    box(c, x + d * beamRadius - 3, length * (1 - charge), 6, length * charge, hot)
   }
   c.restore()
 }
@@ -243,7 +247,7 @@ export function orbitActors(c, s) {
   if (s.boss?.beam) {
     const { x, y, charge, horizontal, twin } = s.boss.beam
     warning(c, horizontal ? y : x, charge, horizontal)
-    if (twin && x !== 640) warning(c, 1280 - x, charge, false)
+    if (twin && x !== 640) warning(c, 1280 - x, charge, false, true)
   }
   if (s.ring) {
     const { x, y, p } = s.ring,
@@ -258,7 +262,8 @@ export function orbitActors(c, s) {
     const r = 6 + b.p ** 3 * 18
     if (b.mine) {
       arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, s.time * 5)
-      arc(c, b.tx, b.ty, 48, '#f69eff', 3, b.p)
+      const hit = landing(s, b)
+      arc(c, hit.x, hit.y, boltRadius, '#f69eff', 3, b.p)
     }
 
     line(c, '#ff682e', r * 0.74, b.x, b.y, b.x - (b.tx - b.ox) * 0.11, b.y - (b.ty - b.oy) * 0.11)
@@ -270,12 +275,17 @@ export function orbitActors(c, s) {
   // Always show the projected point of impact above the player's hull.
   for (const b of s.bolts) {
     if (b.p < 0.5) continue
-    const radius = 48 + (1 - b.p) * 76
-    arc(c, b.tx, b.ty, radius, '#ff5928', 3, b.p)
-    if (Math.hypot(b.tx - s.x, b.ty - shipY(s)) < 48 && !s.roll) {
-      arc(c, b.tx, b.ty, 48, '#ff5129', 4, 1)
-      text(c, 'EVADE', b.tx, b.ty + 9, 24, '#fff')
+    const hit = landing(s, b)
+    const radius = boltRadius + (1 - b.p) * 76
+    arc(c, hit.x, hit.y, radius, '#ff5928', 3, b.p)
+    if (Math.hypot(hit.x - s.x, hit.y - shipY(s)) < boltRadius && !s.roll) {
+      arc(c, hit.x, hit.y, boltRadius, '#ff5129', 4, 1)
+      text(c, 'EVADE', hit.x, hit.y + 9, 24, '#fff')
     }
+  }
+  if (s.bolts.length || s.boss?.beam) {
+    disc(c, s.x, shipY(s), 7, ink)
+    disc(c, s.x, shipY(s), 4, s.roll ? blue : white)
   }
   if (s.pulse) {
     const p = 1 - s.pulse / 0.7

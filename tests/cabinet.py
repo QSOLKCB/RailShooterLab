@@ -12,7 +12,7 @@ def effects(page):
         const peaks = {}
         try {
             for(const name of ['shot','rapid','scatter','rail','laser','fan','arc','plasma',
-                               'upgrade','alarm','blast','damage','block','reload','roll',
+                               'optic','upgrade','alarm','blast','damage','block','reload','roll',
                                'heal','won','lost','select','muted']){
                 const ctx = new OfflineAudioContext(1, 48000, 48000)
                 window.AudioContext = function(){return ctx}
@@ -32,7 +32,21 @@ def effects(page):
     }""")
     assert result.pop('muted') == 0
     assert all(0.001 < peak < 1 for peak in result.values()), result
-    print(len(result), 'individual effects and mute OK', flush=True)
+    assert page.evaluate("""async () => {
+        const original = window.AudioContext
+        let resumed = 0
+        try {
+            const ctx = new OfflineAudioContext(1, 48000, 48000)
+            Object.defineProperty(ctx, 'state', {value: 'interrupted'})
+            ctx.resume = async () => { resumed++ }
+            window.AudioContext = function(){return ctx}
+            const {audio} = await import('./src/audio.js?check=interrupted')
+            audio(true)
+            audio(false)
+            return resumed
+        } finally { window.AudioContext = original }
+    }""") == 1
+    print(len(result), 'individual effects, mute and simulated interruption OK', flush=True)
 
 
 def check_speed(browser, url, game, speed):
@@ -76,6 +90,7 @@ def check_speed(browser, url, game, speed):
 
 
 if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p, serve() as base:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--disable-gpu'])
         page = browser.new_page()
@@ -84,5 +99,5 @@ if __name__ == '__main__':
         page.close()
         for game in ['pier', 'star']:
             for speed in [70, 85, 100, 115, 130]:
-                check_speed(browser, (OUT/'RailShooterLab.html').as_uri(), game, speed)
+                check_speed(browser, (ROOT/'build/RailShooterLab.html').as_uri(), game, speed)
         browser.close()

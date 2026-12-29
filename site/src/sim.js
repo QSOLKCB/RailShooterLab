@@ -91,7 +91,7 @@ const routes = [
   null,
 ]
 export const isFlying = (t) => ['D', '+', 'V'].includes(t.kind)
-const tall = (t) => ['S', 'H', 'R', 'L', 'X'].includes(t.kind)
+export const tall = (t) => ['S', 'H', 'R', 'L', 'X'].includes(t.kind)
 const laneX = [145, 325, 520, 755, 935, 1135]
 export function create(game, difficulty = 'Arcade', start = 0, version = start === 1 ? 1 : 4) {
   if (
@@ -348,12 +348,15 @@ function syncShields(s) {
 export function vulnerable(t) {
   return t.hp > 0 && t.age >= 0 && !t.shielded
 }
+export const targetRadius = (s, t) => t.r + (s.game === 'star' ? 17 : 5)
+export const protectedByCover = (s) => s.cover > 0.55
+export const boltRadius = 48, beamRadius = 91
 export function pick(s, x, y) {
   let best = null,
     dist = Infinity
   for (const t of s.targets) {
     if (!vulnerable(t)) continue
-    const d = Math.hypot(x - t.x, (y - t.y) / (tall(t) ? 1.44 : 1)) / (t.r + (s.game === 'star' ? 17 : 5))
+    const d = Math.hypot(x - t.x, (y - t.y) / (tall(t) ? 1.44 : 1)) / targetRadius(s, t)
     if (d <= 1 && d < dist) {
       best = t
       dist = d
@@ -371,6 +374,7 @@ function fire(s, pier) {
   const color = s.arsenal ? w.color : pier ? '#ffda83' : '#6dfaff'
   const shot = (x, y) => fx(s, 'shot', x, y, 0.102, 1, color)
   shot(s.x, s.y)
+  const tracer = s.effects.at(-1)
   if (pier && s.supply && Math.hypot(s.supply.x - s.x, s.supply.y - s.y) <= 41) {
     announce(s, collect(s))
     s.hits++
@@ -422,11 +426,14 @@ function fire(s, pier) {
     if (s.end || !vulnerable(t)) continue
     const crit = pier && t === primary && tall(t) && t.kind !== 'X' && s.y < t.y - t.r * 0.52
     if (crit) {
+      tracer.result = 'optic'
+      s.events.push('optic')
       s.critical++
       if (s.arsenal && s.slot === 0) s.score += 100
       fx(s, 'text', s.x, s.y - 60, 0.5, 1, '#ffd37e', s.arsenal && s.slot === 0 ? 'OPTIC +100' : 'OPTIC')
     }
     if (t.kind === 'R' && !crit && s.slot !== 3 && t.charge < 0.55) {
+      if (t === primary) tracer.result = 'plate'
       fx(s, 'text', t.x, t.y - 76, 0.42, 1, '#ffdf80', 'AIM HIGH')
       s.events.push('block')
       continue
@@ -434,6 +441,7 @@ function fire(s, pier) {
     connected = true
     impact(s, t, (damage + (crit ? 2 : 0)) * (s.surge ? 2 : 1))
   }
+  if (!connected && !tracer.result && pier) tracer.result = 'miss'
   if (connected) {
     s.hits++
     s.hit = 0.125
@@ -484,7 +492,7 @@ function dockWave(s) {
 }
 function incoming(s, t) {
   fx(s, 'incoming', t.x, t.y, 0.22)
-  if (s.cover > 0.55) {
+  if (protectedByCover(s)) {
     s.blocked++
     s.events.push('block')
   } else hurt(s)
@@ -636,6 +644,18 @@ export function shipY(s) {
 function hostile(s, t, offset = 0) {
   s.bolts.push({ x: t.x, y: t.y, ox: t.x, oy: t.y, tx: s.x + offset, ty: shipY(s), p: 0 })
 }
+const boltStep = (s, b) => STEP / (b.mine ? 2 * s.tune.travel : s.tune.travel)
+// The final integration may overshoot p=1. Predict that exact sample,
+// including the older formats' floating-point completion rule.
+export function landing(s, b) {
+  const dp = boltStep(s, b)
+  let p = b.p, ticks = 0
+  while (!complete(s, p)) {
+    p += dp
+    ticks++
+  }
+  return { x: b.ox + (b.tx - b.ox) * p, y: b.oy + (b.ty - b.oy) * p, ticks }
+}
 function pilots(s) {
   for (const t of s.targets) {
     if (t.hp <= 0 || t.age < 0) continue
@@ -729,7 +749,7 @@ function corridor(s) {
     const distance = beam.horizontal
       ? Math.abs(shipY(s) - beam.y)
       : Math.min(Math.abs(s.x - beam.x), beam.twin ? Math.abs(s.x - (1280 - beam.x)) : Infinity)
-    if (distance < 91 && !s.roll) hurt(s)
+    if (distance < beamRadius && !s.roll) hurt(s)
     else s.dodged++
     b.beam = null
   }
@@ -834,11 +854,11 @@ function flight(s, i) {
     }
   }
   s.bolts = s.bolts.filter((b) => {
-    b.p += STEP / (b.mine ? 2 * s.tune.travel : s.tune.travel)
+    b.p += boltStep(s, b)
     b.x = b.ox + (b.tx - b.ox) * b.p
     b.y = b.oy + (b.ty - b.oy) * b.p
     if (!complete(s, b.p)) return true
-    if (Math.hypot(b.x - s.x, b.y - shipY(s)) < 48 && !s.roll) hurt(s)
+    if (Math.hypot(b.x - s.x, b.y - shipY(s)) < boltRadius && !s.roll) hurt(s)
     else s.dodged++
     return false
   })

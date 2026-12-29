@@ -52,3 +52,7 @@ The nominal Swift interval increased from 89 to 116 ms, Heron fell from 390 to 3
 ## Remaining playtests
 
 The automated pilot still favours Swift for speed and Puffin for forgiving splash damage. Try the same section with each weapon on a physical mouse and touchscreen. Record missed shots, first mod purchase, reserve waves and whether incoming warnings are legible. The audio check measures synthesised samples. Speaker output and input latency need hardware checks. Firefox and Safari remain unverified.
+
+## Follow-up after v1.0.0
+
+The original evidence above remains the Double Feature release record. [RSL-R001](RSL-R001.md) repeats the version 4 sweep from the archived baseline and the refinement branch, including the 13/24 and 24/24 Osprey Expert results. A separate holdout set, replay comparison checks and headless measurements are listed there. The proposed v1.1.0 programme still requires human and physical device qualification.
