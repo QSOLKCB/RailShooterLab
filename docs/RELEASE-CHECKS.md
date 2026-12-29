@@ -78,3 +78,7 @@ The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM
 ## RSL-R008 · Development checks
 
 [The Six Guardians](RSL-R008.md) adds visible boss phases and six one-tick comparisons. Both the PR #9 merge and this build verified the two full tours and all twelve comparison recordings. The 84 pilot recordings and three balance sweeps matched the merge byte for byte. Standard Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. No combat rules or release thresholds changed. The headless timings leave physical frame pacing, legibility, listening and human reactions for separate qualification.
+
+## RSL-R009 · Development checks
+
+[The Flight Envelope](RSL-R009.md) preserves steering and combat rules. The PR #10 archive and this checkout verified all eight new flights. The 84 pilot files, three 24-seed balance sweeps and 192 holdout rows matched byte for byte. Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. All three roll cooldowns retained 703 shots on one synthetic flight. The second Thrusters rank saved one hull point at the tested cadence. Human recognition, physical controls and device frame pacing remain open.

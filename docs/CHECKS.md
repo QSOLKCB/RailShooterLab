@@ -306,3 +306,32 @@ RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/bench
 - [Timing tests](../tests/guardians.test.js) check each port, shield, first damaging shot, final hit, sound cue and last successful defence. They include defeats, interrupted attacks, a gun overlapping the shockwave, legacy unlocks and the exact edge of both Eclipse bands.
 - [Browser checks](../tests/guardians.py) compare decoded game states and lossless canvas output on rewind, then exercise the menu on a project path and offline file. Without `RSL_COMPARE` they skip the previous renderer. Look for `guardian-*.webp` in `build/browser-checks/`. The WebP sheets are for inspection.
 - In **Review → Six Guardians**, compare Icebreaker, then open the two Citadel files. Expand **Guardian timeline**, switch lanes and compare the second beam with the third. Check that the third warning has **Stopped** and no **Impact**. Export **Events JSON** and compare `recordings[].encounters` with [the report](RSL-R008.md). Keep personal recordings local.
+
+## RSL-R009 qualification
+
+Run the regular campaign, replay and browser regressions above. From the repository root, use a fresh directory for the eight synthetic recordings. A local archive of the PR #10 merge supplies the earlier reader and renderer.
+
+```sh
+set -e
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive d44399a438775c9ff27aae80ae1b4e5683c097ff | tar -x -C "$out/base"
+bun test tests/flight.test.js
+bun tests/flight.js > "$out/flight.jsonl"
+bun tools/build.js
+for scene in sweep mirror mine repair; do
+  for lane in A B; do
+    run="$out/$scene-$lane.json"
+    bun tools/example.js "$scene" "$lane" > "$run"
+    bun tools/replay.js "$run" > "$run.current"
+    (cd "$out/base" && bun tools/replay.js "$run") > "$run.base"
+    cmp "$run.current" "$run.base"
+  done
+done
+RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/flight.py
+RSL_FLIGHT=1 RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/benchmark.py > "$out/frames.json"
+```
+
+- [Flight tests](../tests/flight.test.js) cover both axes, missed pickups, correct altitude limits, simultaneous shots, reserve formations, legacy travel, shield loss and immunity. [The trace](../tests/flight.js) prints the full Arcade pilot’s flight segments followed by the three Thrusters budgets. Compare the warning intervals and scores in [the report](RSL-R009.md).
+- [The browser test](../tests/flight.py) visits a project-relative HTTP path and a disconnected standalone file. It compares rewound canvas output before writing review captures under `build/browser-checks/flight-*.webp`. Unset `RSL_COMPARE` to skip the archived renderer.
+- In **Review → Flight Envelope** select **Belt mine**. Step forward at 700. B loses one hull. Go back to **Steer** and select **Compare motion**. The maps and input samples must agree. Return with **Compare inputs** and try **Repair ring**. Compare **Events JSON** fields `flight` and `flightPlan.vertical` when there are committed attacks. Open a personal run locally to check the same controls under **Flight data**.
