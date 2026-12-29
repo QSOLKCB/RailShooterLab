@@ -92,11 +92,17 @@
       <button id="demolition">Pump Station</button>
       <button id="soundCheck">Sound check</button>
       <button id="guardians">Six Guardians</button>
+      <button id="fly">Flight Envelope</button>
     </div>
     <button id="done">Arcade</button>
   </div>
   <div id="message" role="status"></div>
   <p id="intro">Open a local Run JSON or try a one-tick example. Files stay on this device.</p>
+  <div class="controls" id="sorties" hidden>
+    <strong>Flight Envelope</strong>
+    <div class="controls" id="lessons"></div>
+    <button id="match">Compare motion</button>
+  </div>
   <div id="lanes">
     <section id="laneA" class="lane" aria-label="Recording A"></section>
     <section id="laneB" class="lane" aria-label="Recording B"></section>
@@ -138,6 +144,16 @@
       <div id="marks" aria-hidden="true"></div>
       <input type="range" min="0" step="1" id="position" aria-label="Review tick">
     </div>
+    <details id="envelope" hidden>
+      <summary>Flight data · Reach &amp; escape routes</summary>
+      <div id="tracks"></div>
+      <div class="controls">
+        <select id="leg" aria-label="Flight segment"></select>
+        <span id="legMarks"></span>
+        <output id="legStats"></output>
+      </div>
+      <p class="legend">White marks the hull. Cyan traces the last second. Blue shows pointer reach by the next arrival. Orange marks attacks, double pink rings mark mines and green marks repairs. Times are ticks. Each route holds one axis fixed and checks all committed shots. It ignores future fire, defences and pickups.</p>
+    </details>
     <details id="chapters" hidden>
       <summary>Guardian timeline · Shield &amp; attacks</summary>
       <div class="controls">

@@ -49,6 +49,8 @@ BENCH = """async runs => {
       ['citadel',runs.star,5720], ['parallax',runs.star,12175],
       ['eclipse',runs.star,18700], ['blasts',runs.star,2230], ['switch',swap,240],
       ['pair',runs.star,18700,2],
+      ...(runs.mine ? [['mine',runs.mine,598], ['minePair',runs.mine,598,2],
+        ['ring',runs.repair,1160], ['crossing',runs.mirror,5730]] : []),
       ['hand',firing(runs.pier),240], ['wing',firing(runs.star),240],
       ['handPair',firing(runs.pier),240,2], ['wingPair',firing(runs.star),240,2],
       ['approach',runs.pier,24], ['ice',{...idle,start:6},320],
@@ -116,6 +118,9 @@ if __name__ == '__main__':
     runs = {g: json.loads(subprocess.check_output(['bun', 'tests/pilot.js', g], cwd=ROOT))
             for g in ['pier', 'star']}
     runs['visuals'] = (ROOT / 'site/src/blast.js').exists()
+    if os.environ.get('RSL_FLIGHT'):
+        for name in ['mine', 'repair', 'mirror']:
+            runs[name] = json.loads(subprocess.check_output(['bun', 'tools/example.js', name, 'A'], cwd=HERE))
     pump = os.environ.get('RSL_PUMP')
     if pump:
         assert pump in ('4', '6')

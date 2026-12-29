@@ -1,3 +1,5 @@
+import { exposure, incoming, repair } from './envelope.js'
+import { left, right, sightTop, sightBottom, repairRadius } from './routes.js'
 import { warning as guardianWarning } from './guardians.js'
 import { conduits } from './guardian-art.js'
 import { player, bandit } from './models.js'
@@ -23,7 +25,7 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { clamp, STEP, shipY, aiming, landing, boltRadius, beamRadius } from './sim.js'
+import { clamp, shipY, aiming, landing, boltRadius, beamRadius } from './sim.js'
 
 const r = seed(123)
 const field = Array.from({ length: 116 }, (_, id) => ({ id, a: r() * TAU, d: r(), depth: r() * 120 }))
@@ -227,8 +229,16 @@ function interceptor(c, s, reduced) {
   }
   c.restore()
 }
-function attacker(c, t) {
-  at(c, t.x, t.y, t.r / 46, 0.32 * Math.sin(t.age * 2 + t.slot))
+function attacker(c, t, reduced) {
+  const bank = Math.sin(t.age * 2 + t.slot) * (reduced ? 0.08 : 0.32)
+  at(c, t.x, t.y, t.r / 46, bank)
+  if (t.kind === 'dart') {
+    // Twin swept fins mark a fast, one-hit target at either wingtip.
+    for (const side of [-1, 1]) {
+      poly(c, ink, side * 20, 0, side * 74, -60, side * 46, 13)
+      poly(c, '#ffca68', side * 25, 0, side * 68, -51, side * 44, 6)
+    }
+  }
   bandit(c, t)
   c.restore()
 }
@@ -369,6 +379,62 @@ function warning(c, x, charge, horizontal, mirrored, reduced) {
   }
   c.restore()
 }
+function projectile(c, b, reduced) {
+  const r = 6 + b.p ** 3 * 18
+  const color = b.mine ? '#ffadfb' : '#ff682e'
+  const angle = Math.atan2(b.ty - b.oy, b.tx - b.ox)
+  at(c, b.x, b.y, 1, angle)
+  if (b.mine) {
+    for (let i = 0; i < 6; i++) {
+      c.rotate(TAU / 6)
+      poly(c, ink, r - 4, -7, r + 13, 0, r - 4, 7)
+      poly(c, color, r, -4, r + 9, 0, r, 4)
+    }
+    arc(c, 0, 0, r + 9, ink, 6)
+    arc(c, 0, 0, r + 9, color, 3, 0.78, reduced ? 0 : b.p * TAU)
+  } else {
+    const length = Math.min(65, Math.hypot(b.x - b.ox, b.y - b.oy), r * 5)
+    poly(c, ink, 0, -r, -length, 0, 0, r)
+    poly(c, color, 0, -r * 0.68, -length * 0.92, 0, 0, r * 0.68)
+  }
+  glow(c, 0, 0, r * 2.6, color)
+  disc(c, 0, 0, r + 3, ink)
+  disc(c, 0, 0, r, color)
+  if (b.mine) disc(c, 0, 0, r * 0.8, '#630947')
+  disc(c, 0, 0, r * 0.52, white)
+  c.restore()
+}
+
+// The ring grows in depth around the *fixed* pickup point. Its outer
+// guide, unlike the travelling rim, is the exact collection radius.
+function repairGate(c, s, reduced) {
+  const { x, y, p } = s.ring
+  const r = repairRadius * (reduced ? 0.83 : 0.2 + 0.8 * p)
+  at(c, x, y)
+  disc(c, 0, 0, r, '#37ffaf18')
+  arc(c, 0, 0, r, '#092131', 12)
+  arc(c, 0, 0, r, '#57ffc6', 5)
+  for (let i = 0; i < 8; i++) {
+    c.rotate(TAU / 8)
+    arc(c, 0, 0, r - 6, '#4dba92', 4, 0.055)
+    poly(c, '#abffde', r - 2, -5, r + 8, 0, r - 2, 5)
+  }
+  c.restore()
+}
+
+function repairMark(c, s) {
+  const { x, y, ticks, inside, wait } = repair(s)
+  const color = wait == null ? '#a9bbca' : '#76ffbe'
+  arc(c, x, y, repairRadius, '#071922db', 7)
+  arc(c, x, y, repairRadius, color, 3, s.ring.p)
+  for (let i = 0; i < 8; i++)
+    arc(c, x, y, repairRadius, color, 6, 0.021, i * TAU / 8 - 0.066)
+  const label = inside ? 'IN RING' : wait == null ? 'TOO FAR' : 'REPAIR'
+  const row = Math.abs(s.y - (y - 135)) < 60 && Math.abs(s.x - x) < 155 ? y + 122 : y - 148
+  panel(c, x - 90, row, 180, 27, ink, color)
+  text(c, label + '  ' + seconds(ticks), x, row + 20, 18, color, 'center', true)
+}
+
 export function drawOrbit(c, s, reduced) {
   route(c, s, reduced)
 }
@@ -377,25 +443,10 @@ export function orbitActors(c, s, reduced) {
     if (s.act) dreadnought(c, s, reduced)
     else citadel(c, s.boss)
     conduits(c, s, reduced)
-  } else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t)
-  if (s.ring) {
-    const { x, y, p } = s.ring,
-      k = 0.3 + 0.7 * p
-    at(c, 640 + (x - 640) * k, 315 + (y - 315) * k, k)
-    arc(c, 0, 0, 106, '#103444', 14)
-    arc(c, 0, 0, 106, '#70ffba', 7)
-    text(c, '+2', 0, -66, 29, '#a6ffca')
-    c.restore()
-  }
+  } else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t, reduced)
+  if (s.ring && !s.end) repairGate(c, s, reduced)
   // A last core kill wins before the remaining bolts integrate.
-  if (!s.end?.won) for (const b of s.bolts) {
-    const r = 6 + b.p ** 3 * 18
-    if (b.mine) arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, reduced ? 0 : s.time * 5)
-    line(c, '#ff682e', r * 0.74, b.x, b.y, b.x - (b.tx - b.ox) * 0.11, b.y - (b.ty - b.oy) * 0.11)
-    glow(c, b.x, b.y, r * 3, '#ff3100')
-    disc(c, b.x, b.y, r, '#ff6336')
-    disc(c, b.x, b.y, r * 0.6, white)
-  }
+  if (!s.end?.won) for (const b of s.bolts) projectile(c, b, reduced)
   interceptor(c, s, reduced)
   if (s.pulse) {
     const p = 1 - s.pulse / 0.7
@@ -411,6 +462,7 @@ export function orbitActors(c, s, reduced) {
 // sample as collision, including any overshoot on older recording formats.
 export function alerts(c, s, reduced) {
   if (s.end) return false
+  if (s.ring) repairMark(c, s)
   if (s.boss?.beam) {
     const { x, y, charge, horizontal, twin } = s.boss.beam
     warning(c, horizontal ? y : x, charge, horizontal, false, reduced)
@@ -435,15 +487,15 @@ export function alerts(c, s, reduced) {
     }
   }
   let danger = s.boss?.beam ? guardianWarning(s).danger : false
-  const y = shipY(s)
   for (const b of s.bolts) {
     if (b.p < 0.5 && b.source !== 'lancer' && b.source !== 'bomber') continue
     const hit = landing(s, b)
-    const inside = Math.hypot(hit.x - s.x, hit.y - y) < boltRadius
+    const risk = exposure(s, hit)
+    const inside = risk.distance < 0
     const color = b.mine ? '#ffadfb' : '#ff793d'
     // Protection counts down before impact. A roll can still be active
     // now but expire one tick too soon for this arrival.
-    if (inside && b.p >= 0.5 && Math.max(s.safe, s.roll) <= hit.ticks * STEP + 1e-10) danger = true
+    if (risk.danger && b.p >= 0.5) danger = true
     arc(c, hit.x, hit.y, boltRadius, '#14091fa8', 5)
     arc(c, hit.x, hit.y, boltRadius, '#14091fe8', 8, b.p)
     arc(c, hit.x, hit.y, boltRadius, color, inside ? 4 : 3, b.p)
@@ -453,17 +505,42 @@ export function alerts(c, s, reduced) {
   }
   return danger
 }
+const seconds = ticks => (Math.ceil(ticks * 100 / 120) / 100).toFixed(2) + 's'
+
+// The heading chevron indicates travel still requested by the last input.
+// The sight itself remains at the gun convergence point.
+export function heading(c, s, input) {
+  if (!input) return
+  const dx = input.x == null ? input.dx : clamp(input.x, left, right) - s.x
+  const dy = input.y == null ? input.dy : clamp(input.y, sightTop, sightBottom) - s.y
+  if (!dx && !dy) return
+  at(c, s.x, s.y, 1, Math.atan2(dy, dx))
+  for (const color of [ink, blue]) line(c, color, color === ink ? 9 : 4, 38, -10, 47, 0, 38, 10)
+  c.restore()
+}
+
 export function hullStatus(c, s, danger) {
   if (s.end) return
   const y = shipY(s)
   if (s.roll || danger) {
-    const top = y > 522 || (s.boss?.beam && y > 450) ? y - 84 : y + 62
-    panel(c, s.x - 48, top, 96, 27, ink, danger ? hot : blue)
-    text(c, danger ? 'EVADE' : 'ROLL', s.x, top + 20, 18, danger ? white : blue)
-    if (s.roll) box(c, s.x - 40, top + 24, 80 * s.roll / 0.54, 3, blue)
+    const bolt = danger && incoming(s)
+    const beam = s.boss?.beam && guardianWarning(s)
+    const next = beam?.danger && (!bolt || beam.ticks < bolt.ticks) ? beam : bolt
+    const top = y > 518 || (beam && y > 450) ? y - 84 : y + 62
+    const label = next ? 'EVADE  ' + (bolt === next ? next.name.toUpperCase() + ' ' : '') + seconds(next.ticks) : 'ROLL'
+    const w = next ? label.length * 11 + 22 : 96
+    const x = clamp(s.x, w / 2 + 5, 1275 - w / 2)
+    panel(c, x - w / 2, top, w, 27, ink, danger ? hot : blue)
+    text(c, label, x, top + 19, 18, danger ? '#ffb37a' : blue, 'center', true)
+    if (s.roll) box(c, x - 40, top + 24, 80 * s.roll / 0.54, 3, blue)
   }
-  if (s.roll || s.bolts.length || s.boss?.beam || s.targets.some(t => t.hp && t.intent?.lock)) {
-    disc(c, s.x, y, 8, ink)
-    disc(c, s.x, y, 5, s.roll ? blue : white)
+  // The hull point remains visible even between waves and on a bright roll.
+  disc(c, s.x, y, 10, '#071022')
+  disc(c, s.x, y, 5, s.roll ? blue : white)
+  for (const d of [-1, 1]) {
+    const color = danger ? '#ff9255' : blue
+    const mid = d * Math.PI / 2 + (s.bank * 0.5)
+    arc(c, s.x, y, 14, ink, 6, 0.18, mid - 0.09 * TAU)
+    arc(c, s.x, y, 14, color, 3, 0.18, mid - 0.09 * TAU)
   }
 }

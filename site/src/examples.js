@@ -1,7 +1,9 @@
 // Choose the terminal attack of a stationary pilot. After the test the
 // regular pilot takes over. No snapshots or state edits enter the tapes.
 import { pilot } from './pilot.js'
-import { create, step } from './sim.js'
+import { sightLead } from './routes.js'
+import { repair } from './envelope.js'
+import { create, step, landing, chargeTicks, beamPeriod } from './sim.js'
 import { reader } from './tape.js'
 import { inputAt } from './inspect.js'
 import { drum } from './pump.js'
@@ -183,4 +185,66 @@ export function guardianPair(lane, fight) {
   const early = reader(a)(impact), late = reader(b)(impact)
   if (early.hp <= late.hp && !(early.shield && !late.shield)) throw Error('No decisive boss defence')
   return { a, b, input, impact, start, guardian: fight.name, shield: early.hp === late.hp }
+}
+
+// Fly a regular campaign up to an actual lock or pickup. Keep the first
+// mine on screen by drawing the next salvo away and returning to its mark.
+export const manoeuvres = {
+  sweep: 'Parallax climb', mirror: 'Eclipse crossing', mine: 'Belt mine', repair: 'Repair ring',
+}
+
+export function flightPair(scene) {
+  if (!Object.hasOwn(manoeuvres, scene)) throw Error('Unknown flight')
+  const mine = scene === 'mine', ring = scene === 'repair', sweep = scene === 'sweep'
+  const start = ring ? 0 : sweep ? 3 : 6
+  let lock, impact, from, to
+  const probe = pilot('star', 'Arcade', 24, start, {
+    control(s, i) {
+      if (!impact) {
+        if (mine) {
+          const b = s.bolts.find(b => b.mine)
+          if (!b) return { ...i, x: 640, y: 300, fire: false }
+          impact = s.ticks + landing(s, b).ticks
+          from = { x: b.tx, y: b.ty - sightLead }
+          to = { ...from, x: b.tx + 160 }
+        } else if (ring) {
+          if (!s.ring) return i
+          impact = s.ticks + repair(s).ticks
+          to = { x: s.ring.x, y: s.ring.y - sightLead }
+          from = { ...to, x: to.x - 300 }
+        } else {
+          if (!s.boss) return i
+          from = { x: sweep ? 640 : 580, y: 315 }
+          if (!s.boss.beam) return { ...i, ...from, fire: false }
+          impact = s.ticks + chargeTicks(s, s.boss.beam.charge, beamPeriod(s))
+          to = sweep ? { ...from, y: 100 } : { ...from, x: 940 }
+        }
+        lock = s.ticks
+      }
+      if (s.ticks >= impact) return i
+      const aim = mine && impact - s.ticks > 144 ? { x: 1040, y: 300 } : from
+      return { ...i, ...aim, fire: false }
+    },
+  })
+  // Scan for the last start of this manoeuvre. A different heading or
+  // defence might work later. No test state changes enter the recording.
+  const base = reader(probe)(impact - 48)
+  const moved = (tick, press) => ({ ...inputAt(probe, tick), ...(tick >= press ? to : from) })
+  const clear = s => ring ? s.pickups > base.pickups : s.damage === base.damage && s.shield === base.shield
+  let input = impact
+  do {
+    if (--input < base.ticks) throw Error('No flight boundary')
+    const s = structuredClone(base)
+    while (s.ticks < impact && !s.end) step(s, moved(s.ticks, input))
+    if (clear(s)) break
+  } while (true)
+  const play = press => pilot('star', 'Arcade', 24, start, {
+    control(s, i) {
+      if (s.ticks < input) return inputAt(probe, s.ticks)
+      return s.ticks < impact ? moved(s.ticks, press) : i
+    },
+  })
+  const a = play(input), b = play(input + 1)
+  if (!clear(reader(a)(impact)) || clear(reader(b)(impact))) throw Error('No decisive flight input')
+  return { a, b, scene, lock, input, impact }
 }

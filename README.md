@@ -95,9 +95,10 @@ In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced*
 
 Fly through 24 scheduled formations across ten flight patterns. Each act has 40 ships before the boss. Down **8 on Recruit**, **12 on Arcade** or **16 on Expert**. If you fall short after wave eight, reinforcements keep coming until you meet the quota. The boss arrives at the next wave boundary. The counter resets after each boss. Original keeps its fixed route.
 
-Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. The small point on the hull marks its collision centre during incoming fire. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
+Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. The white dot marks the hull centre even between waves. The cyan chevron shows the requested direction while you steer. Watch the upper right for the formation name and reserve number. A nova clears incoming projectiles and damages exposed targets.
 
-- **Lancers** show two wedges while tracking. **Bombers** add a round mine between the wedges. At launch their landing rings lock in place. A second ring marks the slow mine. If a bolt would reach your current position after protection expires, the hull can show **EVADE** even during a roll. **Darts** weave across their formation and take one hit.
+- **Lancers** show two wedges while tracking. **Bombers** add a round mine between the wedges. At launch their landing rings lock in place. A second ring marks the slow mine. In the second half of a shot’s flight, **EVADE** counts down to the first threat that can reach your current position after protection expires. A shield can still absorb it. Spiked pink mines travel more slowly than orange bolts. Look for gold fins on the weaving, one-hit **Darts**.
+- Fly the hull dot inside a green repair ring’s outer guide when the clock expires. **In ring** means you’re lined up now. **Too far** means the ring is already out of reach at maximum steering speed. A pickup repairs up to two hull points and earns 400 points.
 - **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** marks the original lane with slashes and its mirror with chevrons. The edges show the danger zone and fill as the beam charges. Leave the marked bands before they flash, then break the emitters to expose the core.
 
 ![The Starwake hull and sight between two Eclipse danger bands](docs/impact/eclipse.webp)
@@ -110,6 +111,14 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 | Fire | Hold left button | Hold Space or Z | Hold or drag |
 | Roll | Right click | Shift | Roll |
 | Nova | X on keyboard | X | Nova |
+
+## The Flight Envelope
+
+Open **Review → Flight Envelope**. **Parallax climb** starts one step before the sweep. A can still climb out. B waited one tick longer and will spend its shield. Step forward with **+**, or try **Eclipse crossing**, **Belt mine** and **Repair ring**. **Compare motion** puts A’s recording in both lanes with full and reduced motion. **Compare inputs** returns to the original pair.
+
+Expand **Flight data** on any Starwake recording. The white dot shows the hull, the cyan trail covers the previous second and the blue box shows how far pointer steering can take you by the next arrival. Check **Level** for a left or right escape and **Altitude** for a climb or dive. Each estimate assumes the other coordinate stays fixed. Keyboard movement is slower. New shots or a change of direction can change the answer.
+
+Choose a flight segment to revisit a formation’s busiest moment, check a repair or see how long you stayed outside a beam. [The Flight Envelope](docs/RSL-R009.md) includes the four experiments, movement limits and Thrusters comparison.
 
 ## The Six Guardians
 
@@ -153,7 +162,7 @@ Choose **Review** from the arcade, or finish a run and select **Review** in Resu
 - **Inspect** draws collision outlines and lists the sight, input samples, cooldowns and mod ranks. Input 0 produces state 1. **All differences** shows first changes by category and compares both final summaries. **Events JSON** exports local diagnostics including input samples at the displayed states. Use each pane's **Run JSON** to save a playable file.
 - Review starts muted and uses a steady camera. Imported files stay in memory and never affect best scores. Verifying a summary establishes consistency with the rules. It cannot establish who played the run.
 
-In Starwake, **Inspect** plots incoming shots at your current altitude. Read down by impact tick. Red spans mark danger and the cyan line shows one possible route at pointer speed. New shots can change the route. If there is no horizontal path, you may still be able to change altitude, roll or use a nova.
+In Starwake, **Inspect** plots incoming shots at your current altitude. When the horizontal route closes, it checks for a climb or dive. Read down by impact tick. Red spans mark danger and the cyan line shows one possible route at pointer speed. New shots can change the route. If there is no horizontal path, you may still be able to change altitude, roll or use a nova.
 
 See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [The Thinking Enemy](docs/RSL-R003.md) for the steering experiment and how to compare standard and trial playtests.
 

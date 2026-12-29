@@ -1,5 +1,5 @@
 import { equipped, capacity, reloadTime, rollCooldown, shotDelay, maxHP, equip, rearm, supply, collect, earned } from './arsenal.js'
-import { left, right, stride, boltRadius, beamRadius, route } from './routes.js'
+import { left, right, stride, climb, sightTop, sightBottom, sightLead, boltRadius, beamRadius, repairRadius, route } from './routes.js'
 import { tactics, reserve, decision, specialist, dockReady, react, offset } from './tactics.js'
 import { atPump, drum, newPump, pressure, remaining, supportsPump, tankReach } from './pump.js'
 // The world and input share a 1280 by 720 sight plane. Time advances only in ticks.
@@ -591,6 +591,7 @@ export function chargeTicks(s, charge, period, slam = false) {
 export const slamPeriod = s => 1.36 * s.tune.windup
 export const beamPeriod = s => 1.25 * s.tune.windup
 export const echoDelay = 0.38
+export const repairPeriod = 3.2
 function dock(s, i) {
   if (s.phase === 'ride') {
     const k = clamp(s.phaseTime / (s.stage ? 2.1 : 1.3), 0, 1)
@@ -743,7 +744,7 @@ function formation(s, route) {
   }
 }
 export function shipY(s) {
-  return s.y + 136
+  return s.y + sightLead
 }
 function hostile(s, t, offset = 0) {
   s.bolts.push({ source: t.kind, x: t.x, y: t.y, ox: t.x, oy: t.y, tx: s.x + offset, ty: shipY(s), p: 0 })
@@ -762,7 +763,7 @@ export function landing(s, b) {
 }
 export function canLaunch(s, t) {
   return s.version < 4 ||
-    (t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, 492 + t.r + 17))
+    (t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, sightBottom + t.r + 17))
 }
 // Standard wind-ups track to launch. Trial specialists reserve a fixed warning first.
 export function aiming(s, t) {
@@ -1039,9 +1040,9 @@ function flight(s, i) {
   }
   if (s.ring) {
     const r = s.ring
-    r.p += STEP / 3.2
+    r.p += STEP / repairPeriod
     if (complete(s, r.p)) {
-      if (Math.hypot(r.x - s.x, r.y - shipY(s)) < 112) {
+      if (Math.hypot(r.x - s.x, r.y - shipY(s)) < repairRadius) {
         s.hp = Math.min(maxHP(s), s.hp + 2)
         s.pickups++
         s.score += 400
@@ -1093,7 +1094,7 @@ export function step(s, i = {}) {
   const dx = i.x == null ? (i.dx || 0) * speed : i.x - s.x
   const dy = i.y == null ? (i.dy || 0) * speed : i.y - s.y
   s.x = clamp(s.x + (pier ? dx : clamp(dx, -stride, stride)), pier ? 0 : left, pier ? W : right)
-  s.y = clamp(s.y + (pier ? dy : clamp(dy, -8, 8)), pier ? 0 : 86, pier ? H : 492)
+  s.y = clamp(s.y + (pier ? dy : clamp(dy, -climb, climb)), pier ? 0 : sightTop, pier ? H : sightBottom)
   s.bank += (clamp((s.x - prev) / 6, -1, 1) - s.bank) * 0.085
   if (s.arsenal) {
     equip(s, i)

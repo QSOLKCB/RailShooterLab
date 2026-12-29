@@ -1,3 +1,4 @@
+import { instruments, lessons } from './flight-review.js'
 import { tour, chapters } from './guardian-review.js'
 import { port, warning } from './guardians.js'
 import { compare, compatible, differences, inputAt, inspect } from './inspect.js'
@@ -5,7 +6,7 @@ import { readFile } from './tape.js'
 import { flightPlan, chart } from './flight-plan.js'
 import { soundDesk } from './desk.js'
 import { silence } from './audio.js'
-import { example, crossfire, demolition, soundCheck } from './examples.js'
+import { example, crossfire, demolition, soundCheck, flightPair, manoeuvres } from './examples.js'
 import { pressure, remaining, drum, tankReach } from './pump.js'
 import { names, starts, protectedByCover, shipY, clamp } from './sim.js'
 import { weapons, equipped, reloadTime } from './arsenal.js'
@@ -108,7 +109,7 @@ function machinery(parent, s) {
 export function setupReview(done, reduced, listen, muted) {
   const root = $('review'), slider = $('position'), sync = $('sync')
   const byTick = new Map()
-  let lanes = [], diff, follow, generation = 0, frame = 0, events = [], filtered = []
+  let lanes = [], diff, follow, instrumentsDraw, generation = 0, frame = 0, events = [], filtered = []
   const active = () => lanes.filter(l => sync.value === 'both' || l.id === sync.value)
   const current = () => Number(slider.value)
   const duration = () => Math.max(...active().map(l => l.run.ticks))
@@ -124,7 +125,7 @@ export function setupReview(done, reduced, listen, muted) {
   }
   function drawLane(l) {
     const s = l.state
-    render(l.context, s, false, false, reduced())
+    render(l.context, s, false, false, l.motion ?? reduced(), inputAt(l.run, s.ticks - 1))
     if ($('overlay').checked) overlay(l.context, s)
     l.telemetry.textContent = describe(s)
     l.detail.hidden = !$('overlay').checked
@@ -153,6 +154,7 @@ export function setupReview(done, reduced, listen, muted) {
     $('now').textContent = labels.join(' · ')
     desk.draw()
     follow?.(current())
+    instrumentsDraw?.()
   }
   function jump(tick) {
     pause()
@@ -268,15 +270,17 @@ export function setupReview(done, reduced, listen, muted) {
       !byTick.get(e.tick).some(other => other.lane === e.lane && other.kind === 'hit')))?.tick)
     for (const e of events.filter(e => e.kind === 'boss')) jumpButton('jumps', e.lane + ' ' + e.label, e.tick)
     follow = chapters(active(), tick, jump, jumpButton)
+    instrumentsDraw = instruments(active(), jump, jumpButton)
     draw(current())
     desk.reset()
   }
+  $('envelope').ontoggle = () => instrumentsDraw?.()
   sync.onchange = () => timeline(sync.value === 'both' ? current() : active()[0].state.ticks)
   $('export').onclick = () => download('review-events', {
     format: 'railshooterlab.diagnostics/1', hz: 120, comparison: diff,
-    recordings: lanes.map(({ id, run, events, sounds, soundtrack, encounters, windows, state }) => {
+    recordings: lanes.map(({ id, run, events, sounds, soundtrack, encounters, flight, windows, state }) => {
       const { inputs, ...summary } = run
-      return { id, summary, events, sounds, soundtrack, encounters, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
+      return { id, summary, events, sounds, soundtrack, encounters, flight, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
     }),
   })
 
@@ -286,6 +290,15 @@ export function setupReview(done, reduced, listen, muted) {
     desk.clear()
     if ($('roster') !== menu) $('roster')?.remove()
     $('chapters').open = !!menu
+    $('envelope').hidden = next[0]?.run.game !== 'star'
+    $('envelope').open = !!demo?.scene
+    $('sorties').hidden = !demo?.scene
+    $('match').onclick = null
+    if (demo?.scene) {
+      for (const b of $('lessons').children) b.setAttribute('aria-pressed', b.dataset.flight === demo.scene)
+      $('match').textContent = demo.matched ? 'Compare inputs' : 'Compare motion'
+      $('match').onclick = () => fly(demo.scene, !demo.matched, current())
+    }
     lanes = next
     diff = comparison
     sync.hidden = !diff
@@ -312,6 +325,8 @@ export function setupReview(done, reduced, listen, muted) {
       canvas.width = diff ? 960 : 1280
       canvas.height = canvas.width * 9 / 16
       canvas.setAttribute('aria-label', names[l.run.game] + ' recording ' + id)
+      l.motion = demo?.matched ? index === 1 : undefined
+      if (l.motion != null) find('.name').textContent += l.motion ? ' · Reduced' : ' · Full'
       l.context = canvas.getContext('2d', { alpha: false })
       l.telemetry = find('.telemetry')
       l.detail = find('.detail')
@@ -332,7 +347,22 @@ export function setupReview(done, reduced, listen, muted) {
       (diff.final.length ? ' · final summaries differ' : ' · same final summary')) :
       'Open B with matching game, route, rules, preset and speed to compare.'
     if (menu) caption = 'Choose a guardian or compare two defences one tick apart. Try Last lock, Core open and Core hit. Enable Sound to hear the change.'
-    else if (demo?.guardian) {
+    else if (demo?.scene) {
+      const { scene, lock, input, impact, matched } = demo
+      jumpButton('jumps', 'Mark', lock)
+      jumpButton('jumps', 'Steer', input)
+      jumpButton('jumps', 'Last step', impact - 1)
+      jumpButton('jumps', scene === 'repair' ? 'Pickup' : 'Impact', impact)
+      const result = {
+        sweep: 'A climbs out of the sweep. B spends its shield.',
+        mirror: 'A crosses both overlapping lanes. B spends its shield on the mirror.',
+        mine: 'A banks clear. The mine costs B one hull point.',
+        repair: 'A catches the ring for 400 points. B misses it.',
+      }
+      caption = manoeuvres[scene] + ' · ' + (matched ?
+        'The same flight in both lanes. Compare full and reduced motion at identical ticks.' :
+        'A steers at input ' + input + '. B waits one tick. ' + result[scene])
+    } else if (demo?.guardian) {
       const { guardian, start, input, impact, shield } = demo
       const pier = lanes[0].run.game === 'pier'
       jumpButton('jumps', 'Wind-up', start)
@@ -406,6 +436,15 @@ export function setupReview(done, reduced, listen, muted) {
       display([inspect(demo.a), inspect(demo.b)], demo.impact, demo)
     }
   }
+  function fly(scene, matched = false, tick) {
+    generation++
+    pause()
+    $('overlay').checked = false
+    const demo = flightPair(scene)
+    display([inspect(demo.a), inspect(matched ? demo.a : demo.b)], tick ?? demo.impact - 1, { ...demo, matched })
+  }
+  lessons(fly)
+  $('fly').onclick = () => fly('sweep')
   $('guardians').onclick = () => {
     pause()
     $('overlay').checked = false
@@ -491,6 +530,8 @@ export function setupReview(done, reduced, listen, muted) {
       root.hidden = true
       lanes = []
       follow = chapters([], 0)
+      instrumentsDraw = instruments([])
+      $('match').onclick = null
       events = filtered = []
       byTick.clear()
       diff = null

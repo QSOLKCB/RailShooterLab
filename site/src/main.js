@@ -20,6 +20,7 @@ const reduced = (value = motion) => value === 'reduced' || (value === 'system' &
 const cues = []
 let observeAudio, mixMode = 'combat'
 let state = null,
+  lastInput,
   tape = [],
   preview = false,
   paused = false,
@@ -184,7 +185,7 @@ function info(game) {
       row('Touch', 'Drag to steer and fire') +
       row('Defensive roll', 'Shift, right click or Roll') +
       row('Nova blast', start === 1 ? 'X or Nova · two per run' : 'X or Nova · two at launch') +
-      '<p>The sight sits ahead of your ship. Leave marked lanes before the beam fires. Parallax sweeps across the screen. Eclipse locks two lanes.</p>'
+      '<p>Aim with the sight. Dodge with the hull dot. The blue chevron shows your heading. Reach green rings before their clock runs out. Climb or dive to clear Parallax. Eclipse locks two lanes.</p>'
   show(
     'Controls',
     names[game],
@@ -470,7 +471,7 @@ function resize() {
   }
   // A stationary pointer may now cover a different part of the playfield.
   if (mouse && state.game === 'pier') point(mouse)
-  render(c, state, shake, !!mouse, reduced())
+  render(c, state, shake, !!mouse, reduced(), lastInput)
 }
 new ResizeObserver(resize).observe($('#cabinet'))
 window.addEventListener('resize', resize)
@@ -479,6 +480,7 @@ function play(game) {
   observeAudio = observer()
   selected = game === 'pier' ? 0 : 1
   tape = []
+  lastInput = null
   state = create(game, difficulty, start, rules(game))
   purchases = []
   slot = state.arsenal ? loadouts[game] : 0
@@ -730,6 +732,7 @@ function loop(now) {
       reload,
       bomb: bomb !== null,
     }
+    lastInput = input
     tape = record(tape, state.ticks, input)
     step(state, input)
     observeAudio(state, cues)
@@ -746,7 +749,7 @@ function loop(now) {
   playTicks(cues, from, state.ticks, speed / 100, state.end)
   const expired = firstAfter(cues, state.ticks - tailTicks)
   if (expired) cues.splice(0, expired)
-  render(c, state, shake, !!mouse, reduced())
+  render(c, state, shake, !!mouse, reduced(), lastInput)
   if (state.end) end()
   else frame = requestAnimationFrame(loop)
 }

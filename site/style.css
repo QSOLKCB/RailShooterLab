@@ -1401,3 +1401,53 @@ nav #reviewBtn {
   #roster canvas { width: min(34%, 55px); }
   #roster small { display: none; }
 }
+
+#sorties, #envelope {
+  background: #101823;
+  border: 1px solid #304459;
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+#sorties { margin-bottom: 10px; }
+#sorties strong { margin-right: 10px; color: var(--ice); }
+#review #lessons button { transition: none; }
+#lessons button[aria-pressed=true] {
+  color: #071320;
+  background: #68e3ff;
+}
+#match { margin-left: auto; }
+#envelope { margin: 10px 0; }
+#envelope select { max-width: 100%; }
+#legMarks { display: flex; flex-wrap: wrap; gap: 6px; }
+#tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(490px, 100%), 1fr));
+  gap: 12px;
+  margin: 10px 0;
+}
+.scope {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(212px, auto);
+  background: #080f1a;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 5px;
+  font: 13px/1.6 var(--mono);
+}
+.scope strong { color: #ffad80; }
+.scope:nth-child(2) strong { color: var(--ice); }
+.scope output { display: block; }
+.scope output:first-of-type, #legStats { color: #ffdc85; }
+#review .scope canvas {
+  aspect-ratio: 1140/406;
+  width: 100%;
+  max-height: 165px;
+  border: 1px solid #435974;
+  object-fit: contain;
+}
+@media (max-width: 570px) {
+  #match { margin-left: 0; }
+  .scope { grid-template-columns: 1fr; gap: 6px; }
+  #lessons { display: grid; grid-template-columns: 1fr 1fr; }
+}
