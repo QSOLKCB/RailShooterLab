@@ -6,6 +6,7 @@ const tones = {
   fan: [610, 92, 0.15, 0.09, 'square'],
   arc: [1800, 180, 0.18, 0.1, 'sine'],
   plasma: [325, 62, 0.36, 0.17, 'sawtooth'],
+  optic: [960, 2170, 0.105, 0.14, 'sine'],
   upgrade: [320, 1440, 0.36, 0.16, 'triangle'],
   alarm: [470, 115, 0.6, 0.17, 'square'],
   laser: [890, 128, 0.12, 0.075, 'sawtooth'],

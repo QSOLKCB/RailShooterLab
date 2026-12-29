@@ -12,7 +12,7 @@ def effects(page):
         const peaks = {}
         try {
             for(const name of ['shot','rapid','scatter','rail','laser','fan','arc','plasma',
-                               'upgrade','alarm','blast','damage','block','reload','roll',
+                               'optic','upgrade','alarm','blast','damage','block','reload','roll',
                                'heal','won','lost','select','muted']){
                 const ctx = new OfflineAudioContext(1, 48000, 48000)
                 window.AudioContext = function(){return ctx}

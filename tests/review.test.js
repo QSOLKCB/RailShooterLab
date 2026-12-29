@@ -95,3 +95,73 @@ for (const game of ['pier', 'star']) {
       expect(seek(1200)).toEqual(clean)
     })
 }
+
+import { create, step, landing, protectedByCover, shipY, vulnerable } from '../site/src/sim.js'
+
+test('cover label and the Act II fuel cell follow the authoritative thresholds across seeks', () => {
+  const i = { dx: 0, dy: 0, x: 520, y: 451, guard: false, fire: false, bomb: false, reload: false }
+  const read = reader({ ...base, start: 3, inputs: [[0, i], [270, { ...i, fire: true }],
+    [310, { ...i, guard: true }]] })
+  const fuel = s => s.targets.find(t => t.kind === 'X')
+  expect(vulnerable(fuel(read(270)))).toBe(true)
+  expect(fuel(read(271)).hp).toBe(0)
+  expect(read(271).targets.find(t => t.kind === 'V').hp).toBe(2)
+  expect(read(310).effects.filter(e => e.kind === 'explosion')).toHaveLength(1)
+  expect(protectedByCover(read(318))).toBe(false)
+  expect(protectedByCover(read(319))).toBe(true)
+  expect(read(319).damage).toBe(0)
+  expect(fuel(read(269)).hp).toBe(1)
+  expect(fuel(read(310)).hp).toBe(0)
+})
+
+for (const mode of ['Recruit', 'Arcade', 'Expert']) {
+  test('landing warning predicts the exact integrated point / ' + mode, () => {
+    for (const version of [1, 2, 3, 4]) {
+      const s = create('star', mode, version === 1 ? 1 : 0, version)
+      while (!s.bolts.length) step(s)
+      const b = s.bolts[0], hit = landing(s, b)
+      while (s.bolts.includes(b)) step(s)
+      expect([b.x, b.y]).toEqual([hit.x, hit.y])
+    }
+  })
+}
+
+test('nova breaks both emitters but a simultaneous shot cannot hit the locked core', () => {
+  const run = pilot('star')
+  const boss = inspect(run).events.find(e => e.kind === 'boss')
+  const s = reader(run)(boss.tick + 30)
+  for (const arm of s.targets.filter(t => t.side)) arm.hp = 1
+  const core = s.targets.find(t => !t.side)
+  s.x = core.x
+  s.y = core.y
+  s.fireDelay = 0
+  step(s, { bomb: true, fire: true })
+  expect([s.boss.shields, core.shielded, core.hp]).toEqual([0, false, core.max])
+  expect(s.bolts).toHaveLength(0)
+})
+
+test('lethal beam precedes final fire, roll protects and victory preempts a pending bolt', () => {
+  const run = pilot('star'), review = inspect(run)
+  const s = review.seek(review.events.filter(e => e.label === 'Core exposed').at(-1).tick)
+  const core = s.targets.find(t => !t.side)
+  s.hp = core.hp = 1
+  s.safe = s.roll = s.cooldown = s.fireDelay = 0
+  s.shield = false
+  s.x = core.x
+  s.y = core.y
+  s.boss.beam = { x: s.x, charge: 0.999 }
+  s.boss.nextBeam = Infinity
+  const guard = structuredClone(s), win = structuredClone(s)
+  step(s, { fire: true })
+  expect(s.end.won).toBe(false)
+  expect(core.hp).toBe(1)
+  step(guard, { fire: true, guard: true })
+  expect(guard.end.won).toBe(true)
+  win.boss.beam = null
+  win.bolts = [{ ox: 0, oy: 0, tx: win.x, ty: shipY(win), p: 0.999 }]
+  step(win, { fire: true })
+  expect([win.end.won, win.hp]).toEqual([true, 1])
+  const frozen = structuredClone(win)
+  step(win)
+  expect(win).toEqual(frozen)
+})

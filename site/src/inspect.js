@@ -1,5 +1,5 @@
 import { equipped, tracks } from './arsenal.js'
-import { stages, shipY } from './sim.js'
+import { stages, shipY, protectedByCover } from './sim.js'
 import { reader, verify } from './tape.js'
 
 // Inputs address intervals [n,n+1). Events and differences address the
@@ -68,8 +68,8 @@ export function inspect(run) {
     if (s.dodged > (previous.dodged ?? 0)) add('dodge', 'Evaded')
     if (s.game === 'pier') {
       if (s.cover && !previous.cover) add('cover', 'Ducking')
-      if (s.cover > 0.55 && !(previous.cover > 0.55)) add('cover', 'Protected')
-      if (s.cover <= 0.55 && previous.cover > 0.55) add('cover', 'Exposed')
+      if (protectedByCover(s) && !protectedByCover(previous)) add('cover', 'Protected')
+      if (!protectedByCover(s) && protectedByCover(previous)) add('cover', 'Exposed')
       if (s.reload && !previous.reload) add('reload', 'Reload started')
       if (s.events.includes('reload')) add('reload', 'Reloaded')
     } else {

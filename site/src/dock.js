@@ -1,6 +1,6 @@
 import { capacity, reloadTime } from './arsenal.js'
 import { trooper, weapon } from './models.js'
-import { isFlying, clamp, ease } from './sim.js'
+import { protectedByCover, isFlying, clamp, ease } from './sim.js'
 import {
   at,
   arc,
@@ -362,6 +362,12 @@ export function drawDock(c, s) {
 export function dockActors(c, s) {
   if (s.boss) s.act ? siege(c, s) : warden(c, s)
   for (const t of s.targets) {
+    // The first Act II tank stays spent until this wave is removed.
+    if (s.stage === 3 && !s.classic && !s.wave && t.kind === 'X' && !t.hp) {
+      disc(c, t.x, t.y + 55, 64, '#130f16af', 14)
+      panel(c, t.x - 31, t.y + 34, 62, 21, '#362d32', '#988675')
+      for (const d of [-1, 1]) line(c, '#ff973f', 3, t.x + 23 * d, t.y + 38, t.x + 28 * d, t.y + 28)
+    }
     if (!t.hp || t.age < 0) continue
     const k = t.r / 55
     if (!s.boss) {
@@ -416,7 +422,9 @@ export function foreground(c, s) {
   for (let j = 0; j < 8; j++) panel(c, j * 164 - 20, y + 41, 150, 315, '#252d3b', '#565566', 15)
   if (s.cover > 0.18) {
     panel(c, 436, y + 80, 408, 87, ink, blue, 9)
-    text(c, s.ammo < capacity(s) ? 'RELOADING' : 'IN COVER', 640, y + 122, 28, blue)
+    const safe = protectedByCover(s)
+    const status = safe ? 'IN COVER' : 'EXPOSED'
+    text(c, status + (s.reload ? '  /  RELOAD' : ''), 640, y + 122, 26, safe ? blue : '#ffbc67')
     box(c, 475, y + 141, 330, 6, '#313848')
     box(c, 475, y + 141, 330 * (s.ammo === capacity(s) ? 1 : s.reload / reloadTime(s)), 6, blue)
   }

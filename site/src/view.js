@@ -130,6 +130,13 @@ function effects(c, s, pier) {
           emit(s.x + dx, shipY(s) + dy)
         }
       glow(c, x, y, 42, e.color)
+      if (e.result === 'plate') {
+        for (const dy of [-6, 6]) line(c, '#ffd76a', 5, x - 19, y + dy, x + 19, y + dy)
+      } else if (e.result === 'miss') {
+        for (const d of [-1, 1]) line(c, white, 3, x + d * 24, y, x + d * 34, y)
+      } else if (e.result === 'optic') {
+        arc(c, x, y, 21 + 15 * t, '#ffdf80', 4)
+      }
     }
     c.restore()
   }
@@ -346,8 +353,8 @@ export function render(c, s, shake = true, mouse = false) {
   if (s.supply) cargo(c, s, pier)
   if (pier) dockActors(c, s)
   else orbitActors(c, s)
-  markers(c, s, pier)
   effects(c, s, pier)
+  markers(c, s, pier)
   if (pier) foreground(c, s)
   if (s.flash > 0) {
     const g = c.createRadialGradient(640, 360, 180, 640, 360, 650)

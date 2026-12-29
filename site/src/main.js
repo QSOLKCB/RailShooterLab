@@ -1,6 +1,6 @@
 import { weapons, tracks, threshold, credits, spacing } from './arsenal.js'
 import { previewModel } from './foundry.js'
-import { create, step, summary, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
+import { create, step, summary, clamp, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
 import { render } from './view.js'
 import { reader, record, speeds } from './tape.js'
 import { audio, sound } from './audio.js'
@@ -565,7 +565,10 @@ function point(e) {
   } else if (mouse) stopMouseSight()
   const b = canvas.getBoundingClientRect()
   if (!b.width || !b.height) return
-  aim = { x: ((e.clientX - b.x) * W) / b.width, y: ((e.clientY - b.y) * H) / b.height }
+  aim = {
+    x: clamp(((e.clientX - b.x) * W) / b.width, 0, W),
+    y: clamp(((e.clientY - b.y) * H) / b.height, 0, H),
+  }
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
@@ -636,7 +639,11 @@ $('#bomb').onpointerdown = (e) => {
   bomb = e.pointerId
 }
 function release(e) {
-  if (e.type === 'pointercancel') {
+  // Normal implicit capture loss follows pointerup and must preserve a
+  // completed tap. Unexpected loss while still held cancels the action.
+  const active = pointers.has(e.pointerId) || guards.has(e.pointerId)
+  if (e.type === 'pointercancel' || (active && e.type === 'lostpointercapture')) {
+    if (pointers.has(e.pointerId) && e.pointerType !== 'mouse') aim = null
     if (tap === e.pointerId) {
       tap = null
       pressed = null
