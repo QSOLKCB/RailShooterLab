@@ -1045,6 +1045,21 @@ nav #reviewBtn {
 .detail {
   font: 13px/1.55 var(--mono);
 }
+.routeNote {
+  color: #ffe082;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.detail svg {
+  display: block;
+  height: auto;
+  stroke: none;
+  stroke-linecap: butt;
+  width: 100%;
+  margin-bottom: 8px;
+  background: #090e19;
+  border-radius: 5px;
+}
 .telemetry {
   padding-top: 10px;
   color: var(--signal);

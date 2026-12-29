@@ -5,6 +5,7 @@ import { line, text, arc, blue, white } from './paint.js'
 export function overlay(c, s) {
   c.save()
   c.scale(c.canvas.width / W, c.canvas.height / H)
+  const labels = []
   for (const t of s.targets) {
     if (!t.hp) continue
     const radius = targetRadius(s, t)
@@ -23,8 +24,11 @@ export function overlay(c, s) {
     }
     const label = t.age < 0 ? 'WAIT' : t.shielded ? 'LOCK' :
       t.kind === 'R' && t.charge < 0.55 ? 'PLATE' : t.kind + ' · ' + t.hp
-    text(c, label, t.x + 1, t.y + 7, 19, '#060912', 'center', true)
-    text(c, label, t.x, t.y + 6, 19, white, 'center', true)
+    let y = t.y
+    while (labels.some(p => Math.abs(p.x - t.x) < 124 && Math.abs(p.y - y) < 23)) y += 24
+    labels.push({ x: t.x, y })
+    text(c, label, t.x + 1, y + 7, 19, '#060912', 'center', true)
+    text(c, label, t.x, y + 6, 19, white, 'center', true)
   }
   if (s.game === 'star') {
     line(c, blue, 2, s.x, s.y, s.x, shipY(s))

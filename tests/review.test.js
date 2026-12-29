@@ -85,7 +85,7 @@ for (const game of ['pier', 'star']) {
     expect(live.sounds.every(e => e.frame48k === (e.tick - 1) * 400)).toBe(true)
     expect(live.events.filter(e => e.kind === 'boss')).toHaveLength(3)
   })
-  for (const version of [1, 2, 3, 4])
+  for (const version of [1, 2, 3, 4, 5])
     test(game + ' imports version ' + version + ' and reuses private snapshots', async () => {
       const run = pilot(game, 'Arcade', 24, version === 1 ? 1 : 0, { version })
       const copy = await readFile(new Blob([JSON.stringify(run)]))
@@ -117,7 +117,7 @@ test('cover label and the Act II fuel cell follow the authoritative thresholds a
 
 for (const mode of ['Recruit', 'Arcade', 'Expert']) {
   test('landing warning predicts the exact integrated point / ' + mode, () => {
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [1, 2, 3, 4, 5]) {
       const s = create('star', mode, version === 1 ? 1 : 0, version)
       while (!s.bolts.length) step(s)
       const b = s.bolts[0], hit = landing(s, b)

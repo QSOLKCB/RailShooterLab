@@ -45,3 +45,36 @@ export function example(game) {
     throw Error('No decisive defence found')
   return { a, b, input, impact }
 }
+
+// Fly into a committed Bomber flank, then steer away at the last successful
+// input and one interval later. Neither recording edits simulation state.
+export function crossfire() {
+  const s = create('star', 'Arcade', 6, 5)
+  let locked
+  while (!s.end && !locked) {
+    step(s, { x: 640, y: 300 })
+    locked = s.decisions.find(d => d.action === 'lock' && d.source === 'bomber')
+  }
+  if (!locked) throw Error('No Bomber lock')
+  const lock = s.ticks, { fireAt } = locked
+  const { x, at: impact } = locked.lock.at(-1)
+  const control = (tick, press) => ({
+    x: tick < lock ? 640 : tick < press ? x : x + 120,
+    y: 300, fire: false,
+  })
+  while (s.ticks < impact - 24 && !s.end) step(s, control(s.ticks, Infinity))
+  let input = impact
+  do {
+    if (--input < s.ticks) throw Error('No steering boundary')
+    const probe = structuredClone(s)
+    while (probe.ticks < impact && !probe.end) step(probe, control(probe.ticks, input))
+    if (!probe.damage) break
+  } while (true)
+  const run = press => pilot('star', 'Arcade', 24, 6, {
+    version: 5,
+    control: (state, i) => state.ticks < impact ? { ...i, ...control(state.ticks, press) } : i,
+  })
+  const a = run(input), b = run(input + 1)
+  if (reader(a)(impact).damage || !reader(b)(impact).damage) throw Error('No decisive steering input')
+  return { a, b, lock, fireAt, impact, input }
+}

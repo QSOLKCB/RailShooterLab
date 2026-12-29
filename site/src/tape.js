@@ -38,9 +38,10 @@ export function reader(run, observe) {
     throw Error('Unknown difficulty preset.')
   if (!speeds.includes(run.speed)) throw Error('Unsupported game speed.')
   if (!['railshooterlab.run/1', 'railshooterlab.run/2', 'railshooterlab.run/3',
-    'railshooterlab.run/4'].includes(run.format))
-    throw Error('Expected Run JSON v1–4. Stats and event exports cannot be replayed.')
+    'railshooterlab.run/4', 'railshooterlab.run/5'].includes(run.format))
+    throw Error('Expected Run JSON v1–5. Stats and event exports cannot be replayed.')
   const version = Number(run.format.at(-1))
+  if (version === 5 && run.tactics !== 'coordinated') throw Error('Expected coordinated tactics for run/5.')
   if (version === 1 ? Object.hasOwn(run, 'start') : ![0, 3, 6].includes(run.start))
     throw Error('Invalid route for this recording version.')
   if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > maxTicks)

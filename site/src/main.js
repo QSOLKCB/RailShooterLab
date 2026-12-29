@@ -28,6 +28,9 @@ let start = 0,
   muted = false,
   shake = true,
   motion = 'system'
+// Deliberate, session-only playtest. A reload returns to standard rules.
+let coordinated = false
+const trial = () => coordinated && start !== 1
 let saved = {}
 const loadouts = { pier: 0, star: 0 }
 let slot = 0,
@@ -53,9 +56,10 @@ function save() {
     localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, motion, saved, loadouts }))
   } catch {}
 }
-const recordKey = (game) => (start === 1 ? '' : 'v4-' + start + '-') + game + '-' + difficulty + '-' + speed
+const recordKey = (game) => (start === 1 ? '' : (trial() ? 'v5-' : 'v4-') + start + '-') + game + '-' + difficulty + '-' + speed
 function update() {
   $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
+  if (trial()) $('#preset').textContent += ' · Tactics trial'
   $('#route').value = start
   for (const card of cards) card.querySelector('.locker').hidden = start === 1
   cards.forEach(
@@ -101,6 +105,7 @@ document.addEventListener('fullscreenchange', () => {
 })
 $('#route').onchange = () => {
   start = Number($('#route').value)
+  if (start === 1) coordinated = false
   save()
   update()
 }
@@ -161,6 +166,9 @@ function info(game) {
     'Controls',
     names[game],
     row('Route', starts[start]) +
+      (trial() ? '<p>Coordinated trial · ' + (pier
+        ? 'Watch for enemies stepping aside after a hit. Short bars mean a unit is waiting to charge.'
+        : 'Amber brackets show locked destinations before launch. Lancers lead your bank and Bombers pin your altitude.') + '</p>' : '') +
       description +
       (start === 1
         ? ''
@@ -189,6 +197,9 @@ $('#settings').onclick = () => {
         .join('') +
       '</select></label>' +
       '<label class="row">Game speed <input type="range" id="speed" min="70" max="130" step="15"><output id="percent"></output></label>' +
+      '<label class="row">Enemy tactics<select id="tactics"><option value="standard">Standard</option>' +
+      '<option value="coordinated">Coordinated trial</option></select></label>' +
+      '<p id="trialNote"></p>' +
       '<label class="row">Motion<select id="motion"><option value="system">Follow system</option>' +
       '<option value="full">Full</option><option value="reduced">Reduced</option></select></label>' +
       '<label class="row">Camera shake<input type="checkbox" id="shake"></label>' +
@@ -201,6 +212,7 @@ $('#settings').onclick = () => {
           speed = Number($('#speed').value)
           shake = $('#shake').checked
           motion = $('#motion').value
+          coordinated = start !== 1 && $('#tactics').value === 'coordinated'
           save()
           update()
           popup.close()
@@ -216,6 +228,11 @@ $('#settings').onclick = () => {
   )
   function tune() {
     const preset = presets[$('#difficulty').value]
+    $('#tactics').disabled = start === 1
+    $('#trialNote').textContent = start === 1 ? 'Original keeps its own tactics.' :
+      $('#tactics').value === 'coordinated'
+        ? 'Trial for this session · staggered fire, evasive enemies and early lane locks. Separate bests and run/5 recordings.'
+        : 'Use the Coordinated trial to playtest enemy timing on expanded routes.'
     $('#shake').disabled = reduced($('#motion').value)
     $('#percent').textContent = $('#speed').value + '%'
     $('#tune').textContent =
@@ -226,7 +243,8 @@ $('#settings').onclick = () => {
       preset.travel.toFixed(2) +
       ' s enemy bolt travel. Speed changes how quickly simulation time passes.'
   }
-  function fill(d, v, k, m = 'system') {
+  function fill(d, v, k, m = 'system', test = false) {
+    $('#tactics').value = test ? 'coordinated' : 'standard'
     $('#motion').value = m
     $('#difficulty').value = d
     $('#speed').value = v
@@ -236,7 +254,8 @@ $('#settings').onclick = () => {
   $('#speed').oninput = tune
   $('#difficulty').onchange = tune
   $('#motion').onchange = tune
-  fill(difficulty, speed, shake, motion)
+  $('#tactics').onchange = tune
+  fill(difficulty, speed, shake, motion, trial())
 }
 $('#settings').setAttribute('aria-label', 'Lab settings')
 function armoury(game) {
@@ -390,7 +409,7 @@ function end() {
   }
   $('#armBtn').hidden = $('#pauseBtn').hidden = true
   show(
-    names[s.game] + ' / ' + difficulty,
+    names[s.game] + ' / ' + difficulty + (s.version === 5 ? ' · Trial' : ''),
     s.end.won ? 'Mission clear' : 'Game over',
     '<p>' +
       s.end.reason +
@@ -435,7 +454,7 @@ function pause() {
   resetInput()
   cancelAnimationFrame(frame)
   show(
-    names[state.game] + ' / ' + stages(state)[state.stage],
+    names[state.game] + ' / ' + stages(state)[state.stage] + (state.version === 5 ? ' · Trial' : ''),
     'Paused',
     row('Score', state.score) + row('Game speed', speed + '%'),
     [
@@ -499,7 +518,7 @@ function play(game) {
   sound('select')
   selected = game === 'pier' ? 0 : 1
   tape = []
-  state = create(game, difficulty, start)
+  state = create(game, difficulty, start, trial() ? 5 : undefined)
   purchases = []
   slot = state.arsenal ? loadouts[game] : 0
   $('#armBtn').hidden = $('#cycle').hidden = $('#mods').hidden = !state.arsenal

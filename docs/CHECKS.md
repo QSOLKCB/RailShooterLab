@@ -120,3 +120,37 @@ cmp "$out/before.jsonl" "$out/after.jsonl"
 [Frame checks](../tests/impact.py) put synthetic captures in `build/impact/before` and `build/impact/after`. They compare lossless frames across a rewind in the same browser, check both beam bands and the four Pier Zero tracers under recoil, and exercise stored motion settings online and offline. The WebP files are review copies. Cross-machine pixel equality is outside the test.
 
 [Spacing](../tests/spacing.js) runs five steering traces per preset twice. Only the test variant changes enemy shot times. It emits one JSON object per trial, including attack count, warning ticks, overlap ticks, minimum gap in sight-plane pixels, damage and ticks unavailable to fire. See [RSL-R002](RSL-R002.md) for interpretation and limits.
+
+## RSL-R003 qualification
+
+Run the default checks first. For the opt-in coordinated trial, add the following checks. The last argument to the pilot selects the recording rules. Original only supports version 1.
+
+```sh
+out=$(mktemp -d)
+for start in 0 3 6; do bun tests/stress.js "$start" 5; done
+for game in pier star; do
+  for version in 4 5; do
+    bun tests/pilot.js "$game" Arcade 0 "$version" > "$out/$game-$version.json"
+    bun tools/replay.js "$out/$game-$version.json"
+  done
+  bun tools/responses.js "$out/$game-4.json" "$out/$game-5.json"
+done
+for lane in A B; do
+  bun tools/example.js crossfire "$lane" > "$out/flight-$lane.json"
+  bun tools/replay.js "$out/flight-$lane.json"
+done
+bun tests/encounters.js > "$out/encounters.jsonl"
+bun tests/balance.js 4 24 12 > "$out/standard.jsonl"
+bun tests/balance.js 5 24 12 > "$out/trial.jsonl"
+uv run --no-project --with playwright python tests/tactics.py
+mkdir "$out/base"
+git archive 3839764f27079d6326b6a1ce9bcd2a36151490f7 | tar -x -C "$out/base"
+(cd "$out/base" && bun tests/balance.js 4 24 12 > "$out/baseline.jsonl")
+cmp "$out/baseline.jsonl" "$out/standard.jsonl"
+RSL_BASE="$out/base" uv run --no-project --with playwright python tests/benchmark.py > "$out/before.json"
+uv run --no-project --with playwright python tests/benchmark.py > "$out/after.json"
+```
+
+[Tactics tests](../tests/tactics.test.js) check reservations, movement after hits, fixed arrivals through reserve waves, simultaneous hazards, steering deadlines, replay seeks, invalid rules and response timing. The [browser check](../tests/tactics.py) plays through the public controls over project-relative HTTP and a disconnected file. It checks isolated scores and exports, then captures the Bomber warning and last steering step under `build/browser-checks/`.
+
+[Encounter traces](../tests/encounters.js) hold the inputs constant across versions. [Response analysis](../tools/responses.js) verifies two completed recordings independently. See [The Thinking Enemy](RSL-R003.md) for definitions, measurements and a paired human test protocol.

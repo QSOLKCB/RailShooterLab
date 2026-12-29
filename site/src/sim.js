@@ -1,4 +1,6 @@
 import { equipped, capacity, reloadTime, maxHP, equip, rearm, supply, collect, earned } from './arsenal.js'
+import { left, right, stride, boltRadius, beamRadius, route } from './routes.js'
+import { tactics, reserve, decision, specialist, dockReady, react, offset } from './tactics.js'
 // The world and input share a 1280 by 720 sight plane. Time advances only in ticks.
 export const W = 1280,
   H = 720,
@@ -103,7 +105,7 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
     throw Error('Unknown game or preset')
   if (!Number.isInteger(start) || !Object.hasOwn(starts, start)) throw Error('Unknown start')
   const classic = start === 1
-  if (classic ? version !== 1 : ![2, 3, 4].includes(version)) throw Error('Incompatible rules and start')
+  if (classic ? version !== 1 : ![2, 3, 4, 5].includes(version)) throw Error('Incompatible rules and start')
   const stage = classic ? 0 : start
   const tune = presets[difficulty]
   const s = {
@@ -119,7 +121,7 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
     version,
     arsenal: version >= 3,
     intercepts: 0,
-    goal: game === 'star' && version === 4 ? interceptGoal(difficulty) : 0,
+    goal: game === 'star' && version >= 4 ? interceptGoal(difficulty) : 0,
     reserves: 0,
     slot: 0,
     nextSlot: 0,
@@ -174,6 +176,7 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
     fireDelay: 0,
     boss: null,
   }
+  if (version === 5) s.decisions = []
   if (game === 'star') s.phase = 'flight'
   else rearm(s)
   return s
@@ -247,7 +250,10 @@ function impact(s, t, dmg) {
   if (t.hp <= 0) return
   t.hp = Math.max(0, t.hp - dmg)
   t.blink = 0.095
-  if (t.hp) return
+  if (t.hp) {
+    if (s.version === 5) react(s, t)
+    return
+  }
   blast(s, t)
   if (t.kind === '+') {
     s.combo = 0
@@ -261,16 +267,16 @@ function impact(s, t, dmg) {
     for (const other of s.targets) {
       if (
         !other.neutral &&
-        (s.version === 4 ? vulnerable(other) : other.hp) &&
+        (s.version >= 4 ? vulnerable(other) : other.hp) &&
         Math.hypot(t.x - other.x, t.y - other.y) < 365
       )
         impact(s, other, 4)
     }
   } else {
     if (s.goal && s.phase === 'flight') s.intercepts++
-    const before = s.version === 4 ? earned(s) : 0
+    const before = s.version >= 4 ? earned(s) : 0
     s.kills++
-    if (s.version === 4 && earned(s) > before) {
+    if (s.version >= 4 && earned(s) > before) {
       fx(s, 'text', t.x, t.y + 48, 0.95, 1, '#ffdf80', '+1 MOD')
       s.events.push('upgrade')
     }
@@ -368,7 +374,7 @@ export function vulnerable(t) {
 }
 export const targetRadius = (s, t) => t.r + (s.game === 'star' ? 17 : 5)
 export const protectedByCover = (s) => s.cover > 0.55
-export const boltRadius = 48, beamRadius = 91
+export { boltRadius, beamRadius }
 export function pick(s, x, y) {
   let best = null,
     dist = Infinity
@@ -449,7 +455,7 @@ function fire(s, pier) {
       from = nearest
     }
   }
-  let connected = s.version !== 4 && hits.size > 0
+  let connected = s.version < 4 && hits.size > 0
   let damaged = false, plate = false, optic = false
   for (const [t, damage] of hits) {
     if (s.end || !vulnerable(t)) continue
@@ -537,7 +543,7 @@ function incoming(s, t) {
     s.events.push('block')
   } else hurt(s, source, t.x, t.y)
 }
-const complete = (s, fraction) => fraction >= (s.version === 4 ? 1 - 1e-10 : 1)
+const complete = (s, fraction) => fraction >= (s.version >= 4 ? 1 - 1e-10 : 1)
 function dock(s, i) {
   if (s.phase === 'ride') {
     const k = clamp(s.phaseTime / (s.stage ? 2.1 : 1.3), 0, 1)
@@ -551,7 +557,7 @@ function dock(s, i) {
   }
   // Floating subtraction left a phantom tick on some clocks and cooldowns.
   // Keep released recording formats on their original timing.
-  s.clock = s.version === 4 ? (Math.round(s.clock * 120) - 1) / 120 : s.clock - STEP
+  s.clock = s.version >= 4 ? (Math.round(s.clock * 120) - 1) / 120 : s.clock - STEP
   if (s.clock <= 0) {
     s.clock = 0
     finish(s, false, 'Time expired')
@@ -585,18 +591,18 @@ function dock(s, i) {
       t.x = t.ox + Math.sin(t.age * 2.25 + t.lane) * 72
       t.y = t.oy + Math.cos(t.age * 3) * 42
     } else if (t.kind === 'S' || t.kind === 'H') {
-      t.x = t.ox + Math.sin(t.age * 2 + t.lane) * 15
-    }
+      t.x = t.ox + Math.sin(t.age * 2 + t.lane) * 15 + offset(s, t)
+    } else if (t.kind === 'R' && s.version === 5) t.x = t.ox + offset(s, t)
   }
   // The player sees the previously displayed plate state. Resolve the
   // shot before a surviving attacker can fire and close its plate.
-  if (s.version === 4) {
+  if (s.version >= 4) {
     dockTrigger(s, i, down)
     if (s.end) return
   }
   if (s.boss && s.act === 1) {
     const b = s.boss
-    if (s.phaseTime >= b.nextBeam - (s.version === 4 ? 1e-10 : 0)) {
+    if (s.phaseTime >= b.nextBeam - (s.version >= 4 ? 1e-10 : 0)) {
       b.slam = 0.001
       b.nextBeam = s.phaseTime + 3.8 * s.tune.windup
       s.events.push('alarm')
@@ -614,15 +620,17 @@ function dock(s, i) {
       incoming(s, t)
       if (s.end) return
     }
+    if (s.version === 5 && !s.boss && !dockReady(s, t)) continue
     t.charge += STEP / t.period
     if (complete(s, t.charge)) {
       t.charge = 0
+      if (t.intent) t.intent = null
       incoming(s, t)
       if (t.kind === 'V' || (s.act === 2 && t.side)) t.echo = 0.38
       if (s.end) return
     }
   }
-  if (s.version !== 4) dockTrigger(s, i, down)
+  if (s.version < 4) dockTrigger(s, i, down)
   if (!s.targets.some((t) => !t.neutral && t.hp > 0)) {
     if (s.stage === stages(s).length - 1) {
       finish(s, true, s.classic ? 'Warden offline' : 'Icebreaker offline')
@@ -697,69 +705,153 @@ export function landing(s, b) {
   return { x: b.ox + (b.tx - b.ox) * p, y: b.oy + (b.ty - b.oy) * p, ticks }
 }
 export function canLaunch(s, t) {
-  return s.version !== 4 ||
+  return s.version < 4 ||
     (t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, 492 + t.r + 17))
 }
-// Wind-up follows the attacker. Only a launched bolt owns a locked lane.
+// Standard wind-ups track to launch. Trial specialists reserve a fixed warning first.
 export function aiming(s, t) {
-  return t.hp > 0 && t.age >= 0 && t.shot != null && canLaunch(s, t) && t.shot - t.age < 0.65
+  if (!t.hp || t.age < 0 || t.shot == null || !canLaunch(s, t)) return false
+  return s.version === 5 && specialist(t) ? s.ticks >= t.intent?.start : t.shot - t.age < 0.65
 }
+function position(s, t, a) {
+  const k = t.slot,
+    spread = 0.24 + 0.76 * ease(clamp(a / 2.6, 0, 1)),
+    u = (t.formation ?? s.wave) % 2 ? 1 : -1
+  let x = k * 193,
+    y = 0
+  switch (t.route) {
+    case 'braid':
+      x = k * 160 + Math.sin(a * 2.3 + k) * 87
+      y = Math.cos(a * 2.3 + k) * 125
+      break
+    case 'orbit':
+      x = Math.sin(a * 0.9 + k * 1.257) * 410
+      y = Math.cos(a * 0.9 + k * 1.257) * 139
+      break
+    case 'spiral':
+      x = Math.cos(a * 1.4 + k * 1.257) * (160 + Math.sin(a * 1.4) * 110)
+      y = Math.sin(a * 1.4 + k * 1.257) * 136
+      break
+    case 'fan':
+      x = k * (150 + Math.sin(a * 1.7) * 72)
+      y = Math.sin(a * 1.7) * 108 - 44 * Math.abs(k)
+      break
+    case 'wedge':
+      y = 105 - Math.abs(k) * 80
+      break
+    case 'vee':
+      y = -120 + Math.abs(k) * 88
+      break
+    case 'wall':
+      y = Math.sin(a * 2.15 + k) * 92
+      break
+    case 'split':
+      x = k * 150 + Math.cos(a * 1.7 + k) * 105
+      y = k % 2 ? 85 : -90
+      break
+    case 'sweep':
+      x = u * (k * 145 + Math.cos(a * 1.15) * 220)
+      y = k * 57
+      break
+    case 'dive':
+      x = k * 183
+      y = 128 * Math.cos(a * 1.8 + k * 0.3)
+      break
+  }
+  t.x = 640 + x * spread + 65 * Math.sin(a * 1.67)
+  t.y = 263 + spread * y + 42 * Math.cos(a * 1.52) + Math.max(0, a - 4.55) ** 2 * 205
+  if (t.kind === 'wing' && t.breakAt != null) t.x += offset(s, t)
+  if (t.kind === 'dart') t.x += Math.sin(a * 4) * 64
+  t.r =
+    (t.kind === 'bomber' ? 69 : t.kind === 'ace' ? 57 : 39) *
+    (0.38 + spread * 0.65 + Math.max(0, a - 4.6) * 0.55)
+}
+
+// Predict only the deterministic flight path. Repeated addition matches
+// actual age integration, even when flight crosses a wave boundary.
+function project(s, t, ticks) {
+  const future = { ...t }
+  for (let i = 0; i < ticks; i++) {
+    future.age += STEP
+    position(s, future, future.age)
+    if (!canLaunch(s, future)) return null
+  }
+  return { x: future.x, y: future.y }
+}
+
+// Positions are relative to the displayed state. For a lock the first
+// integration happens on the launch tick, before that state is rendered.
+export function arrivals(s, beforeIntegration = false) {
+  const hits = s.bolts.map(b => {
+    const hit = landing(s, b)
+    if (beforeIntegration) hit.ticks--
+    return hit
+  })
+  for (const t of s.targets)
+    if (t.hp && t.intent?.lock)
+      for (const hit of t.intent.lock) hits.push({ ...hit, ticks: hit.at - s.ticks })
+  const beam = s.boss?.beam
+  if (beam) {
+    let charge = beam.charge, ticks = 0
+    while (!complete(s, charge)) {
+      charge += STEP / (1.25 * s.tune.windup)
+      ticks++
+    }
+    hits.push({ beam: true, horizontal: beam.horizontal, x: beam.x, y: beam.y, ticks })
+    if (beam.twin && beam.x !== 640) hits.push({ beam: true, x: W - beam.x, ticks })
+  }
+  return hits
+}
+
+function lockVolley(s, t) {
+  const { fireAt, launch } = t.intent
+  const { lead, reaction } = tactics[s.difficulty]
+  const fork = t.kind === 'lancer'
+  const aim = fork ? clamp(s.x + lead * s.bank, left, right) : s.x
+  const other = arrivals(s, true)
+  // Lancers lead a bank. Bombers pin the current altitude. If the full
+  // salvo would close the last reachable path, withhold the volley.
+  const lock = (fork ? [-72, 72] : [0, -138, 138]).map(dx => {
+    const tx = aim + dx, ty = shipY(s), mine = !fork && !dx
+    const hit = landing(s, { ox: launch.x, oy: launch.y, p: 0, tx, ty, mine })
+    const at = fireAt + hit.ticks - 1
+    return { x: hit.x, y: hit.y, at, tx, ty, mine }
+  })
+  const threats = other.concat(lock.map(h => ({ ...h, ticks: h.at - s.ticks })))
+  if (!route(s.x, shipY(s), threats, reaction)) {
+    decision(s, t, 'hold', { fireAt })
+    t.shot = t.age + t.interval
+    t.intent = null
+    return
+  }
+  t.intent.lock = lock
+  decision(s, t, 'lock', { fireAt, lock })
+}
+
+function coordinate(s, t) {
+  if (t.withdraw) return
+  if (!t.intent && canLaunch(s, t)) reserve(s, t, project)
+  if (!t.intent) return
+  if (s.ticks === t.intent.lockAt) lockVolley(s, t)
+  if (s.ticks !== t.intent?.fireAt) return
+  if (canLaunch(s, t)) {
+    for (const { tx, ty, mine } of t.intent.lock) {
+      s.bolts.push({ source: t.kind, x: t.x, y: t.y, ox: t.x, oy: t.y, tx, ty, mine, p: 0 })
+    }
+  }
+  t.intent = null
+  t.shot = t.age + t.interval
+}
+
 function pilots(s) {
   for (const t of s.targets) {
     if (t.hp <= 0 || t.age < 0) continue
-    const a = t.age,
-      k = t.slot,
-      spread = 0.24 + 0.76 * ease(clamp(a / 2.6, 0, 1)),
-      u = s.wave % 2 ? 1 : -1
-    let x = k * 193,
-      y = 0
-    switch (t.route) {
-      case 'braid':
-        x = k * 160 + Math.sin(a * 2.3 + k) * 87
-        y = Math.cos(a * 2.3 + k) * 125
-        break
-      case 'orbit':
-        x = Math.sin(a * 0.9 + k * 1.257) * 410
-        y = Math.cos(a * 0.9 + k * 1.257) * 139
-        break
-      case 'spiral':
-        x = Math.cos(a * 1.4 + k * 1.257) * (160 + Math.sin(a * 1.4) * 110)
-        y = Math.sin(a * 1.4 + k * 1.257) * 136
-        break
-      case 'fan':
-        x = k * (150 + Math.sin(a * 1.7) * 72)
-        y = Math.sin(a * 1.7) * 108 - 44 * Math.abs(k)
-        break
-      case 'wedge':
-        y = 105 - Math.abs(k) * 80
-        break
-      case 'vee':
-        y = -120 + Math.abs(k) * 88
-        break
-      case 'wall':
-        y = Math.sin(a * 2.15 + k) * 92
-        break
-      case 'split':
-        x = k * 150 + Math.cos(a * 1.7 + k) * 105
-        y = k % 2 ? 85 : -90
-        break
-      case 'sweep':
-        x = u * (k * 145 + Math.cos(a * 1.15) * 220)
-        y = k * 57
-        break
-      case 'dive':
-        x = k * 183
-        y = 128 * Math.cos(a * 1.8 + k * 0.3)
-        break
-    }
-    t.x = 640 + x * spread + 65 * Math.sin(a * 1.67)
-    t.y = 263 + spread * y + 42 * Math.cos(a * 1.52) + Math.max(0, a - 4.55) ** 2 * 205
-    if (t.kind === 'dart') t.x += Math.sin(a * 4) * 64
-    t.r =
-      (t.kind === 'bomber' ? 69 : t.kind === 'ace' ? 57 : 39) *
-      (0.38 + spread * 0.65 + Math.max(0, a - 4.6) * 0.55)
+    const a = t.age
+    if (s.version === 5) t.formation ??= s.wave
+    position(s, t, a)
     // An exiting ship must still be on screen and reachable by the sight.
-    if (a >= t.shot && canLaunch(s, t)) {
+    if (s.version === 5 && specialist(t)) coordinate(s, t)
+    else if (a >= t.shot && canLaunch(s, t)) {
       if (t.kind === 'lancer') {
         hostile(s, t, -72)
         hostile(s, t, 72)
@@ -779,7 +871,7 @@ function pilots(s) {
 // The Citadel locks a vertical corridor. The cue stays put even if the ship moves.
 function corridor(s) {
   const b = s.boss
-  if (s.phaseTime >= b.nextBeam - (s.version === 4 ? 1e-10 : 0)) {
+  if (s.phaseTime >= b.nextBeam - (s.version >= 4 ? 1e-10 : 0)) {
     b.beam = { x: s.x, y: shipY(s), horizontal: s.act === 1, twin: s.act === 2, charge: 0 }
     b.nextBeam = s.phaseTime + (b.shields ? 3.3 : 2.25) * s.tune.windup
     s.events.push('alarm')
@@ -814,7 +906,7 @@ function flight(s, i) {
     // Restart the wave clock only after a boss dies, irrespective of time spent fighting it.
     const elapsed = s.ticks - (s.launch || 0)
     const wave =
-      s.version === 4 ? Math.floor((elapsed - 90) / 678) : Math.floor((elapsed * STEP - 0.75) / 5.65)
+      s.version >= 4 ? Math.floor((elapsed - 90) / 678) : Math.floor((elapsed * STEP - 0.75) / 5.65)
     const count = s.classic ? originalRoutes.length : 8
     const due = wave >= count + s.reserves
     if (due && s.intercepts >= s.goal) {
@@ -915,9 +1007,10 @@ function flight(s, i) {
 }
 export function step(s, i = {}) {
   if (s.end) return
+  if (s.decisions) s.decisions.length = 0
   s.ticks++
   s.time = s.ticks * STEP
-  s.phaseTime = s.version === 4 ? (Math.round(s.phaseTime * 120) + 1) / 120 : s.phaseTime + STEP
+  s.phaseTime = s.version >= 4 ? (Math.round(s.phaseTime * 120) + 1) / 120 : s.phaseTime + STEP
   for (const k of [
     'flash',
     'hit',
@@ -930,7 +1023,7 @@ export function step(s, i = {}) {
     'pulse',
     'fireDelay',
   ])
-    s[k] = s.version === 4 && s[k] <= STEP + 1e-10 ? 0 : Math.max(0, s[k] - STEP)
+    s[k] = s.version >= 4 && s[k] <= STEP + 1e-10 ? 0 : Math.max(0, s[k] - STEP)
   if (!s.chain) s.combo = 0
   for (const t of s.targets) {
     t.age += STEP
@@ -942,7 +1035,7 @@ export function step(s, i = {}) {
   const speed = (pier ? 880 : 635) * STEP
   const dx = i.x == null ? (i.dx || 0) * speed : i.x - s.x
   const dy = i.y == null ? (i.dy || 0) * speed : i.y - s.y
-  s.x = clamp(s.x + (pier ? dx : clamp(dx, -9, 9)), pier ? 0 : 70, pier ? W : 1210)
+  s.x = clamp(s.x + (pier ? dx : clamp(dx, -stride, stride)), pier ? 0 : left, pier ? W : right)
   s.y = clamp(s.y + (pier ? dy : clamp(dy, -8, 8)), pier ? 0 : 86, pier ? H : 492)
   s.bank += (clamp((s.x - prev) / 6, -1, 1) - s.bank) * 0.085
   if (s.arsenal) {
@@ -955,11 +1048,12 @@ export function step(s, i = {}) {
   else flight(s, i)
   // Keep the core locked through the entire volley, then publish the
   // post-hit state immediately for rendering and the next input sample.
-  if (s.version === 4 && s.boss) syncShields(s)
+  if (s.version >= 4 && s.boss) syncShields(s)
 }
 export function summary(s, speed) {
   return {
     format: 'railshooterlab.run/' + s.version,
+    ...(s.version === 5 ? { tactics: 'coordinated' } : {}),
     ...(s.arsenal ? { weapon: equipped(s).name, powerups: s.powerups, upgrades: [...s.ranks] } : {}),
     ...(s.classic ? {} : { start: s.start }),
     game: s.game,

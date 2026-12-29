@@ -67,6 +67,9 @@ function markers(c, s, pier, reduced) {
       arc(c, x, y, R, '#0d0e178f', 6)
       arc(c, x, y, R, color, 5, t.charge)
       for (let i = 0; i < 4; i++) arc(c, x, y, R, color, 3, 0.038, (i * TAU) / 4 - 0.12)
+      if (t.intent && t.intent.start > s.ticks) {
+        for (const dx of [-5, 5]) line(c, '#ffdf80', 6, x + dx, y - R - 9, x + dx, y - R + 9)
+      }
       if (late) {
         disc(c, x, y - R, 14, '#f1301c')
         text(c, '!', x, y - R + 8, 22)
@@ -236,6 +239,10 @@ function hud(c, s, pier, mouse, reduced) {
       5,
       tint,
     )
+  if (s.version === 5) {
+    panel(c, 857, 31, 128, 37, dark, '#ffde7b')
+    text(c, 'TRIAL', 921, 56, 20, '#ffde7b', 'center', true)
+  }
   panel(c, 1008, 22, 207, 62, dark, tint)
   text(c, pier ? 'TIME' : 'WAVE', 1022, 62, 19, '#ccd4e4', 'left', true)
   const main = pier
