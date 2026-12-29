@@ -180,6 +180,12 @@ export function setupReview(done) {
       $('marks').append(mark)
     }
     const linked = diff && sync.value === 'both'
+    if (linked && diff.input != null) {
+      const commandMark = document.createElement('i')
+      commandMark.className = 'command'
+      commandMark.style.left = (100 * diff.input / duration()) + '%'
+      $('marks').append(commandMark)
+    }
     $('jumps').replaceChildren()
     $('groups').replaceChildren()
     $('analysis').hidden = !linked
@@ -262,6 +268,12 @@ export function setupReview(done) {
           cover(lanes[1]) + '. Blocking requires over 55%.'
         : 'Bolt launched at ' + warning + ' → impact ' + impact + '. A presses at input ' + input +
           ' during cooldown. B waits one tick, rolls at ' + diff.state + ' and survives.'
+    }
+    if (diff?.input != null && !demo) {
+      const a = inputAt(next[0].run, diff.input), b = inputAt(next[1].run, diff.input)
+      const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)]))
+      const changed = keys.filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+      caption += ' · changed ' + changed.join(', ')
     }
     $('decision').textContent = caption
   }

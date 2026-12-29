@@ -32,7 +32,21 @@ def effects(page):
     }""")
     assert result.pop('muted') == 0
     assert all(0.001 < peak < 1 for peak in result.values()), result
-    print(len(result), 'individual effects and mute OK', flush=True)
+    assert page.evaluate("""async () => {
+        const original = window.AudioContext
+        let resumed = 0
+        try {
+            const ctx = new OfflineAudioContext(1, 48000, 48000)
+            Object.defineProperty(ctx, 'state', {value: 'interrupted'})
+            ctx.resume = async () => { resumed++ }
+            window.AudioContext = function(){return ctx}
+            const {audio} = await import('./src/audio.js?check=interrupted')
+            audio(true)
+            audio(false)
+            return resumed
+        } finally { window.AudioContext = original }
+    }""") == 1
+    print(len(result), 'individual effects, mute and simulated interruption OK', flush=True)
 
 
 def check_speed(browser, url, game, speed):

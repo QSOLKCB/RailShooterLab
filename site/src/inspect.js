@@ -56,7 +56,7 @@ export function inspect(run) {
       if (e.text === 'AIM HIGH') plate = true
     }
     if (s.shots > (previous.shots ?? 0)) {
-      add('shot', equipped(s).name, { x: s.x, y: s.y })
+      add('shot', s.arsenal ? equipped(s).name : 'Original kit', { x: s.x, y: s.y })
       if (s.hits > (previous.hits ?? 0)) add('hit', 'Hit')
       else if (!plate) add('miss', 'Miss')
       if (plate) add('plate', 'Plate stopped shot')

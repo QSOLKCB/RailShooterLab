@@ -32,27 +32,21 @@ export function record(tape, tick, input) {
 
 export function reader(run, observe) {
   let s, row
-  if (
-    !run ||
-    typeof run.game !== 'string' ||
-    !Object.hasOwn(names, run.game) ||
-    typeof run.mode !== 'string' ||
-    !Object.hasOwn(presets, run.mode) ||
-    !speeds.includes(run.speed) ||
-    !(
-      (run.format === 'railshooterlab.run/1' && !Object.hasOwn(run, 'start')) ||
-      (['railshooterlab.run/2', 'railshooterlab.run/3', 'railshooterlab.run/4'].includes(run.format) &&
-        [0, 3, 6].includes(run.start))
-    ) ||
-    !Number.isInteger(run.ticks) ||
-    run.ticks < 1 ||
-    run.ticks > maxTicks ||
-    !Array.isArray(run.inputs) ||
-    run.inputs.length > run.ticks ||
-    run.inputs[0]?.[0] !== 0
-  )
-    throw Error('Expected Run JSON v1–4 with a valid game, route, preset, speed and 1–72,000 ticks starting at input 0.')
+  if (!run || typeof run.game !== 'string' || !Object.hasOwn(names, run.game))
+    throw Error('Expected Run JSON for Pier Zero or Starwake.')
+  if (typeof run.mode !== 'string' || !Object.hasOwn(presets, run.mode))
+    throw Error('Unknown difficulty preset.')
+  if (!speeds.includes(run.speed)) throw Error('Unsupported game speed.')
+  if (!['railshooterlab.run/1', 'railshooterlab.run/2', 'railshooterlab.run/3',
+    'railshooterlab.run/4'].includes(run.format))
+    throw Error('Expected Run JSON v1–4. Stats and event exports cannot be replayed.')
   const version = Number(run.format.at(-1))
+  if (version === 1 ? Object.hasOwn(run, 'start') : ![0, 3, 6].includes(run.start))
+    throw Error('Invalid route for this recording version.')
+  if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > maxTicks)
+    throw Error('Recording duration must be 1–72,000 ticks.')
+  if (!Array.isArray(run.inputs) || run.inputs.length > run.ticks || run.inputs[0]?.[0] !== 0)
+    throw Error('Provide at most one input row per tick, beginning at tick 0.')
   for (const [idx, entry] of run.inputs.entries()) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Invalid row ' + idx)
     const [tick, input] = entry

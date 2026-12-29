@@ -33,7 +33,8 @@ export function audio(on) {
     for (let j = 0; j < samples.length; j++) samples[j] = Math.random() * 2 - 1
   }
   if (!context) return
-  if (on && context.state === 'suspended') context.resume().catch(() => {})
+  if (on && ['suspended', 'interrupted'].includes(context.state))
+    context.resume().catch(() => {})
   master.gain.value = on ? 0.48 : 0
 }
 export function sound(id) {

@@ -1105,6 +1105,12 @@ nav #reviewBtn {
 }
 #marks .damage { background: #ff5c45; height: 10px; }
 #marks .boss { background: var(--ice); height: 10px; }
+#marks .command {
+  width: 8px;
+  height: 8px;
+  background: white;
+  transform: translate(-4px, -3px) rotate(45deg);
+}
 #position {
   width: 100%;
   margin: 0;

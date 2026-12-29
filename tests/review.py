@@ -165,6 +165,23 @@ def review(page):
         page.get_by_role('button', name='Select game').evaluate('b=>b.click()')
     assert page.evaluate('JSON.stringify(localStorage)') == original
 
+    # Pause with the first boss active. Input after resume must start on
+    # exactly the same boundary despite the intervening animation frames.
+    click('#pier .start')
+    page.evaluate('pump()')
+    page.evaluate('inputs=>drive(inputs,0,1920)', {str(t): i for t, i in pilot('pier')['inputs']})
+    page.keyboard.press('Escape')
+    assert 'warden' in page.locator('#eyebrow').inner_text().lower()
+    page.evaluate('for(let n=0;n<30;n++)pump()')
+    page.get_by_role('button', name='Resume').evaluate('b=>b.click()')
+    page.keyboard.down('Space')
+    page.evaluate('pump();pump()')
+    page.keyboard.up('Space')
+    page.evaluate("for(let n=0;n<750&&!document.querySelector('dialog').open;n++)pump()")
+    run = export('#options button:has-text("Run JSON")', 'boss-pause.json')
+    assert next(t for t, i in run['inputs'] if i['guard']) == 1920
+    subprocess.run(['bun', 'tools/replay.js', OUT / 'boss-pause.json'], cwd=ROOT, check=True, capture_output=True)
+
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
