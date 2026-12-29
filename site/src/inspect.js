@@ -1,3 +1,4 @@
+import { observer } from './combat.js'
 import { equipped, tracks } from './arsenal.js'
 import { stages, shipY, protectedByCover, aiming, landing, boltRadius } from './sim.js'
 import { specialist } from './tactics.js'
@@ -43,12 +44,14 @@ function observe(s, i, previous, active, windows) {
 }
 
 export function inspect(run) {
+  const soundtrack = [], observeSound = observer()
   const events = [], sounds = [], windows = [], active = new Map()
   let previous = {}, priorBolts = []
   const launches = new WeakMap(), tracking = new WeakSet()
   const seek = verify(run, (s, i) => {
     const tick = s.ticks
     observe(s, i, previous, active, windows)
+    observeSound(s, soundtrack)
     const add = (kind, label, data) => events.push({ tick, kind, label, ...data })
     const p = s.pump
     if (p?.crackTick === tick) add('fuel', 'Tank cracked', { hp: 1 })
@@ -151,7 +154,7 @@ export function inspect(run) {
     previous = { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups, guard: i.guard, shields: s.boss?.shields }
   })
-  return { run, seek, events, sounds, windows }
+  return { run, seek, events, sounds, soundtrack, windows }
 }
 
 export function compatible(a, b) {
