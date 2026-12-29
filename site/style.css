@@ -168,7 +168,7 @@ button:active {
 nav {
   gap: 10px;
 }
-nav button:not(#settings),
+nav button:where(:not(#settings)),
 .close {
   width: 44px;
   padding: 0;
@@ -568,7 +568,7 @@ canvas {
     gap: 6px;
   }
   nav button,
-  nav button:not(#settings) {
+  nav button:where(:not(#settings)) {
     width: 35px;
     height: 36px;
     padding: 0;
@@ -611,7 +611,7 @@ canvas {
     justify-content: center;
   }
 }
-@media (pointer: coarse), (max-width: 720px) {
+@media (any-pointer: coarse), (pointer: coarse), (max-width: 720px) {
   .hints {
     display: none;
   }
@@ -1005,7 +1005,7 @@ dialog:has(.models) #options .solid {
   color: #ffde83;
   border-color: #ffcb50;
 }
-@media (pointer: coarse), (max-width: 720px) {
+@media (any-pointer: coarse), (pointer: coarse), (max-width: 720px) {
   #armBtn {
     display: none;
   }
@@ -1450,4 +1450,182 @@ nav #reviewBtn {
   #match { margin-left: 0; }
   .scope { grid-template-columns: 1fr; gap: 6px; }
   #lessons { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* Local cabinet setup, input monitor and the mouse alignment pass. */
+nav #station {
+  width: auto;
+  padding: 0 14px;
+}
+.playing #station, .reviewing #station { display: none; }
+.navigating :is(button, select, input, summary):focus {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+@media (max-width: 940px) {
+  nav #station { padding: 0; width: 40px; }
+  #station span { display: none; }
+}
+@media (max-width: 720px) {
+  nav #station { width: 35px; }
+}
+@media (max-width: 560px) {
+  body:not(.playing) h1 { font-size: clamp(14px, 8vw - 20px, 21px); }
+}
+@media (max-width: 400px) {
+  body:not(.playing) h1 span { display: none; }
+}
+dialog:has(.station) {
+  width: min(740px, 94vw);
+}
+.station {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.station .row:first-child { border-top: 1px solid #39414e; }
+.station .row { min-height: 49px; }
+.padTest, .sightSetup {
+  margin-top: 14px;
+  border: 1px solid #353f50;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at top left, #142b39, #0a111b 80%);
+}
+.padTest {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  font-size: 14px;
+}
+#content #port {
+  display: block;
+  color: var(--ice);
+  font: 700 15px Space;
+}
+#signal {
+  display: block;
+  margin-top: 5px;
+  color: #becdda;
+  font: bold 12px var(--mono);
+  text-transform: uppercase;
+}
+.stick {
+  position: relative;
+  flex: 0 0 70px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #6390a7;
+  background:
+    linear-gradient(90deg, transparent 49%, #38667a 49% 51%, transparent 51%),
+    linear-gradient(transparent 49%, #38667a 49% 51%, transparent 51%);
+}
+.stick i, .stick b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  border: 1px solid var(--ice);
+  background: #45d6ff22;
+}
+.stick b {
+  width: 9px;
+  background: white;
+  box-shadow: 0 0 8px var(--ice);
+}
+.bindings {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 8px 6px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.bindings dt {
+  font: bold 13px/1.35 var(--mono);
+  color: var(--ice);
+}
+.bindings dd { margin: 0; }
+.sightSetup {
+  padding: 15px;
+  background: radial-gradient(ellipse at top left, #3d261f, #110f13);
+}
+.sightSetup small { color: #ff9061; }
+.sightSetup p { min-height: 4em; margin: 8px 0; }
+.sightSetup div, #sightActions { display: flex; gap: 8px; }
+.sightSetup button { flex: auto; padding: 0 8px; font-size: 14px; }
+#stationNote { color: #bfccdc; font-size: 14px; margin-top: 18px; }
+@media (max-width: 710px) {
+  .station { grid-template-columns: 1fr; gap: 15px; }
+  .sightSetup p { min-height: 0; }
+  .bindings { grid-template-columns: auto 1fr; }
+}
+#alignment {
+  position: relative;
+  flex: none;
+  user-select: none;
+  touch-action: none;
+  container-type: size;
+  outline: 1px solid #49687b;
+  background:
+    linear-gradient(90deg, #59819432 1px, transparent 1px) center / 6.25% 100%,
+    linear-gradient(#59819432 1px, transparent 1px) center / 100% 11.111%,
+    radial-gradient(#112638, #081019);
+}
+.aligning :is(.touch, .hints, #sample) { visibility: hidden; }
+#cancelSight {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  height: 32px;
+  z-index: 2;
+}
+#sightGuide, #mark {
+  position: absolute;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  left: 50%;
+  top: 24%;
+}
+#sightGuide small { color: var(--ice); font-size: clamp(10px, 1.25cqw, 19px); }
+#sightGuide h2 { font-size: clamp(14px, 3cqw, 45px); margin: .2em 0; }
+#sightActions { justify-content: center; margin-top: 16px; }
+#alignment:has(#mark[hidden]) #sightGuide { top: 50%; width: 96%; }
+#mark {
+  border: 3px solid var(--accent);
+  border-radius: 100%;
+  width: 6cqw;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, white 0 8%, transparent 10% 38%, var(--accent) 40% 44%, transparent 46%);
+  box-shadow: 0 0 24px #f636003b;
+}
+#mark:before, #mark:after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 155%;
+  height: 2px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(to right, white 25%, transparent 25% 75%, white 75%);
+}
+#mark:after { transform: translate(-50%, -50%) rotate(90deg); }
+#sample {
+  width: min(96%, 760px);
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: bold clamp(10px, 2.5vw, 14px) var(--mono);
+  color: #a9c3d7;
+  text-transform: uppercase;
+}
+#sample b { color: var(--ice); text-align: center; }
+.touch.reverse { flex-direction: row-reverse; }
+#trigger { border-color: var(--accent); background: #542c23; }
+@media (any-pointer: coarse), (pointer: coarse), (max-width: 720px) {
+  .touch:has(#trigger:not([hidden])) button { padding: 0 4px; font-size: 13px; }
 }

@@ -27,6 +27,7 @@
   <h1><img src="assets/mark.svg" alt=""><span>Rail Shooter <b>Lab</b></span></h1>
   <nav aria-label="Arcade options">
     <button id="reviewBtn" aria-label="Review recordings" title="Review recordings"><svg><use href="#play"/></svg><span>Review</span></button>
+    <button id="station" aria-label="Arcade cabinet" title="Arcade cabinet"><svg><use href="#controls"/></svg><span>Cabinet</span></button>
     <button id="settings"><svg><use href="#sliders"/></svg><span>Lab settings</span></button>
     <button id="volume" title="Mute sound (M)" aria-label="Mute sound"><svg><use href="#sound"/></svg></button>
     <button id="screen" title="Fullscreen (F)" aria-label="Enter fullscreen"><svg><use href="#full"/></svg></button>
@@ -77,8 +78,21 @@
 </main>
 <div id="cabinet" hidden>
   <canvas width="1280" height="720" tabindex="0" aria-label="Game display"></canvas>
-  <div class="touch"><button id="cycle">Swap</button><button id="guard"></button><button id="bomb">Nova</button><button id="mods">Mods</button></div>
+  <div id="alignment" hidden>
+    <div id="mark"></div>
+    <div id="sightGuide">
+      <small>Pier Zero / Absolute mouse</small>
+      <h2 id="progress" role="status"></h2>
+      <div id="sightActions" hidden>
+        <button id="accept" class="solid">Use correction</button>
+        <button id="retry">Retry</button>
+      </div>
+    </div>
+  </div>
+  <button id="cancelSight" hidden>Cancel</button>
+  <div class="touch"><button id="cycle">Swap</button><button id="trigger" hidden>Fire</button><button id="guard"></button><button id="bomb">Nova</button><button id="mods">Mods</button></div>
   <div class="hints"></div>
+  <div id="sample" hidden><span></span><b></b><span></span></div>
 </div>
 <main id="review" hidden>
   <div class="reviewHead">
