@@ -105,6 +105,12 @@ export const powers = [
 export const equipped = (s) => weapons[s.game][s.slot]
 export const capacity = (s, slot = s.slot) => weapons.pier[slot].rounds + 2 * s.ranks[0]
 export const reloadTime = (s) => 0.62 - 0.12 * s.ranks[1]
+export const rollCooldown = (s) => 1.85 - 0.35 * s.ranks[1]
+export function shotDelay(s) {
+  const w = equipped(s)
+  const delay = s.version === 3 ? (w.previousDelay ?? w.delay) : w.delay
+  return delay * (s.boost ? 0.6 : 1) * (s.game === 'pier' ? 1 : 1 - 0.12 * s.ranks[0])
+}
 export const maxHP = (s) => s.tune.armour + s.ranks[2]
 export const threshold = (s) => (s.game === 'pier' ? 6 : 10)
 // Keep the early first point. Spread the other five across the selected

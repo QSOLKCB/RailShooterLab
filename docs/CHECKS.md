@@ -213,3 +213,35 @@ done
 - [Visuals](../tests/visuals.py) writes WebP previews under `build/visuals/{before,after}`. It compares lossless canvases before encoding. Each line reports colour matches, matches with a dark outer edge, and total samples. Rewind and eviction must preserve the frame. Both sizes and both motion settings run with shake enabled. Reduced frames must match their shake-off counterparts.
 - [Paired timing](../tests/benchmark.py) uses a trusted local checkout with identical assets and recording rules. It loads each JavaScript module graph separately and alternates the first draw at every tick. The `first` and `repeat` objects each contain `before` and `after`. Frame, draw, simulation and seek arrays give median, p95, p99 and maximum milliseconds. Heap samples cover both builds together. Omit `RSL_COMPARE` to time one build. Use `RSL_BASE` alone for an archived build.
 - [Optional acceleration](../tests/acceleration.py) substitutes a [WebGL 2 bake](../tests/gl-bake.js) in the local browser test. The JSON names the renderer or reports an unavailable context. The four timing pairs give median and p95 for software and GL with empty actor caches, then with cache hits. Check for SwiftShader before interpreting the result. No shader or adapter enters either distribution.
+
+## RSL-R006 qualification
+
+Use the browser setup above and run the standard campaign, replay and stress checks. The Armoury controls test needs the current standalone build. Only the optional independent reference column uses a separate Foundry tree. Point it at a trusted local archive. The driver verifies all eight art files and the pinned Python handoff before running the handoff's profile parser.
+
+```sh
+out=$(mktemp -d)
+mkdir "$out/base" "$out/foundry"
+git archive 0e0d3986fe829da8c7b94318415ad3979202d3db | tar -x -C "$out/base"
+bun test
+bun tools/build.js
+bun tests/orders.js > "$out/orders.jsonl"
+uv run --no-project --with playwright python tests/browser.py
+uv run --no-project --with playwright python tests/armoury.py
+RSL_COMPARE="$out/base" RSL_PUMP=6 uv run --no-project --with playwright python tests/benchmark.py > "$out/paired.json"
+for version in 4 5 6; do
+  (cd "$out/base" && bun tests/balance.js "$version" 24 12 > "$out/old-$version.jsonl")
+  bun tests/balance.js "$version" 24 12 > "$out/new-$version.jsonl"
+  cmp "$out/old-$version.jsonl" "$out/new-$version.jsonl"
+done
+
+# Optional. Run from the lab with the read-only Foundry sibling available.
+git -C ../WEAPON-MODEL-FOUNDRY archive 4b53549ec576ed1c095efe66a33c7982f807aa0e art handoff/002A/model.py | tar -x -C "$out/foundry"
+uv run --no-project python tools/foundry.py --check "$out/foundry"
+RSL_FOUNDRY="$out/foundry" RSL_BASE="$out/base" uv run --no-project --with playwright python tests/armoury.py
+RSL_FOUNDRY="$out/foundry" uv run --no-project --with playwright python tests/armoury.py
+```
+
+- [Model checks](../tests/armoury.test.js) exercise the solid rings, ports, all three mod ranks including stock, and held-fire intervals on all presets. [Browser frames](../tests/armoury-frames.js) check the 24 angles per slot, tracer endpoints, motion settings and repeated seeks. Look under `build/armoury/{before,after}` for sheets, menus and volleys.
+- [Control checks](../tests/armoury.py) use touch and keyboard, including the disconnected HTML with reduced motion. The [campaign driver](../tests/browser.py) queues Plating, tests the weapon, returns to pause, undoes the purchase, spends the point on track zero and verifies the sole purchase in the downloaded tape.
+- [Order trials](../tests/orders.js) use the defensive Expert policy. The three digits are track indices in menu order. Complete both ranks before moving to the next digit. Group by game and first track for the [reported measurements](RSL-R006.md). Each row gives the actual seed, post-purchase state ticks and outcome. Compare identical seeds and weapons.
+- In the paired benchmark, `switch` keeps the old Pier window. `hand` and `wing` switch every 18 ticks with fire held. `handPair` and `wingPair` repeat those inputs on two 960 × 540 canvases. The short windows use synthetic control prefixes, separate from verified completed runs.

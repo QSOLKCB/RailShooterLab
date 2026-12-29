@@ -7,19 +7,24 @@ import { clamp } from './sim.js'
 export function mesh() {
   const vertices = [],
     faces = []
-  function solid(rings, color) {
+  // Convex end caps with optional intermediate bevel rings.
+  function solid(rings, color, bevel = color) {
     const base = vertices.length,
-      n = rings[0].length
+      n = rings[0].length,
+      last = n * (rings.length - 1)
     vertices.push(...rings.flat())
-    const tri = (i, j, k) => faces.push([base + i, base + j, base + k, color])
+    const tri = (i, j, k, tint = color) => faces.push([base + i, base + j, base + k, tint])
     for (let i = 1; i < n - 1; i++) {
       tri(0, i, i + 1)
-      tri(n, n + i + 1, n + i)
+      tri(last, last + i + 1, last + i)
     }
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n
-      tri(i, j, n + i)
-      tri(j, n + j, n + i)
+    for (let row = 0; row < last; row += n) {
+      const tint = row === 0 || row + n === last ? bevel : color
+      for (let i = row; i < row + n; i++) {
+        const j = i + 1 === row + n ? row : i + 1
+        tri(i, j, n + i, tint)
+        tri(j, n + j, n + i, tint)
+      }
     }
   }
   function part(x, y, z, w, h, d, color, round = 0) {

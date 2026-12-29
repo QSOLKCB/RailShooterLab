@@ -1,7 +1,7 @@
-import { forge } from './foundry.js'
+import { forge, ports } from './foundry.js'
 import { equipped, reloadTime } from './arsenal.js'
 import { mesh, raster, baked, atlasView } from './mesh.js'
-import { at, disc, glow, line, TAU, white, blue, poly } from './paint.js'
+import { at, arc, disc, glow, line, TAU, white, blue, poly } from './paint.js'
 const iron = 0x323c51,
   carbon = 0x141c2b,
   steel = 0x76869a,
@@ -127,6 +127,7 @@ function fighter(kind) {
   p(0, 0, -45, 9, 9, 3, lamp, 12)
   return m
 }
+const wing = { x: 96, y: -17, z: 3, length: 120, cant: 0.98 }
 function interceptor(w) {
   const m = mesh(),
     p = m.part
@@ -138,7 +139,7 @@ function interceptor(w) {
     m.plate(carbon, -10, 2, [d * 38, 21], [d * 56, 4], [d * 73, -47], [d * 44, -43])
     if (w) {
       p(d * 96, -9, -33, 19, 13, 50, carbon)
-      forge(m, w, 120, d * 96, -17, 3, d * 0.98)
+      forge(m, w, wing.length, d * wing.x, wing.y, wing.z, d * wing.cant)
     } else {
       p(d * 116, 0, -22, 8, 9, 89, iron, 8)
       p(d * 116, 0, 20, 5, 6, 24, silver, 8)
@@ -177,7 +178,10 @@ function mount(x, z, a, y = 0) {
 }
 export function cannons(s, d, reduced) {
   const a = (orientation(s, reduced) * TAU) / 96
-  return s.arsenal ? mount(96 * d, 63, a, -17) : mount(116 * d, 32, a)
+  if (!s.arsenal) return mount(116 * d, 32, a)
+  const { muzzleY } = ports(equipped(s), wing.length)
+  return mount(d * wing.x - muzzleY * Math.sin(d * wing.cant), wing.z + wing.length / 2, a,
+    wing.y + muzzleY * Math.cos(wing.cant))
 }
 export function player(c, s, reduced) {
   const face = orientation(s, reduced)
@@ -200,9 +204,15 @@ export function player(c, s, reduced) {
   }
   const size = (512 * 640) / 1060
   c.drawImage(img, -size / 2, -size / 2, size, size)
+  const pulse = !reduced && w ? recoil(s) : 0
   for (const d of pair) {
     const [x, y] = mount(38 * d, -87, a)
     glow(c, x, y, 39, '#57f7ff98')
+    if (pulse) {
+      const [u, v] = cannons(s, d, reduced)
+      glow(c, u, v, 38 * pulse, w.color)
+      arc(c, u, v, 6 + 14 * (1 - pulse), w.color, 3 * pulse)
+    }
   }
 }
 export function trooper(c, t) {
@@ -263,9 +273,12 @@ function receiver() {
 // the previous barrel's recoil or flash to the newly equipped model.
 const travel = [17, 10, 32, 24]
 const climb = [0.09, 0.045, 0.16, 0.06]
-function pose(s, reduced) {
+function recoil(s) {
   const fired = s.kick > 0 && s.effects.some(e => e.kind === 'shot' && e.slot === s.slot && e.volley === s.shots)
-  const kick = !reduced && fired ? (s.kick / 0.1) ** 2 : 0
+  return fired ? (s.kick / 0.1) ** 2 : 0
+}
+function pose(s, reduced) {
+  const kick = reduced ? 0 : recoil(s)
   const dip = reduced ? 0 : Math.sin(Math.PI * s.reload / reloadTime(s))
   return {
     x: 846 + (s.x - 640) * 0.24 + kick * travel[s.slot] * 0.55,
@@ -275,10 +288,16 @@ function pose(s, reduced) {
   }
 }
 const zoom = 1.08
+const hand = { length: 384, z: 30, yaw: -0.56, pitch: 0.51, focal: 654, distance: 509 }
+// Centreline points use the same pitch and lens as the solid model.
+function project(y, z) {
+  const back = z * Math.cos(hand.yaw)
+  const k = hand.focal / (hand.distance + back * Math.cos(hand.pitch) + y * Math.sin(hand.pitch))
+  return [k * z * Math.sin(hand.yaw), k * (y * Math.cos(hand.pitch) - back * Math.sin(hand.pitch))]
+}
 function tip(s) {
-  const z = s.arsenal ? 222 : 207
-  const k = (654 * z) / (509 + z * Math.cos(0.56) * Math.cos(0.51))
-  return [-k * Math.sin(0.56), -k * Math.cos(0.56) * Math.sin(0.51)]
+  if (!s.arsenal) return project(0, 207)
+  return project(ports(equipped(s), hand.length).muzzleY, hand.z + hand.length / 2)
 }
 export function muzzle(s, reduced) {
   const { x, y, angle } = pose(s, reduced)
@@ -291,19 +310,35 @@ export function weapon(c, s, reduced) {
   const w = s.arsenal ? equipped(s) : null
   const img = baked('weapon' + (w?.name ?? ''), () => {
     const m = w ? mesh() : receiver()
-    if (w) forge(m, w, 384, 0, 0, 30)
-    return raster(m, 660, 760, -0.56, 0.51, 0, 654, 509)
+    if (w) forge(m, w, hand.length, 0, 0, hand.z)
+    return raster(m, 660, 760, hand.yaw, hand.pitch, 0, hand.focal, hand.distance)
   })
   const { x, y, angle, kick } = pose(s, reduced)
   at(c, x, y, zoom, angle)
   c.drawImage(img, -330, -380)
+  if (w) {
+    const { lampY, lampZ } = ports(w, hand.length)
+    const [u, v] = project(lampY, lampZ + hand.z)
+    glow(c, u, v, 21 + 19 * kick, w.color + (s.fireDelay ? '50' : '97'))
+  }
   if (kick > 0.22) {
     const [u, v] = tip(s)
     const color = w?.color ?? '#ffa42a'
     const reach = (27 + travel[s.slot] * 1.6) * kick
     glow(c, u, v, 86, color)
     at(c, u, v, reach, 0.66)
-    poly(c, color, -1.4, 0, -0.44, -0.14, -0.61, -0.49, 0.11, 0, -0.64, 0.42, -0.45, 0.11)
+    if (s.slot === 2) {
+      for (const a of [-0.54, 0, 0.54]) {
+        at(c, 0, 0, 1, a)
+        poly(c, color, 0.1, 0, -0.6, 0.15, -1.15, 0, -0.6, -0.15)
+        c.restore()
+      }
+    } else if (s.slot === 3) {
+      arc(c, 0, 0, 0.4, color, 0.07)
+      poly(c, color, -2, 0, 0.1, 0.16, 0.1, -0.16)
+    } else if (s.slot === 1) {
+      poly(c, color, -1.3, -0.25, -0.6, 0, -1.3, 0.25, 0.17, 0)
+    } else poly(c, color, -1.4, 0, -0.44, -0.14, -0.61, -0.49, 0.11, 0, -0.64, 0.42, -0.45, 0.11)
     poly(c, white, -1, 0, -0.15, -0.11, 0.13, 0, -0.15, 0.11)
     c.restore()
     glow(c, u, v, 42, white)

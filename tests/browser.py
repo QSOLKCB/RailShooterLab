@@ -242,6 +242,16 @@ def armoury(page, game):
     else:
         click('#armBtn')
     assert '1 mod point' in page.locator('.funds').text_content()
+    click('.mod:last-child')
+    assert page.locator('.mod:enabled').count() == 0
+    click('.testFire')
+    page.evaluate('for(let i=0;i<14;i++)pump()')
+    click('#options button:last-child')
+    page.get_by_role('button', name='Armoury', exact=True).evaluate('b=>b.click()')
+    assert '1 queued' in page.locator('.funds').text_content()
+    click('.undo')
+    assert page.locator('.mod:enabled').count() == 3
+    assert page.locator('.undo').is_disabled()
     click('.mod:first-child')
     assert page.locator('.mod:enabled').count() == 0
     click('.model:nth-child(2)')

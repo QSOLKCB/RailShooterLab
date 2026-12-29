@@ -64,3 +64,7 @@ The original evidence above remains the Double Feature release record. [RSL-R001
 [RSL-R004](RSL-R004.md) introduces run/6 for the optional Pump Station trial. The standard and coordinated sweeps matched the PR #5 merge. The run/6 Pier Zero sweep matched standard Pier Zero at 573/576 clears. These pilots avoid fuel cells, so a separate 36-run comparison exercises both the pressure burst and the shutter. No default rules or release thresholds changed.
 
 [RSL-R005](RSL-R005.md) changes the presentation of both campaigns. All three balance sweeps matched the PR #6 merge byte for byte. The report compares warning contrast, recorded frame times and a test-only WebGL 2 bake. The moving dock approach cost more in the headless comparison. SwiftShader and emulated touch leave physical GPU performance and human recognition open. The v1.0.0 evidence above remains unchanged.
+
+## RSL-R006 · Development checks
+
+[The Armoury](RSL-R006.md) adds eight model comparisons, isolated test fire and upgrade previews. Standard and both trial sweeps matched the PR #7 merge byte for byte. Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. All 576 defensive Expert [upgrade order trials](../tests/orders.js) cleared. That policy cannot establish a human preference or justify retuning the weapons. Physical controls, recognition during swaps and listening tests remain open. The historical release evidence above stands.

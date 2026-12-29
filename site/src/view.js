@@ -329,7 +329,7 @@ function hud(c, s, pier, mouse, reduced) {
     disc(c, x, y, 2.5, color)
   }
 }
-export function render(c, s, shake = true, mouse = false, reduced = false) {
+function scene(c, s, shake, reduced) {
   c.save()
   c.scale(c.canvas.width / W, c.canvas.height / H)
   const pier = s.game === 'pier'
@@ -362,6 +362,21 @@ export function render(c, s, shake = true, mouse = false, reduced = false) {
   markers(c, s, pier, reduced)
   if (pier) foreground(c, s, reduced)
   feedback(c, s, pier)
+}
+
+export function renderSample(c, s, reduced) {
+  // A bench model can have unearned mods. Keep all campaign counters,
+  // especially credit balances and score, out of the test view.
+  scene(c, s, false, reduced)
+  const color = equipped(s).color
+  panel(c, 26, 22, 495, 74, dark, color)
+  text(c, 'TEST FIRE   /   ' + s.shots + (s.shots === 1 ? ' SHOT' : ' SHOTS'), 53, 73, 37, color, 'left')
+  c.restore()
+}
+
+export function render(c, s, shake = true, mouse = false, reduced = false) {
+  scene(c, s, shake, reduced)
+  const pier = s.game === 'pier'
   const danger = !pier && alerts(c, s, reduced)
   hud(c, s, pier, mouse, reduced)
   if (!pier) hullStatus(c, s, danger)
