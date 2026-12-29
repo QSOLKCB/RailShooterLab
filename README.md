@@ -1,10 +1,37 @@
-# Rail Shooter Lab
+# Rail Shooter Lab v2.0.0 — ONE TICK LATER
 
-**[Play Rail Shooter Lab](https://qsolkcb.github.io/RailShooterLab/)** · [Offline HTML](https://qsolkcb.github.io/RailShooterLab/RailShooterLab.html) · [SHA256SUMS](https://qsolkcb.github.io/RailShooterLab/SHA256SUMS)
+[![Release v2.0.0](https://img.shields.io/badge/release-v2.0.0-ff753d?style=flat-square)](https://github.com/QSOLKCB/RailShooterLab/releases/tag/v2.0.0)
+[![Rail Shooter Lab CI on main](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml?query=branch%3Amain)
+[![Offline HTML · 2.58 MiB](https://img.shields.io/badge/offline_HTML-2.58_MiB-46d9ff?style=flat-square)](https://github.com/QSOLKCB/RailShooterLab/releases/download/v2.0.0/RailShooterLab.html)
+[![Simulation · 120 Hz](https://img.shields.io/badge/simulation-120_Hz-ffb85e?style=flat-square)](#compare-two-runs)
+[![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-d1d5db?style=flat-square)](LICENSE)
 
-**Two arcade campaigns, eight Foundry weapons, eighteen stages and six bosses.** Duck behind cover in **Pier Zero** or bank through a barrage in **Starwake**. Both use the same 120 Hz simulation clock, local sound synthesis and frame-by-frame review.
+**[Play online](https://qsolkcb.github.io/RailShooterLab/)** · **[Download v2.0.0](https://github.com/QSOLKCB/RailShooterLab/releases/download/v2.0.0/RailShooterLab.html)** · [Verify the download](#release-downloads) · [Release notes](https://github.com/QSOLKCB/RailShooterLab/releases/tag/v2.0.0) · [Roadmap](ROADMAP.md)
 
-![The game selector with Pier Zero and Starwake](docs/cabinet/station-after.webp)
+Take cover between shots in **Pier Zero** or bank through incoming fire in **Starwake**. Both rail shooters run at 120 simulation ticks per second. Play through 18 stages with eight weapons and six bosses, then compare two runs to find the input that changed the outcome.
+
+| [Pier Zero · Breakwater](#pier-zero) | [Starwake · Blue Orbit](#starwake) |
+| --- | --- |
+| ![The Swift S6 hits the left sentry as a second sentry charges a shot at sunset](docs/v2/breakwater.webp) | ![The Kingfisher K7 fires at a formation above the planet as a bolt closes in](docs/v2/blue-orbit.webp) |
+
+**Try One Tick Later.** Open **Review → Pier Zero**. In run A, the pilot presses guard at input 2,004. In B, the pilot waits one tick longer. When the shot lands at tick 2,013, A blocks it and B loses the last armour point. Open the [Playtest report](#playtest-report) to see how 8.33 milliseconds made the difference. You can try this comparison offline.
+
+[Compare runs](#compare-two-runs) · [Inspect weapons](#armoury) · [Study a boss](#the-six-guardians) · [Compare pilots](#agent-workbench) · [Agent SDK](docs/AGENT-SDK.md)
+
+## Release downloads
+
+| [v2.0.0 · ONE TICK LATER](https://github.com/QSOLKCB/RailShooterLab/releases/tag/v2.0.0) | Size | How to use it |
+| --- | ---: | --- |
+| [RailShooterLab.html](https://github.com/QSOLKCB/RailShooterLab/releases/download/v2.0.0/RailShooterLab.html) | 2,706,858 bytes | Open in a browser to play both games, review local runs and try the Agent Workbench. No server or installation required. |
+| [SHA256SUMS](https://github.com/QSOLKCB/RailShooterLab/releases/download/v2.0.0/SHA256SUMS) | 86 bytes | Save alongside the HTML with both original filenames. |
+
+On Linux, run this in the download folder. A matching file prints `RailShooterLab.html: OK`.
+
+```sh
+sha256sum --check SHA256SUMS
+```
+
+For a reproducible build, use the [v2.0.0 source](https://github.com/QSOLKCB/RailShooterLab/tree/v2.0.0) and Bun 1.3.6. The [live arcade](https://qsolkcb.github.io/RailShooterLab/) follows `main`. The [workflow](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml) deploys to GitHub Pages after checks pass on `main`. Pull requests run the checks without deploying.
 
 ## Pick a route
 
@@ -20,11 +47,11 @@ Use the selector above the posters to start at **Act II** or **Act III**. These 
 
 ## Play
 
-Open the [arcade](https://qsolkcb.github.io/RailShooterLab/) and choose **Pier Zero** or **Starwake**. For offline play, right-click **Offline HTML** above, choose **Save link as** and open `RailShooterLab.html` in your browser. To verify the download, save **SHA256SUMS** in the same directory and run `sha256sum -c SHA256SUMS`.
+Choose a poster in the [arcade](https://qsolkcb.github.io/RailShooterLab/) or open the [offline edition](#release-downloads). Choose **Play** to start immediately or **Armoury** to try the weapons first.
 
-The [GitHub Actions workflow](https://github.com/QSOLKCB/RailShooterLab/actions/workflows/check.yml) publishes both editions to GitHub Pages after the tests, replays and reproducible build checks pass on `main`. Pull requests run the checks without deploying.
+### Run from source
 
-From a checkout, either build that file with Bun or serve the source directly with Python. No package installation is needed for the games.
+Build the standalone HTML with Bun or serve the source directory with Python. The games need no additional packages.
 
 ```sh
 bun tools/build.js
@@ -35,6 +62,8 @@ uv run --offline --no-project python -m http.server 8000 --directory site --bind
 With the server running, open [localhost:8000](http://127.0.0.1:8000/). Select a game with the mouse or arrow keys and Enter. **P** or **Esc** pauses, **M** toggles audio and **F** toggles fullscreen in supported browsers. Switching tabs pauses the run. On a phone, turn the screen sideways for a larger view.
 
 ## The Arcade Cabinet
+
+![Arcade selector with Pier Zero and Starwake, the route selector and the Review, Cabinet and Lab settings buttons](docs/v2/cabinet.webp)
 
 Open **Cabinet** above the posters. The switches take effect immediately. The browser keeps them on this device when storage is available.
 
@@ -70,7 +99,9 @@ Use the arrows to turn the selected model. **Test fire** shows one second of hel
 
 The interval is the number of 120 Hz ticks between shots while ready to fire. For example, Kingfisher takes 27 ticks, then 24 and 21 with Capacitor. Times exclude supply boosts, reloads and the game speed setting. See [all eight models and the timing checks](docs/RSL-R006.md).
 
-![Heron H8 on the turntable with magazine, reload and armour comparisons](docs/armoury/pier-menu.webp)
+| Pier Zero · Peregrine S9 | Starwake · Kingfisher K7 |
+| --- | --- |
+| ![Peregrine rail rifle with a preview of one Magazine and one Speed loader rank](docs/v2/peregrine.webp) | ![Kingfisher arc cannon with a preview of one Capacitor and one Thrusters rank](docs/v2/kingfisher.webp) |
 
 **Mod points** come from kills. The counter shows your next milestone, up to six points per run. Choose **Armoury** in the header or pause menu, press **U** or tap **Mods**. Each point buys one rank. Each track has two ranks. **Undo last** removes the most recent queued rank before play resumes. Mods apply on the next simulation tick, carry between acts and reset on restart or act retry.
 
@@ -88,7 +119,9 @@ The interval is the number of 120 Hz ticks between shots while ready to fire. Fo
 
 ## Pier Zero
 
-![Pier Zero at the Breakwater](docs/pier.webp)
+![Pump Station demolition trial with the illuminated valve, a primed drum and a VTOL explosion](docs/v2/pump-station.webp)
+
+*Pump Station, tick 530. In the [demolition trial](#try-controlled-demolition), shoot the lit valve for cover or let the drum explode.*
 
 Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. **Exposed** means cover has yet to cross the blocking threshold or you are rising. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
 
@@ -98,7 +131,7 @@ Clear three waves at each regular stop. A full warning ring means the enemy fire
 - Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers and enemies still waiting to appear. In the first wave at Pump Station, the ruptured tank collapses into a spent base. It is safe as soon as it bursts.
 - Destroy both guns on **The Warden**. **Kiln Walker** has a third gun above its core. Duck through its shockwave. **Icebreaker**’s paired cannons orbit the core and fire twice.
 
-![Casting Floor in the foundry](docs/foundry.webp)
+![Kiln Walker in the foundry with emitter A down and two locks protecting its core](docs/v2/kiln-walker.webp)
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |
@@ -112,7 +145,9 @@ In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced*
 
 ## Starwake
 
-![Chase view above the planet in Blue Orbit](docs/star.webp)
+![Starwake dodging a mine and a wave of attackers above the ice in Aurora Belt](docs/v2/aurora-belt.webp)
+
+*Aurora Belt, tick 440. Open [Flight Envelope](#the-flight-envelope) and select **Belt mine** to compare two escape attempts.*
 
 Fly through 24 scheduled formations across ten flight patterns. Each act has 40 ships before the boss. Down **8 on Recruit**, **12 on Arcade** or **16 on Expert**. If you fall short after wave eight, reinforcements keep coming until you meet the quota. The boss arrives at the next wave boundary. The counter resets after each boss. Original keeps its fixed route.
 
@@ -122,7 +157,7 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 - Fly the hull dot inside a green repair ring’s outer guide when the clock expires. **In ring** means you’re lined up now. **Too far** means the ring is already out of reach at maximum steering speed. A pickup repairs up to two hull points and earns 400 points.
 - **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** marks the original lane with slashes and its mirror with chevrons. The edges show the danger zone and fill as the beam charges. Leave the marked bands before they flash, then break the emitters to expose the core.
 
-![The Starwake hull and sight between two Eclipse danger bands](docs/impact/eclipse.webp)
+![Eclipse with the core exposed and two marked beam lanes still charging](docs/v2/eclipse.webp)
 
 [The Art of Impact](docs/RSL-R002.md) compares the same shots and warnings before and after this refinement.
 
@@ -193,8 +228,6 @@ Open **Review → Pump Station** and step back once from tick 600. Only A fires 
 
 Choose **Review** from the arcade, or finish a run and select **Review** in Results. Try **One tick later** with either game to generate a pair offline. The two panes open on the deciding impact. Use **Input**, then **+**, to see what the simulation does with the command. Choose **Damage Δ** to return to the impact.
 
-![Pier Zero at the cover boundary, comparing a block with a lethal shot](docs/pier-comparison.webp)
-
 - **Open A** reads a local Run JSON. Drop one file on each pane or drop two on A. **Open B** accepts a different loadout or duration with the same game, start, recording rules, difficulty and speed. Remove B before changing A to an incompatible game. Each file must be at most 16 MiB and finish within 72,000 ticks. The entire result must match playback. A failed import keeps the existing review.
 - Play linked, or choose **A only** or **B only** to hold the other pane. Relinking uses the active tick. The shorter run freezes at its end. Scrub, rewind, step or select a playback multiplier down to ⅒×. **First miss** finds the first volley without hit credit, including a stopped plate shot. The event filter and arrows reach individual attacks and boss phases.
 - **Inspect** draws collision outlines and lists the sight, input samples, cooldowns and mod ranks. Input 0 produces state 1. **All differences** shows first changes by category and compares both final summaries. **Events JSON** exports local diagnostics including input samples at the displayed states. Use each pane's **Run JSON** to save a playable file.
@@ -206,7 +239,9 @@ See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [T
 
 ## Playtest report
 
-Open **Review → Pier Zero** and expand **Playtest report** below the timeline. Choose warning **#11 · S · T 1714** on both sides. A presses guard at +290 ticks and reaches cover at +299. B presses at +291 and loses its last armour. Select **Guard**, **Protected** or **End** to see the difference.
+Open **Review → Pier Zero** and expand **Playtest report** below the timeline. Choose warning **#11 · S · T 1714** on both sides. Use **Guard** to find each press and **End** to compare the impact. Only A reaches **Protected** during this warning. Both players face the same sentry. At impact, A has reached **60%** cover and B has reached **53.3%**. Blocking requires more than **55%**.
+
+![Warning 11 in paired Review at tick 2013. A blocks with one armour point remaining. B is still exposed and the run ends.](docs/v2/one-tick-later.webp)
 
 - Use **Cabinet → Measure frame pacing** before a run to include live browser frame intervals. It lasts for this visit and skips pauses. Reopening a downloaded run cannot recover those intervals.
 - After play, choose **Review → Playtest report → Add player observations**. Record missed warnings, comfort or independently measured reaction times. Leave unknowns blank. Built-in examples and generated pilots only show replay data.
@@ -250,7 +285,13 @@ In **Review → Pump Station**, pause at tick **530**. Follow the heavy’s red 
 - The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
 - The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Standard campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. Coordinated attacks use `railshooterlab.run/5` with `"tactics":"coordinated"`. Pier demolition uses `railshooterlab.run/6` with `"scenery":"pump-station"`. All earlier recordings keep their rules and old scores stay in local storage.
 
-See [v1.0.0 release checks and balance results](docs/RELEASE-CHECKS.md), [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
+## Verification
+
+The [v2.0.0 build and deployment](https://github.com/QSOLKCB/RailShooterLab/actions/runs/52496826615) passed 292 Bun tests and verified 84 recordings at five speeds. The [pre-release R012 report](docs/RSL-R012.md) covers the wider automated runs, including 9,000 seeded stress cases, 2,880 archived agent comparisons and 27 stage images. Its local build used a different Bun version. Verify the published HTML with the [release checksum](#release-downloads).
+
+Standard retains the [v1.0.0 balance baseline](docs/RELEASE-CHECKS.md). [Coordinated attacks](#try-coordinated-attacks) and [Pier demolition](#try-controlled-demolition) are opt-in trials. The game uses Canvas 2D and software meshes. WebGL mesh acceleration remains a benchmark experiment.
+
+[Repeat the checks](docs/CHECKS.md) · [Run a physical playtest](docs/PLAYTEST.md) · [See outstanding checks](ROADMAP.md#open-qualification)
 
 ## Inspirations and credits
 
