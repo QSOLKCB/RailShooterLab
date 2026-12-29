@@ -2,6 +2,7 @@ import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal
 import { contacts, feedback } from './impact.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
+import { explosion, sparksPerBlast, spill } from './blast.js'
 import { pressure } from './pump.js'
 import { drawOrbit, orbitActors, alerts, hullStatus } from './orbit.js'
 import {
@@ -66,6 +67,7 @@ function markers(c, s, pier, reduced) {
         color = late ? '#ff3c21' : '#ffc360'
       const R = r + 15 + (1 - t.charge) * 10
       arc(c, x, y, R, '#0d0e178f', 6)
+      arc(c, x, y, R, '#0d0e17ed', 10, t.charge)
       arc(c, x, y, R, color, 5, t.charge)
       for (let i = 0; i < 4; i++) arc(c, x, y, R, color, 3, 0.038, (i * TAU) / 4 - 0.12)
       if (t.intent && t.intent.start > s.ticks) {
@@ -83,6 +85,7 @@ function markers(c, s, pier, reduced) {
   }
 }
 function effects(c, s, pier, reduced) {
+  const sparks = reduced ? 0 : sparksPerBlast(s.effects)
   for (const e of s.effects) {
     if (e.kind === 'shot' && (e.slot !== s.slot || e.volley !== s.shots)) continue
     if (e.kind === 'defence' || e.kind === 'contact' || e.kind === 'rupture') continue
@@ -102,23 +105,7 @@ function effects(c, s, pier, reduced) {
       text(c, e.text, x + 2, y - rise + 2, 24, ink)
       text(c, e.text, x, y - rise, 24, e.color)
     } else if (e.kind === 'explosion') {
-      const rnd = seed(79)
-      if (e.fuel || reduced) {
-        arc(c, x, y, reduced ? 35 : 20 + 123 * Math.sqrt(t), '#ffce4b', 5)
-        glow(c, x, y, 59, '#ff6424')
-        c.restore()
-        continue
-      }
-      glow(c, x, y, 165 * e.size, '#ff4317')
-      for (let i = 0; i < 26; i++) {
-        const a = rnd() * TAU,
-          r = (18 + rnd() * 175) * e.size * Math.sqrt(t)
-        const u = Math.cos(a) * r,
-          v = Math.sin(a) * r + t * t * 62
-        line(c, i % 3 ? '#ffce4b' : ink, 6 * rnd() + 1, x + u, y + v, x + u * 0.81, y + v * 0.81)
-      }
-      arc(c, x, y, 8 + Math.sqrt(t) * 95 * e.size, '#ffdf76', 4)
-      disc(c, x, y, (1 - t) * e.size * 41, white)
+      explosion(c, e, pier, reduced, sparks)
     } else if (e.kind === 'incoming') {
       line(c, '#ff4b2b', 13, x, y, 640, 670)
       line(c, white, 4, x, y, 640, 670)
@@ -353,11 +340,12 @@ export function render(c, s, shake = true, mouse = false, reduced = false) {
     c.translate(-10, -6)
     c.scale(1.016, 1.017)
   }
-  if (pier) drawDock(c, s)
-  else drawOrbit(c, s)
+  if (pier) drawDock(c, s, reduced)
+  else drawOrbit(c, s, reduced)
   // Only the scenery shakes. Projected targets, warnings, tracers and
   // the cursor all share the same unmodified 1280 x 720 sight plane.
   c.restore()
+  if (pier && !reduced) spill(c, s.effects)
   if (s.supply) cargo(c, s, pier)
   if (pier) dockActors(c, s, reduced)
   else orbitActors(c, s, reduced)
