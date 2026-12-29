@@ -5,7 +5,9 @@ import { render } from './view.js'
 import { record, speeds } from './tape.js'
 import { setupReview } from './review.js'
 import { supportsPump } from './pump.js'
-import { audio, sound } from './audio.js'
+import { audio, sound, setMix, silence, playTicks } from './audio.js'
+import { observer, tailTicks } from './combat.js'
+import { firstAfter } from './mix.js'
 
 const $ = (q) => document.querySelector(q)
 const canvas = $('canvas'),
@@ -15,6 +17,8 @@ const popup = $('dialog'),
 const key = 'qsol.railshooterlab.1'
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const reduced = (value = motion) => value === 'reduced' || (value === 'system' && systemMotion.matches)
+const cues = []
+let observeAudio, mixMode = 'combat'
 let state = null,
   tape = [],
   preview = false,
@@ -52,6 +56,7 @@ try {
     if (typeof prefs.shake === 'boolean') shake = prefs.shake
     if (['system', 'full', 'reduced'].includes(prefs.motion)) motion = prefs.motion
     muted = !!prefs.muted
+    if (['combat', 'mono', 'classic'].includes(prefs.mixMode)) mixMode = prefs.mixMode
     for (const game of Object.keys(loadouts)) {
       if ([0, 1, 2, 3].includes(prefs.loadouts?.[game])) loadouts[game] = prefs.loadouts[game]
     }
@@ -60,7 +65,7 @@ try {
 } catch {}
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, motion, saved, loadouts }))
+    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, mixMode, shake, motion, saved, loadouts }))
   } catch {}
 }
 const recordKey = (game) => (start === 1 ? '' : 'v' + rules(game) + '-' + start + '-') + game + '-' + difficulty + '-' + speed
@@ -92,9 +97,11 @@ function listen() {
 }
 function mute() {
   muted = !muted
+  cues.length = 0
   listen()
-  sound('select')
+  if (!preview) sound('select')
   update()
+  if (preview) review.volume()
   save()
 }
 async function full() {
@@ -220,6 +227,8 @@ $('#settings').onclick = () => {
       '<p id="trialNote"></p>' +
       '<label class="row">Motion<select id="motion"><option value="system">Follow system</option>' +
       '<option value="full">Full</option><option value="reduced">Reduced</option></select></label>' +
+      '<label class="row">Sound<select id="mixMode"><option value="combat">Combat stereo</option>' +
+      '<option value="mono">Combat mono</option><option value="classic">Classic</option></select></label>' +
       '<label class="row">Camera shake<input type="checkbox" id="shake"></label>' +
       '<p id="tune"></p><p>Best scores are separate for each route, difficulty and speed. Review the last run tick by tick or download the controls and results as JSON. Recording stops after ten minutes.</p>',
     [
@@ -230,6 +239,8 @@ $('#settings').onclick = () => {
           speed = Number($('#speed').value)
           shake = $('#shake').checked
           motion = $('#motion').value
+          mixMode = $('#mixMode').value
+          setMix(mixMode)
           trial = $('#tactics').value
           save()
           update()
@@ -264,7 +275,8 @@ $('#settings').onclick = () => {
       preset.travel.toFixed(2) +
       ' s enemy bolt travel. Speed changes how quickly simulation time passes.'
   }
-  function fill(d, v, k, m = 'system', test = 'standard') {
+  function fill(d, v, k, m = 'system', test = 'standard', mix = 'combat') {
+    $('#mixMode').value = mix
     $('#tactics').value = test
     $('#motion').value = m
     $('#difficulty').value = d
@@ -276,7 +288,7 @@ $('#settings').onclick = () => {
   $('#difficulty').onchange = tune
   $('#motion').onchange = tune
   $('#tactics').onchange = tune
-  fill(difficulty, speed, shake, motion, trial)
+  fill(difficulty, speed, shake, motion, trial, mixMode)
 }
 $('#settings').setAttribute('aria-label', 'Lab settings')
 function armoury(game) {
@@ -307,8 +319,9 @@ function recording() {
   if (!tape) return { ...result, rules: result.format, format: 'railshooterlab.stats/1' }
   return { ...result, inputs: tape }
 }
-const review = setupReview(closeReview, reduced)
+const review = setupReview(closeReview, reduced, listen, () => muted)
 function showReview() {
+  silence()
   closePopup()
   preview = true
   $('#arcade').hidden = $('#cabinet').hidden = true
@@ -395,6 +408,7 @@ function end() {
 function pause() {
   if (!state || state.end) return
   paused = true
+  silence()
   resetInput()
   cancelAnimationFrame(frame)
   show(
@@ -412,6 +426,8 @@ function pause() {
   )
 }
 function resume() {
+  silence()
+  listen()
   closePopup()
   resetInput()
   canvas.focus()
@@ -422,6 +438,7 @@ function resume() {
   frame = requestAnimationFrame(loop)
 }
 function menu() {
+  silence()
   cancelAnimationFrame(frame)
   state = null
   purchases = []
@@ -458,8 +475,8 @@ function resize() {
 new ResizeObserver(resize).observe($('#cabinet'))
 window.addEventListener('resize', resize)
 function play(game) {
-  listen()
-  sound('select')
+  cues.length = 0
+  observeAudio = observer()
   selected = game === 'pier' ? 0 : 1
   tape = []
   state = create(game, difficulty, start, rules(game))
@@ -480,6 +497,7 @@ function play(game) {
   canvas.setAttribute('aria-label', names[game] + '. Press Escape to pause and view controls.')
   resize()
   resume()
+  sound('select')
 }
 cards.forEach((card, n) => {
   card.onclick = (e) => {
@@ -633,16 +651,16 @@ window.addEventListener('keydown', (e) => {
     if (state && !popup.open && !preview && ['Space', 'Enter', ...move].includes(k)) e.preventDefault()
     return
   }
+  if (k === 'KeyM' && (!popup.open || popup.querySelector('.testFire'))) {
+    mute()
+    return
+  }
   if (popup.open) {
     if (k === 'KeyP' && paused) resume()
     return
   }
   if (preview) {
     if (k === 'Escape') closeReview()
-    return
-  }
-  if (k === 'KeyM') {
-    mute()
     return
   }
   if (k === 'KeyF') {
@@ -684,6 +702,7 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => held.delete(e.code))
 function onBlur() {
+  silence()
   if (preview) review.pause()
   resetInput()
   if (state && !state.end && !paused) pause()
@@ -697,6 +716,7 @@ function loop(now) {
   if (!state || paused || state.end) return
   if (last) lag += (Math.min(0.12, (now - last) / 1000) * speed) / 100
   last = now
+  const from = state.ticks
   while (lag >= STEP && !state.end) {
     const pier = state.game === 'pier'
     const input = {
@@ -712,6 +732,9 @@ function loop(now) {
     }
     tape = record(tape, state.ticks, input)
     step(state, input)
+    observeAudio(state, cues)
+    if (state.events.includes('upgrade')) markCredits()
+    state.events.length = 0
     if (purchases.length) purchases = []
     pressed = null
     tap = null
@@ -720,11 +743,12 @@ function loop(now) {
     bomb = null
     lag -= STEP
   }
-  if (state.events.includes('upgrade')) markCredits()
-  for (const event of new Set(state.events)) sound(event)
-  state.events.length = 0
+  playTicks(cues, from, state.ticks, speed / 100, state.end)
+  const expired = firstAfter(cues, state.ticks - tailTicks)
+  if (expired) cues.splice(0, expired)
   render(c, state, shake, !!mouse, reduced())
   if (state.end) end()
   else frame = requestAnimationFrame(loop)
 }
+setMix(mixMode)
 update()

@@ -90,6 +90,7 @@
       <button id="starExample">Starwake</button>
       <button id="crossfire">Bomber lock</button>
       <button id="demolition">Pump Station</button>
+      <button id="soundCheck">Sound check</button>
     </div>
     <button id="done">Arcade</button>
   </div>
@@ -129,12 +130,41 @@
       </select>
       <output id="counter"></output>
       <label><input type="checkbox" id="overlay"> Inspect</label>
+      <label><input type="checkbox" id="audible"> Sound</label>
       <button id="export">Events JSON</button>
     </div>
     <div class="rail">
       <div id="marks" aria-hidden="true"></div>
       <input type="range" min="0" step="1" id="position" aria-label="Review tick">
     </div>
+    <details id="desk">
+      <summary>Sound of Combat · Cue sheet &amp; WAV</summary>
+      <div class="controls">
+        <select id="mixLane" aria-label="Audio recording">
+          <option value="A">Listen to A</option><option value="B">Listen to B</option>
+        </select>
+        <select id="mix" aria-label="Review mix">
+          <option value="combat">Combat stereo</option><option value="mono">Combat mono</option>
+          <option value="flat">No ducking</option><option value="signal">Warnings only</option>
+          <option value="action">Action only</option><option value="scene">Scene only</option>
+          <option value="classic">Classic · playback only</option>
+        </select>
+        <button id="prevCue">Previous cue</button>
+        <button id="nextCue">Next cue</button>
+        <button id="wav">Save WAV</button>
+        <output id="clipRange"></output>
+        <span id="monitorStatus" role="status"></span>
+      </div>
+      <div class="cueSheet">
+        <div><b>Warnings</b><b>Action</b><b>Scene</b></div>
+        <svg viewBox="0 0 600 72" preserveAspectRatio="none" aria-label="Combat cue starts by bus" role="img">
+          <path id="signalTrack"/><path id="actionTrack"/><path id="sceneTrack"/>
+          <path id="playhead" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <span id="cueReadout"></span>
+      <p class="legend">Enable Sound and press Play. The cabinet mute applies here. Slower playback lowers Combat pitch. The sheet shows Combat cues in the selected lane. Warnings lower action and scene levels. Choose No ducking to compare. WAV saves the marked window at 120 Hz game speed in 48 kHz stereo, even when muted.</p>
+    </details>
     <div id="decision"></div>
     <div id="jumps"></div>
     <div id="timeline">
