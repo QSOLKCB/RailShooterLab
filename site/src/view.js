@@ -2,7 +2,7 @@ import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal
 import { contacts, feedback } from './impact.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
-import { drawOrbit, orbitActors } from './orbit.js'
+import { drawOrbit, orbitActors, alerts, hullStatus } from './orbit.js'
 import {
   at,
   arc,
@@ -21,9 +21,9 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { stages, bossStage, W, H, shipY, pick, clamp } from './sim.js'
+import { stages, bossStage, W, H, shipY, pick, aiming, beamRadius, clamp } from './sim.js'
 
-function markers(c, s, pier) {
+function core(c, s) {
   if (s.boss) {
     const { x, y, shields } = s.boss,
       color = shields ? blue : '#ff5721'
@@ -41,10 +41,11 @@ function markers(c, s, pier) {
       arc(c, x, y - 4, 11, white, 5, 0.5, Math.PI)
     } else disc(c, x, y, 33, white)
   }
+}
+function markers(c, s, pier, reduced) {
   for (const t of s.targets) {
-    if (!t.hp || t.age < 0 || t.neutral || t.shielded) continue
-    const { x, y, r } = t
-    if (s.boss && !pier && t.side) {
+    if (s.boss && !pier && t.side && t.hp) {
+      const { x, y } = t
       disc(c, x, y, 60, '#15233c')
       for (let j = 0; j < 10; j++)
         arc(c, x, y, 55, j % 2 ? '#42587b' : '#aac2dc', 10, 0.08, (j * TAU) / 10 - s.time)
@@ -53,7 +54,12 @@ function markers(c, s, pier) {
       disc(c, x, y, 24, '#ffe682')
       disc(c, x, y, 14, white)
     }
-    if (t.blink > 0) glow(c, x, y, r * 1.35, '#fffbe3')
+    if (t.hp && t.blink > 0) glow(c, t.x, t.y, t.r * 1.35, '#fffbe3')
+  }
+  contacts(c, s, reduced)
+  for (const t of s.targets) {
+    if (!t.hp || t.age < 0 || t.neutral || t.shielded) continue
+    const { x, y, r } = t
     if (pier || s.boss) {
       const late = t.charge > 0.68,
         color = late ? '#ff3c21' : '#ffc360'
@@ -81,10 +87,10 @@ function effects(c, s, pier, reduced) {
     c.save()
     c.globalAlpha = Math.min(1, (1 - t) * 2)
     if (e.kind === 'sweep') {
-      box(c, 0, y - 91, W, 182, '#ff4c32ae')
+      box(c, 0, y - beamRadius, W, beamRadius * 2, '#ff4c32ae')
       if (!reduced) box(c, 0, y - 70 * (1 - t), W, 140 * (1 - t), white)
     } else if (e.kind === 'beam') {
-      box(c, x - 91, 0, 182, H, '#ff3a22b0')
+      box(c, x - beamRadius, 0, beamRadius * 2, H, '#ff3a22b0')
       if (!reduced) box(c, x - 66 * (1 - t), 0, 132 * (1 - t), H, '#ffe072ce')
       if (!reduced) box(c, x - 36 * (1 - t), 0, 72 * (1 - t), H, white)
     } else if (e.kind === 'text') {
@@ -280,6 +286,7 @@ function hud(c, s, pier, mouse, reduced) {
     s.targets.some((t) => t.kind === 'R' && t.hp > 0 && t.age >= 0 && t.charge < 0.55)
   )
     msg = 'Riot shield   /   Aim above plate'
+  if (!pier && !s.notice && (s.bolts.length || s.targets.some(t => aiming(s, t)))) msg = ''
   if (s.boss?.beam)
     msg = s.boss.beam.horizontal
       ? 'Move up or down'
@@ -291,7 +298,7 @@ function hud(c, s, pier, mouse, reduced) {
   if (msg) {
     const alarm = s.boss?.beam || s.boss?.slam
     const bottom = s.boss && s.act > 0
-    const y = bottom ? 568 : 92
+    const y = bottom && (pier || shipY(s) < 480) ? 568 : 92
     panel(c, 380, y, 520, 43, alarm ? '#931e16e8' : dark)
     text(c, msg.toUpperCase(), 640, y + 29, 21, alarm ? white : tint)
   }
@@ -339,21 +346,23 @@ export function render(c, s, shake = true, mouse = false, reduced = false) {
   // the cursor all share the same unmodified 1280 x 720 sight plane.
   c.restore()
   if (s.supply) cargo(c, s, pier)
-  if (pier) dockActors(c, s)
-  else orbitActors(c, s)
+  if (pier) dockActors(c, s, reduced)
+  else orbitActors(c, s, reduced)
   effects(c, s, pier, reduced)
-  contacts(c, s, reduced)
-  markers(c, s, pier)
-  if (pier) foreground(c, s)
   if (s.flash > 0 && !reduced) {
     const g = c.createRadialGradient(640, 360, 180, 640, 360, 650)
     g.addColorStop(0, '#fe000000')
-    g.addColorStop(1, '#ff1d0bc0')
+    g.addColorStop(1, '#ff1d0b94')
     c.globalAlpha = clamp(s.flash * 4, 0, 1)
     box(c, 0, 0, W, H, g)
     c.globalAlpha = 1
   }
+  core(c, s)
+  markers(c, s, pier, reduced)
+  if (pier) foreground(c, s, reduced)
   feedback(c, s, pier)
+  const danger = !pier && alerts(c, s, reduced)
   hud(c, s, pier, mouse, reduced)
+  if (!pier) hullStatus(c, s, danger)
   c.restore()
 }

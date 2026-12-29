@@ -1,5 +1,5 @@
 import { forge } from './foundry.js'
-import { equipped } from './arsenal.js'
+import { equipped, reloadTime } from './arsenal.js'
 import { mesh, raster, baked, atlasView } from './mesh.js'
 import { at, disc, glow, line, TAU, white, blue, poly } from './paint.js'
 const iron = 0x323c51,
@@ -167,19 +167,20 @@ function interceptor(w) {
   return m
 }
 const craft = new Map()
-const orientation = (s) => atlasView(-0.57 * s.bank + (s.roll ? TAU * (1 - s.roll / 0.54) : 0), 96)
+const orientation = (s, reduced) =>
+  atlasView((reduced ? -0.16 : -0.57) * s.bank + (!reduced && s.roll ? TAU * (1 - s.roll / 0.54) : 0), 96)
 function mount(x, z, a, y = 0) {
   const u = x * Math.cos(a) - y * Math.sin(a),
     v = x * Math.sin(a) + y * Math.cos(a)
   const depth = 640 / (640 + z * Math.cos(0.49) + v * Math.sin(0.49))
   return [u * depth, (v * Math.cos(0.49) - z * Math.sin(0.49)) * depth]
 }
-export function cannons(s, d) {
-  const a = (orientation(s) * TAU) / 96
+export function cannons(s, d, reduced) {
+  const a = (orientation(s, reduced) * TAU) / 96
   return s.arsenal ? mount(96 * d, 63, a, -17) : mount(116 * d, 32, a)
 }
-export function player(c, s) {
-  const face = orientation(s)
+export function player(c, s, reduced) {
+  const face = orientation(s, reduced)
   const a = (face * TAU) / 96,
     pitch = 0.49
   const w = s.arsenal ? equipped(s) : null
@@ -189,7 +190,7 @@ export function player(c, s) {
   )
   for (const d of pair) {
     const [x, y] = mount(38 * d, -87, a)
-    const tail = 83 + Math.sin(s.time * 70) * 10
+    const tail = reduced ? 72 : 83 + Math.sin(s.time * 70) * 10
     at(c, x, y)
     glow(c, 0, 26, 57, '#168effcf')
     poly(c, '#13acff97', -18, 0, 0, tail * 1.88, 18, 0)
@@ -258,33 +259,53 @@ function receiver() {
   return m
 }
 // Project the same point on the end cap for the sprite flash and the tracer.
-const gunAngle = (s) => (s.x - 640) * 0.00017
-const gunX = (s) => 846 + (s.x - 640) * 0.24
-const gunY = (s) => 687 + s.cover * 228 + (s.y - 350) * 0.068 + s.kick * 194
+// Weapon-local travel and climb. A select during recovery cannot transfer
+// the previous barrel's recoil or flash to the newly equipped model.
+const travel = [17, 10, 32, 24]
+const climb = [0.09, 0.045, 0.16, 0.06]
+function pose(s, reduced) {
+  const fired = s.kick > 0 && s.effects.some(e => e.kind === 'shot' && e.slot === s.slot && e.volley === s.shots)
+  const kick = !reduced && fired ? (s.kick / 0.1) ** 2 : 0
+  const dip = reduced ? 0 : Math.sin(Math.PI * s.reload / reloadTime(s))
+  return {
+    x: 846 + (s.x - 640) * 0.24 + kick * travel[s.slot] * 0.55,
+    y: 687 + s.cover * 228 + (s.y - 350) * 0.068 + kick * travel[s.slot] + 36 * dip,
+    angle: (s.x - 640) * 0.00017 + kick * climb[s.slot] - dip * 0.24,
+    kick,
+  }
+}
 const zoom = 1.08
 function tip(s) {
   const z = s.arsenal ? 222 : 207
   const k = (654 * z) / (509 + z * Math.cos(0.56) * Math.cos(0.51))
   return [-k * Math.sin(0.56), -k * Math.cos(0.56) * Math.sin(0.51)]
 }
-export function muzzle(s) {
-  const co = Math.cos(gunAngle(s)),
-    si = Math.sin(gunAngle(s)),
+export function muzzle(s, reduced) {
+  const { x, y, angle } = pose(s, reduced)
+  const co = Math.cos(angle),
+    si = Math.sin(angle),
     [u, v] = tip(s)
-  return [gunX(s) + zoom * (u * co - v * si), gunY(s) + zoom * (v * co + u * si)]
+  return [x + zoom * (u * co - v * si), y + zoom * (v * co + u * si)]
 }
-export function weapon(c, s) {
+export function weapon(c, s, reduced) {
   const w = s.arsenal ? equipped(s) : null
   const img = baked('weapon' + (w?.name ?? ''), () => {
     const m = w ? mesh() : receiver()
     if (w) forge(m, w, 384, 0, 0, 30)
     return raster(m, 660, 760, -0.56, 0.51, 0, 654, 509)
   })
-  at(c, gunX(s), gunY(s), zoom, gunAngle(s))
+  const { x, y, angle, kick } = pose(s, reduced)
+  at(c, x, y, zoom, angle)
   c.drawImage(img, -330, -380)
-  if (s.kick > 0.047) {
+  if (kick > 0.22) {
     const [u, v] = tip(s)
-    glow(c, u, v, 110, w?.color ?? '#ffa42a')
+    const color = w?.color ?? '#ffa42a'
+    const reach = (27 + travel[s.slot] * 1.6) * kick
+    glow(c, u, v, 86, color)
+    at(c, u, v, reach, 0.66)
+    poly(c, color, -1.4, 0, -0.44, -0.14, -0.61, -0.49, 0.11, 0, -0.64, 0.42, -0.45, 0.11)
+    poly(c, white, -1, 0, -0.15, -0.11, 0.13, 0, -0.15, 0.11)
+    c.restore()
     glow(c, u, v, 42, white)
   }
   c.restore()

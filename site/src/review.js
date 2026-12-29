@@ -57,7 +57,7 @@ function metadata(run) {
     run.seconds + ' s', '✓ ' + run.outcome + ' · ' + run.score + ' pts'].join('  /  ')
 }
 
-export function setupReview(done) {
+export function setupReview(done, reduced) {
   const root = $('review'), slider = $('position'), sync = $('sync')
   const byTick = new Map()
   let lanes = [], diff, generation = 0, frame = 0, events = [], filtered = []
@@ -71,7 +71,7 @@ export function setupReview(done) {
   }
   function drawLane(l) {
     const s = l.state
-    render(l.context, s, false)
+    render(l.context, s, false, false, reduced())
     if ($('overlay').checked) overlay(l.context, s)
     l.telemetry.textContent = describe(s)
     l.detail.hidden = !$('overlay').checked

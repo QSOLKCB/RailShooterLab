@@ -64,8 +64,8 @@ export function feedback(c, s, pier) {
   // No invented direction for a corridor or a whole-screen shockwave.
   if (!area) {
     const angle = Math.atan2(e.y - e.playerY, e.x - e.playerX)
-    at(c, pier ? 640 : s.x, pier ? 650 : shipY(s), 1, angle)
-    const r = pier ? 110 : 61
+    at(c, pier ? 640 : s.x, pier ? 600 : shipY(s), 1, angle)
+    const r = pier ? 95 : 61
     arc(c, 0, 0, r, ink, 13, 0.11, -0.055 * TAU)
     arc(c, 0, 0, r, color, 7, 0.11, -0.055 * TAU)
     poly(c, ink, r + 3, -18, r + 26, 0, r + 3, 18)

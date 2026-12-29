@@ -124,3 +124,50 @@ test('launcher visibility and fixed arrival under steering', () => {
   expect([b.x, b.y]).toEqual([hit.x, hit.y])
   expect(s.bolts.includes(b)).toBe(false)
 })
+
+test('shielded mirrored beam and roll protection on the last and first unprotected tick', () => {
+  const { events, seek } = inspect(pilot('star', 'Arcade', 24, 6))
+  const lock = events.find(e => e.twin)
+  const s = seek(lock.tick)
+  expect(s.boss.beam.x).toBe(lock.x)
+  until(s, s => s.boss.beam.charge + 1 / 150 >= 1 - 1e-10)
+  for (const [roll, shield, result] of [[2 / 120, false, null], [1 / 120, false, 'damage'], [0, true, 'shield']]) {
+    const trial = structuredClone(s)
+    trial.bolts = []
+    trial.safe = 0
+    trial.roll = roll
+    trial.shield = shield
+    trial.x = 1280 - lock.x
+    step(trial)
+    expect(trial.boss.beam).toBeNull()
+    const cue = defence(trial).find(e => e.life === e.max)
+    expect(cue?.result ?? null).toBe(result)
+    if (result) expect(cue.x).toBe(trial.x)
+  }
+})
+
+test('fuel does not hit a courier inside splash radius, debris cannot damage armour', () => {
+  const s = until(create('pier', 'Arcade', 3), s => s.ticks === 270)
+  const tank = s.targets.find(t => t.kind === 'X')
+  const courier = { ...tank, kind: '+', ox: tank.x + 122, oy: tank.y }
+  s.targets.push(courier)
+  trigger(s, tank)
+  expect(Math.hypot(tank.x - courier.x, tank.y - courier.y)).toBeLessThan(365)
+  expect(courier.hp).toBe(1)
+  expect(s.penalties).toBe(0)
+  until(s, s => !s.effects.some(e => e.kind === 'rupture'))
+  expect(s.damage).toBe(0)
+})
+
+test('diagnostics preserve contact coordinates and historical plate scoring', () => {
+  for (const version of [3, 4]) {
+    const run = pilot('pier', 'Arcade', 24, 6, {
+      version, control: (s, i) => s.ticks < 500 ? { ...i, x: 1135, y: 451, fire: s.ticks === 450 } : i,
+    })
+    const { events, seek } = inspect(run)
+    expect(events.find(e => e.kind === 'shot').contacts).toEqual([{ result: 'plate', x: 1135, y: 451 }])
+    expect(seek(451).hits).toBe(version === 3 ? 1 : 0)
+    const credit = events.find(e => e.kind === 'hit' && e.tick === 451)
+    expect(credit?.label).toBe(version === 3 ? 'Legacy plate credit' : undefined)
+  }
+})

@@ -230,7 +230,9 @@ function reward(s, t, base) {
   s.chain = 2.7
   const n = base * s.combo
   s.score += n
-  fx(s, 'text', t.x, t.y - 34, 0.7, 1, '#fff', '+' + n)
+  // Keep the score clear of the sight, including a lethal optic hit.
+  const offset = t.x < W / 2 ? 86 : -86
+  fx(s, 'text', t.x + offset, t.y - 26, 0.7, 1, '#fff', '+' + n)
 }
 function blast(s, t) {
   t.hp = 0
@@ -697,6 +699,10 @@ export function landing(s, b) {
 export function canLaunch(s, t) {
   return s.version !== 4 ||
     (t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, 492 + t.r + 17))
+}
+// Wind-up follows the attacker. Only a launched bolt owns a locked lane.
+export function aiming(s, t) {
+  return t.hp > 0 && t.age >= 0 && t.shot != null && canLaunch(s, t) && t.shot - t.age < 0.65
 }
 function pilots(s) {
   for (const t of s.targets) {

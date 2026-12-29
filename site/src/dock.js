@@ -295,6 +295,45 @@ function fuel(c) {
   poly(c, '#ffdd6d', 0, -29, 29, 0, 0, 29, -29, 0)
   text(c, '!', 0, 13, 37, ink)
 }
+// A rupture is visual only. The one-hit tank is spent from the impact tick.
+function spentTank(c, t, rupture, reduced) {
+  at(c, t.x, t.y, t.r / 55)
+  disc(c, 0, 69, 101, '#100e17af', 20)
+  for (const d of [-1, 1]) {
+    poly(c, '#322933', 9 * d, 65, 52 * d, 51, 95 * d, 49, 61 * d, 65, 83 * d, 73)
+    poly(c, '#824433', 37 * d, 60, 54 * d, 57, 49 * d, 70)
+  }
+  if (rupture) {
+    const p = 1 - rupture.life / rupture.max
+    c.save()
+    c.globalAlpha = (1 - p) ** 2
+    for (let j = 0; j < 5; j++) {
+      const drift = reduced ? 0 : 90 * p
+      disc(c, Math.sin(j * 7) * 26 + drift * 0.5, -j * 12 - drift, 26 + j * 4, '#312b36af')
+    }
+    glow(c, 0, 22, 98, '#ff9122')
+    for (const d of [-1, 1]) {
+      poly(c, '#bd451e', d * 32, 44, d * 39, -40, d * 12, -55, d * 23, -14, d * 8, 6, d * 19, 39)
+      line(c, '#ffde77', 4, d * 12, -55, d * 23, -14, d * 8, 6, d * 19, 39)
+      if (reduced) continue
+      for (let j = 0; j < 6; j++) {
+        const x = d * (32 + (107 + j * 36) * p)
+        const y = -18 - (175 + (j * 87) % 210) * p + 490 * p * p
+        if (y > 68) continue
+        at(c, x, y, 1, j + d * p * 9)
+        poly(c, j % 2 ? ink : '#ffab46', -9, 4, -3, -6, 10, 2)
+        line(c, '#fff1a4', 2, -3, -6, 10, 2)
+        c.restore()
+      }
+    }
+    c.restore()
+  }
+  poly(c, '#312935', -32, 57, -38, 8, -15, 32, -4, 17, 14, 35, 33, 13, 32, 58)
+  line(c, '#fb924c', 3, -38, 8, -15, 32, -4, 17, 14, 35, 33, 13)
+  panel(c, -38, 43, 76, 20, ink, '#988675')
+  stripes(c, -32, 48, 66, 9, '#958176', 16)
+  c.restore()
+}
 function warden(c, s) {
   const { x, y } = s.boss
   disc(c, x, 535, 282, '#15162699', 33)
@@ -359,14 +398,12 @@ function siege(c, s) {
 export function drawDock(c, s) {
   dock(c, s)
 }
-export function dockActors(c, s) {
+export function dockActors(c, s, reduced) {
   if (s.boss) s.act ? siege(c, s) : warden(c, s)
   for (const t of s.targets) {
     // The first Act II tank stays spent until this wave is removed.
     if (s.stage === 3 && !s.classic && !s.wave && t.kind === 'X' && !t.hp) {
-      disc(c, t.x, t.y + 55, 64, '#130f16af', 14)
-      panel(c, t.x - 31, t.y + 34, 62, 21, '#362d32', '#988675')
-      for (const d of [-1, 1]) line(c, '#ff973f', 3, t.x + 23 * d, t.y + 38, t.x + 28 * d, t.y + 28)
+      spentTank(c, t, s.effects.find(e => e.kind === 'rupture'), reduced)
     }
     if (!t.hp || t.age < 0) continue
     const k = t.r / 55
@@ -413,7 +450,7 @@ export function dockActors(c, s) {
     }
   }
 }
-export function foreground(c, s) {
+export function foreground(c, s, reduced) {
   const y = 664 - s.cover * 347
   if (s.cover > 0.01) box(c, 0, 0, 1280, 720, 'rgba(4,17,34,' + s.cover * 0.35 + ')')
   panel(c, -50, y, 1380, 450, '#141c29', '#b1bac6')
@@ -428,5 +465,5 @@ export function foreground(c, s) {
     box(c, 475, y + 141, 330, 6, '#313848')
     box(c, 475, y + 141, 330 * (s.ammo === capacity(s) ? 1 : s.reload / reloadTime(s)), 6, blue)
   }
-  weapon(c, s)
+  weapon(c, s, reduced)
 }
