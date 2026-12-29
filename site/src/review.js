@@ -1,3 +1,4 @@
+import { agentReview } from './agent-review.js'
 import { instruments, lessons } from './flight-review.js'
 import { tour, chapters } from './guardian-review.js'
 import { port, warning } from './guardians.js'
@@ -9,7 +10,7 @@ import { silence } from './audio.js'
 import { example, crossfire, demolition, soundCheck, flightPair, manoeuvres } from './examples.js'
 import { pressure, remaining, drum, tankReach } from './pump.js'
 import { names, starts, protectedByCover, shipY, clamp } from './sim.js'
-import { weapons, equipped, reloadTime } from './arsenal.js'
+import { weapons, tracks, equipped, reloadTime } from './arsenal.js'
 import { render } from './view.js'
 import { overlay } from './overlay.js'
 
@@ -21,7 +22,7 @@ const command = (i, game) => {
   if (!i) return '—'
   const aim = i.x == null ? 'move ' + point(i.dx, i.dy) : 'aim ' + point(i.x, i.y)
   return [aim, i.fire && 'fire', i.guard && (game === 'pier' ? 'cover' : 'roll'), i.reload && 'reload',
-    i.bomb && 'nova', i.slot != null && 'slot ' + (i.slot + 1), i.buy && 'buy ' + i.buy.join(',')]
+    i.bomb && 'nova', i.slot != null && 'slot ' + (i.slot + 1), i.buy && 'buy ' + i.buy.map(n => tracks[game][n][0]).join(', ')]
     .filter(Boolean).join(' · ')
 }
 
@@ -114,6 +115,19 @@ export function setupReview(done, reduced, listen, muted) {
   const current = () => Number(slider.value)
   const duration = () => Math.max(...active().map(l => l.run.ticks))
   const desk = soundDesk(active, jump, listen, muted)
+  const agents = agentReview({
+    pause, download, command,
+    show(pair) {
+      generation++
+      display(pair)
+    },
+    go(id, tick) {
+      if (sync.value !== 'both' && sync.value !== id) {
+        sync.value = id
+        timeline(tick)
+      } else jump(tick)
+    },
+  })
   function pause() {
     silence()
     stop()
@@ -152,6 +166,7 @@ export function setupReview(done, reduced, listen, muted) {
       }
     }
     $('now').textContent = labels.join(' · ')
+    agents.draw()
     desk.draw()
     follow?.(current())
     instrumentsDraw?.()
@@ -337,10 +352,11 @@ export function setupReview(done, reduced, listen, muted) {
       $('laneB').querySelector('.name').textContent = 'Six Guardians'
       if (!menu.isConnected) $('laneB').append(menu)
     }
+    agents.load(lanes)
     if (!lanes.length) return
     $('flightLegend').hidden = lanes[0].run.game !== 'star'
     $('pumpLegend').hidden = !lanes[0].run.scenery
-    timeline(tick)
+    timeline(tick ?? comparison?.input ?? 0)
     let caption = diff ? (diff.input == null ? 'Identical commands and results.' :
       'First input Δ ' + diff.input + ' · state ' + (diff.state ?? 'unchanged') +
       ' · consequence ' + (diff.consequence ?? 'none') +
@@ -527,6 +543,7 @@ export function setupReview(done, reduced, listen, muted) {
       generation++
       pause()
       desk.clear()
+      agents.close()
       root.hidden = true
       lanes = []
       follow = chapters([], 0)

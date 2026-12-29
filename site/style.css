@@ -1629,3 +1629,75 @@ dialog:has(.station) {
 @media (any-pointer: coarse), (pointer: coarse), (max-width: 720px) {
   .touch:has(#trigger:not([hidden])) button { padding: 0 4px; font-size: 13px; }
 }
+
+/* Agent controls stay inside Review, separate from the live cabinet. */
+#review .examples button { padding: 0 9px; }
+@media (max-width: 1400px) {
+  .examples { order: 1; margin: 0; width: 100%; }
+  #done { margin-left: auto; }
+}
+#agents { color: var(--ice); border-color: #406984; }
+#agents[aria-expanded=true] { background: var(--ice); color: #091628; }
+#workbench {
+  border: 1px solid #334355;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: linear-gradient(110deg, #182431, #101620);
+  margin-bottom: 12px;
+}
+#trial {
+  display: grid;
+  align-items: end;
+  gap: 10px;
+  grid-template-columns: 1fr .75fr 1fr .9fr 1.25fr 1fr auto;
+}
+#trial label {
+  font: bold 12px/1.5 var(--mono);
+  color: #b6cbe1;
+  text-transform: uppercase;
+}
+#trial :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 3px;
+  font: 600 14px Space;
+  color: white;
+}
+#trial input {
+  background: #0b121b;
+  border: 1px solid #465670;
+  border-radius: 5px;
+  height: 34px;
+  padding: 0 10px;
+}
+#workbench p { color: #c3cfde; font-size: 13px; margin-top: 9px; }
+#pilotRows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.pilotRow {
+  color: #ff995f;
+  margin-top: 12px;
+  border-top: 1px solid #394b63;
+  padding-top: 10px;
+}
+.pilotRow + .pilotRow { color: var(--ice); }
+.pilotRow b { text-transform: uppercase; margin-right: 16px; }
+.pilotRow span { color: #ebf0fa; }
+.pilotRow > div:not(.controls) {
+  font: 13px/1.4 var(--mono);
+  padding: 6px 0;
+}
+.pilotRow .controls { gap: 6px; }
+#review .pilotRow button { height: 32px; background: #121c2c; padding: 0 9px; }
+#review .pilotRow button:hover { border-color: currentColor; }
+@media (max-width: 1060px) {
+  #trial { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #trial label:nth-child(5) { grid-column: span 2; }
+}
+@media (max-width: 680px) {
+  #trial { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pilotRows { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

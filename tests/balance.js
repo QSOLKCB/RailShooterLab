@@ -1,39 +1,18 @@
 // Deterministic single-weapon trials. The pilot samples the current screen,
 // holds the input until its next reaction and never writes simulation state.
 import assert from 'node:assert/strict'
-import { create, step, presets, summary, vulnerable, shipY } from '../site/src/sim.js'
-import { credits, weapons } from '../site/src/arsenal.js'
-import { seed } from '../site/src/paint.js'
+import { create, step, presets, summary } from '../site/src/sim.js'
+import { weapons } from '../site/src/arsenal.js'
+import { seededPolicy } from '../site/src/seeded.js'
 
 export function trial(game, mode, slot, version, number, assist, observe, order = [0, 1, 2]) {
-  const s = create(game, mode, 0, version),
-    random = seed(6701 + number)
-  const dock = game === 'pier'
-  let target,
-    input,
-    next = 0,
-    fullRankStage = null
+  const s = create(game, mode, 0, version)
+  const decide = seededPolicy(6701 + number, slot, assist, order)
+  let fullRankStage = null
   while (!s.end && s.ticks < 36000) {
-    if (s.ticks === next) {
-      next += 28 + Math.floor(random() * 19)
-      const enemies = s.targets.filter((t) => vulnerable(t) && !t.neutral && t.y < 510)
-      if (!enemies.includes(target)) target = enemies.sort((a, b) => a.x - b.x)[0]
-      if (assist && dock && s.supply) target = s.supply
-      const aimHigh = target?.kind === 'R'
-      const x = (target?.x ?? 640) + (random() - 0.5) * 76
-      const y = (target?.y ?? 280) + (random() - 0.5) * 64 - (aimHigh ? target.r * 0.82 : 0)
-      const danger = dock
-        ? enemies.some((t) => t.charge > 0.79 || t.echo > 0) || s.boss?.slam > 0.74
-        : s.bolts.some((b) => b.p > 0.78 && Math.hypot(b.tx - s.x, b.ty - shipY(s)) < 70) ||
-          s.boss?.beam?.charge > 0.72
-      input = { x, y, slot, fire: !!target }
-      if (assist && danger) input.guard = true
-      if (assist && credits(s)) input.buy = [order.find(i => s.ranks[i] < 2)]
-    }
+    const input = decide(s)
     step(s, input)
     observe?.(s, input)
-    if (input.buy) delete input.buy
-    if (!dock) input.guard = false
     if (!fullRankStage && s.ranks.every((n) => n === 2)) fullRankStage = s.stage + 1
     s.events.length = 0
   }

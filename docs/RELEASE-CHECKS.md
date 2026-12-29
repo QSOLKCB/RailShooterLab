@@ -86,3 +86,7 @@ The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM
 ## RSL-R010 · Development checks
 
 [The Arcade Cabinet](RSL-R010.md) fixes lost between-tick taps. The PR #11 reader and the current reader verified the same 32 new browser recordings. Mouse, keyboard, emulated touch and injected standard pad inputs agreed on the Pier optic and block and the Starwake hit and dodge. All 84 pilot comparisons and three 24-seed sweeps matched the merge. Expert Osprey cleared 13/24 basic and 24/24 defensive runs. Physical latency, calibration, browser permissions and human play remain open. The published release evidence stands.
+
+## RSL-R011 · Development checks
+
+[The Agent Workbench](RSL-R011.md) reproduced 2,880 archived trial summaries, including losses, across Standard, Coordinated and Demolition. Standard Expert Osprey cleared 13/24 basic and 24/24 defensive runs on seeds 6713–6736. An independent client reproduced both fixed pilots through the local interface after an invalid command. The game rules, recording formats and published release evidence stand. These synthetic checks leave human play and physical hardware qualification open.

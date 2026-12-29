@@ -1,0 +1,9 @@
+{"format":"railshooterlab.agent/1","op":"describe"}
+{"format":"railshooterlab.agent/1","op":"start","config":{"game":"pier"}}
+{"format":"railshooterlab.agent/1","op":"advance","tick":0,"input":{"slot":4}}
+{"format":"railshooterlab.agent/1","op":"advance","tick":0,"count":168,"input":{"x":640,"y":280}}
+{"format":"railshooterlab.agent/1","op":"advance","tick":168,"input":{"x":339,"y":423,"fire":true}}
+{"format":"railshooterlab.agent/1","op":"observe"}
+{"format":"railshooterlab.agent/1","op":"pilot","config":{"game":"star","mode":"Expert"},"policy":"basic","slot":1,"seed":6715}
+{"format":"railshooterlab.agent/1","op":"pilot","config":{"game":"star","mode":"Expert"},"policy":"defensive","slot":1,"seed":6715}
+{"format":"railshooterlab.agent/1","op":"sweep","config":{"game":"star","mode":"Expert"},"slot":1,"seed":6713,"count":24}
