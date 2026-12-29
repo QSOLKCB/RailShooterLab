@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves the scenery and warning contrast in both campaigns.
 
 ### First · Compare two runs in Review
 
@@ -28,7 +28,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Pump Station trial · RSL-R004** — [Controlled Demolition](docs/RSL-R004.md) adds a damaged tank, one delayed blast, cosmetic fragments and a valve that can divert pressure into a one-use shutter. Review compares the two sides of the deadline at tick 600. The [opening traces](tests/pressure.js) compare both choices with the standard single blast. The experiment stays in one wave. Human reaction and strategy tests remain open.
 
-**Next experiment · RSL-R005** — Start The Visual Offensive with the same [recorded windows](tests/benchmark.py) in both campaigns. Use the Pump Station fork to check lighting, contact shadows, reflections, atmosphere and debris against the existing Canvas 2D route. Compare warning visibility in normal and reduced motion. Measure any acceleration experiment before considering a renderer change.
+**Rendering · RSL-R005** — [The Visual Offensive](docs/RSL-R005.md) adds wet-deck lighting, shadows, more detailed escorts and ice, and tick-based explosions. The [recorded windows](tests/benchmark.py) alternate which renderer goes first at each tick. [Warning probes](tests/visuals.py) cover both motion settings. The optional WebGL 2 mesh experiment stays in tests.
+
+**Next experiment · RSL-R006** — Start The Armoury by comparing all eight weapons with the pinned Foundry models at gameplay scale. Reuse the weapon-switching window and both Review sizes to check material detail, animation, recoil and aim. Compare upgrade choices with players before changing combat rules.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -48,20 +50,20 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | Pier Zero | Six-lane waves, three bosses and cursor alignment at multiple sizes | Replay a final-second shot at several duck timings and compare blocks, hits and reloads. |
 | Starwake | Twenty-four scheduled formations, reserve waves, three bosses and mirrored beam lanes | Compare three roll cooldowns on one flight. Measure damage and lost firing time before adding solid obstacles. |
 | Input | Pointer, keyboard and emulated touch | Check physical phones in both orientations, pointer interruption and simultaneous steering and roll. Investigate calibrated light-gun and gamepad support. |
-| Rendering | Canvas 2D with software meshes, a bounded view cache and eight panoramas | Measure median and tail frame times on integrated GPUs and low-power CPUs. Compare a WebGL route against the same tick and camera. |
+| Rendering | Canvas 2D with software meshes, a bounded view cache and eight panoramas | Measure median and tail frame times on integrated GPUs and low-power CPUs. Repeat the WebGL 2 mesh comparison on physical GPUs at the same tick and camera. |
 | Replays | Local import, verified comparison and JSON export for the first ten minutes | Check long imports on low-memory phones and compare event navigation with human reviewers. |
 | Sound | Local Web Audio effects | Listen on speakers and headphones. Measure latency and recovery after switching tabs. |
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 and RSL-R002 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R005 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002 and RSL-R005 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R006 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
 | RSL-R002 — THE ART OF IMPACT | [Implemented](docs/RSL-R002.md) · Hit confirmation, recoil, weapon presentation, environmental reactions, directional damage and reduced motion. |
 | RSL-R003 — THE THINKING ENEMY | [Opt-in trial](docs/RSL-R003.md) · Coordinated decisions, formation spacing, defensive reactions, tactics and difficulty timing. |
 | RSL-R004 — CONTROLLED DEMOLITION | [Opt-in trial](docs/RSL-R004.md) · Deterministic scenery damage, procedural debris, a bounded chain reaction and interactive cover at Pump Station. |
-| RSL-R005 — THE VISUAL OFFENSIVE | Improve environment geometry, atmospheric depth, lighting, reflections, shadows, particles and explosions. Benchmark optional acceleration. |
+| RSL-R005 — THE VISUAL OFFENSIVE | [Implemented](docs/RSL-R005.md) · Environment geometry, depth, lighting, reflections, shadows, particles and explosions. Acceleration remains a benchmark experiment. |
 | RSL-R006 — THE ARMOURY | Refine all eight Foundry models, materials, animations, feedback, identities and mod decisions. |
 | RSL-R007 — THE SOUND OF COMBAT | Evaluate Demolab synthesis, environmental sound, adaptive mixing, spatial cues and deterministic playback. |
 | RSL-R008 — THE SIX GUARDIANS | Distinguish the six bosses, clarify attack warnings and improve phases and encounters. |
@@ -76,6 +78,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 - Compare full and reduced motion with sound off on physical phones and desktop displays. Check whether players recognise the plate, exposed optic, mirrored warning and expiring roll during overlapping fire. The new cues have only been checked in automated runs and frame captures.
 - Run the [paired playtest](docs/RSL-R003.md#paired-playtest) on keyboard, pointer and touch. The level-flight check assumes pointer travel speed, one altitude and already committed shots. It cannot establish that a human saw a warning or that damage was inevitable. Investigate Recruit damage and Expert Osprey and Kingfisher losses before changing the default. Measure trial performance on physical devices.
 - Play the [Pump Station fork](docs/RSL-R004.md#human-playtest) on physical devices with all four weapons. Check whether players recognise the valve, understand the shutter and have time to divert pressure while recovering from a shot. Scripted inputs and emulated touch cannot establish fairness. The standard tank remains a single blast. Destruction beyond the first Pump Station wave and combined tactics and demolition rules are untested proposals.
+- Repeat the [visual checks](docs/CHECKS.md#rsl-r005-qualification) on integrated GPUs and low-power phones. Check moving dock approaches, Aurora Belt and paired Review for frame pacing and memory pressure. SwiftShader cannot establish a hardware advantage. Pixel samples cannot establish that a player recognised a threat.
 - Human judgement of upgrade choices and difficulty remains outstanding.
 - Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark. The event log records simulation cues. Sample-identical mixing and a full deterministic audio renderer remain future experiments.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

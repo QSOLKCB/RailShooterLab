@@ -13,6 +13,8 @@ import {
   glow,
   panel,
   stripes,
+  surface,
+  backdrop,
   ink,
   hot,
   blue,
@@ -59,42 +61,121 @@ function gate(c, x, y, k, t) {
   }
   c.restore()
 }
-function route(c, s) {
-  const t = s.rail,
-    curve = 106 * Math.sin(t * 0.22),
-    x = 628 + curve - (s.x - 640) * 0.085,
-    y = 303 - (s.y - 294) * 0.15
-  const tile = (s.classic ? [0, 1, 2, 2] : [0, 1, 1, 0, 2, 2, 3, 3, 3])[s.stage]
-  horizon(c, 'skies', tile, curve * 0.25 - (s.x - 640) * 0.047, -(s.y - 289) * 0.077)
-  box(c, 0, 0, 1280, 720, '#060b241c')
-  if (s.stage === 0 || s.stage === 1) {
-    // Escort convoy. Ships on the two outer rails pass independently.
-    for (let i = 0; i < 4; i++) {
-      const q = (t * 0.088 + i * 0.25) % 1
-      const k = 0.21 / (1 - q * 0.96),
-        d = i % 2 ? 1 : -1
-      if (k > 2.35) continue
-      at(c, x + d * 510 * k, y + (156 - 72 * i) * k, k, 0.16 * d)
-      c.scale(d, 1)
-      poly(c, '#121c37', -176, -20, 90, -46, 222, -19, 186, 51, -54, 19)
-      poly(c, '#58749b', -176, -20, 92, -46, 222, -19, 81, -9)
-      poly(c, '#334768', -176, -20, 99, -6, 165, 46, -80, 4)
-      for (let n = 0; n < 8; n++) {
-        panel(c, -71 + n * 27, -40 - n * 3, 25, 36, '#34405c', '#98bad3', 3)
-        box(c, -67 + n * 27, -34 - n * 3, 17, 5, ink)
-        box(c, -65 + n * 27, -29 - n * 3, 14, 2, blue)
-      }
-      panel(c, 53, -93, 65, 34, '#202e48', '#a1bfd8')
-      box(c, 60, -84, 45, 4, blue)
-      line(c, '#8994a7', 4, 76, -93, 76, -131)
-      for (let n = 0; n < 3; n++) {
-        disc(c, 135 + 30 * n, 5 + n * 3, 18, ink)
-        glow(c, 135 + 30 * n, 5 + n * 3, 28, '#00bdff')
-        disc(c, 135 + 30 * n, 5 + n * 3, 9, blue)
-      }
+// One local hull plate, shared by the four escorts. Draw the drives
+// separately so the plumes follow each ship's distance and thrust.
+let escort
+function freighter() {
+  const c = surface(840, 438)
+  c.scale(2, 2)
+  c.translate(184, 144)
+  // Keel, docking collar and recessed hangar.
+  poly(c, '#0d142d', -176, -20, 98, -46, 222, -19, 186, 51, 55, 44, 34, 60, -34, 26)
+  poly(c, '#293c61', -140, -13, 149, 13, 183, 41, -40, 18)
+  line(c, '#5d87ae', 3, -69, 6, -14, 22, 122, 38, 164, 35)
+  poly(c, '#15203b', -176, -20, 98, -45, 222, -19, 84, -5, 103, 18, -78, 5)
+  poly(c, '#7997b5', -176, -20, 98, -46, 222, -19, 81, -9)
+  poly(c, '#415a7e', -176, -20, 83, -7, 113, 13, -117, -5)
+  line(c, '#d2efff', 2, -175, -20, 93, -46, 186, -26)
+  line(c, '#070f23', 6, -146, -14, 90, 2, 122, 30)
+  for (let i = 0; i < 26; i++) {
+    const x = -136 + i * 9
+    box(c, x, -15 + i * 0.62, 5, 2, i % 4 ? '#a3f4ff' : '#ffb563')
+    if (i % 3 === 0) line(c, '#132842', 2, x, -11 + i * 0.62, x + 14, -4 + i * 0.8)
+  }
+  poly(c, ink, -20, 13, 68, 22, 80, 34, -6, 24)
+  line(c, blue, 2, -12, 15, 64, 23)
+  // Bridge, antennae and armoured cargo modules.
+  for (const x of [69, 82, 102]) {
+    line(c, '#7995b4', 3, x, -84, x, x === 82 ? -135 : -113)
+    disc(c, x, x === 82 ? -135 : -113, 2, white)
+  }
+  panel(c, 62, -94, 49, 57, '#334364', '#a1bfd8')
+  panel(c, 45, -91, 84, 23, '#101932', '#cbeaff')
+  for (let i = 0; i < 9; i++) box(c, 52 + i * 8, -84, 6, 4, blue)
+  for (let n = 0; n < 8; n++) {
+    at(c, -84 + n * 29, -40 - n * 3)
+    panel(c, 0, 0, 28, 32, n % 3 ? '#4a6386' : '#9b5748', '#c6e5f4', 3)
+    box(c, 3, 5, 21, 21, '#1b2b48')
+    for (let i = 0; i < 3; i++) box(c, 6 + i * 6, 9, 3, 16, '#3c5270')
+    box(c, 4, 5, 13, 2, blue)
+    c.restore()
+  }
+  for (let i = 0; i < 3; i++) {
+    at(c, 124 + 36 * i, 6 + i * 2)
+    disc(c, 0, 0, 22, '#090e24')
+    arc(c, 0, 0, 19, '#496793', 3, 0.6)
+    disc(c, 0, 0, 13, '#1482cb')
+    c.restore()
+  }
+  return c.canvas
+}
+function convoy(c, x, y, t) {
+  escort ??= freighter()
+  for (let i = 0; i < 4; i++) {
+    const lane = t * 0.088 + i * 0.25
+    const q = lane % 1, k = 0.21 / (1 - q * 0.96), d = i % 2 ? 1 : -1
+    if (k > 2.35) continue
+    at(c, x + d * 510 * k, y + (156 - 72 * i) * k, k, 0.16 * d)
+    c.scale(d, 1)
+    c.globalAlpha = (0.44 + 0.56 * q) * Math.min(1, q * 16, (2.35 - k) * 3)
+    c.drawImage(escort, -184, -144, 420, 219)
+    const thrust = 135 + Math.sin(t * 6 + i) * 9
+    const trail = c.createLinearGradient(124, 6, 195 + thrust, 34)
+    trail.addColorStop(0, '#54efffcc')
+    trail.addColorStop(1, '#0d6dff00')
+    for (let n = 0; n < 3; n++) {
+      const u = 124 + 36 * n, v = 6 + 2 * n
+      poly(c, trail, u, v - 10, u + thrust, v + 25, u, v + 10)
+      glow(c, u, v, 32, '#00bdff')
+      disc(c, u, v, 9, '#acffff')
+    }
+    c.restore()
+  }
+}
+function ice(c, k) {
+  poly(c, '#0c1c3e', -83, 0, -55, -118, -7, -239, 58, -84, 90, 51, 0, 105)
+  poly(c, '#3079a1', -83, 0, -55, -118, -7, -239, -34, -33, 0, 105)
+  poly(c, '#304f80', -7, -239, 58, -84, 56, 3, -34, -33)
+  if (k < 0.38) return
+  poly(c, '#51adcd', -7, -239, 58, -84, -22, -131, -55, -118)
+  poly(c, '#88d7ec', -7, -239, -22, -131, -55, -118)
+  poly(c, '#6cecff47', -83, 0, -25, -101, -34, -33, 57, -13, -8, 43)
+  line(c, '#b6ffff', 3, -55, -118, -7, -239, 29, -155)
+  line(c, '#6bdfff', 2, -34, -33, -7, -239)
+  line(c, '#8fffffb3', 2, -62, -85, -26, -90, -17, -72, 38, -60)
+}
+// Wrap by world index so closer ice always occludes distant ice. Each
+// cluster keeps its tilt and height as it comes out of the blue haze.
+function belt(c, x, y, t) {
+  const travel = t * 0.21 * 13
+  for (const side of [-1, 1]) {
+    for (let i = 4; i < 13; i++) {
+      const id = i - Math.floor(travel)
+      const q = (travel + id) / 13, k = 0.17 / (1 - q * 0.94)
+      const h = Math.sin(id * 13.1 + side * 5)
+      at(c, x + side * 322 * k, y + (223 + 11 * h) * k, k, side * (0.19 + h * 0.17))
+      c.globalAlpha = Math.min(1, (q - 4 / 13) * 9) * (0.27 + 0.73 * q)
+      c.scale(side, 0.88 + h * 0.34)
+      ice(c, k)
       c.restore()
     }
   }
+}
+function route(c, s, reduced) {
+  const t = reduced ? 2 : s.rail,
+    curve = 106 * Math.sin(t * 0.22),
+    x = 628 + curve - (reduced ? 0 : (s.x - 640) * 0.085),
+    y = 303 - (reduced ? 0 : (s.y - 294) * 0.15)
+  const tile = (s.classic ? [0, 1, 2, 2] : [0, 1, 1, 0, 2, 2, 3, 3, 3])[s.stage]
+  const pan = reduced ? 0 : -(s.x - 640) * 0.047
+  const tilt = reduced ? 0 : -(s.y - 289) * 0.077
+  // Keep the overscan on the cached sky. Banking and rail travel move
+  // the finished layer, never the reticle or projected enemies.
+  backdrop(c, 'skies', tile, layer => {
+    horizon(layer, 'skies', tile, 64, 36)
+    box(layer, 0, 0, 1408, 792, ramp(layer, 0, 792, '#04091f66', '#060b241c', '#060b23c0'))
+  }, -64 + curve * 0.25 + pan, -36 + tilt, 1408, 792)
+  if (s.stage === 0 || s.stage === 1) convoy(c, x, y, t)
   const relay = s.stage === (s.classic ? 2 : 3)
   if (relay || s.stage === 7) {
     for (let j = 2; j >= 0; j--) {
@@ -109,20 +190,7 @@ function route(c, s) {
       arc(c, x, y, 60 + 720 * q * q, '#e780ff46', q * 8, 0.29, t * 0.94 + i * 1.93)
     }
   }
-  if (!s.classic && s.stage === 6) {
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 13; i++) {
-        const q = (t * 0.21 + i / 13) % 1,
-          k = 0.17 / (1 - q * 0.94)
-        at(c, x + side * 322 * k, y + 223 * k, k, side * 0.22)
-        poly(c, '#152f47', -83, 0, -55, -118, -7, -239, 58, -84, 90, 51, 0, 105)
-        poly(c, '#477aa0', -83, 0, -55, -118, -7, -239, -34, -33, 0, 105)
-        poly(c, '#4ec9ea', -7, -239, 58, -84, 56, 3, -34, -33)
-        line(c, '#c8ffff', 4, -55, -118, -7, -239, 58, -84)
-        c.restore()
-      }
-    }
-  }
+  if (!s.classic && s.stage === 6) belt(c, x, y, t)
   for (let j = 0; j < 20; j++) {
     const z = 1 / (1 - ((t * 0.56 + j / 20) % 1) * 0.975)
     for (const d of [-1, 1]) {
@@ -144,7 +212,6 @@ function route(c, s) {
     else
       line(c, '#b2e8ff75', Math.min(2, z), x + dx, y + dy, x + dx * (1 + 0.04 * z), y + dy * (1 + 0.04 * z))
   }
-  box(c, 0, 420, 1280, 320, ramp(c, 420, 320, '#060c1e00', '#060b23a8'))
 }
 const steel = '#788dae'
 function interceptor(c, s, reduced) {
@@ -260,14 +327,14 @@ function warning(c, x, charge, horizontal, mirrored, reduced) {
   c.globalAlpha = 1
   for (const d of [-1, 1]) {
     const edge = x + d * beamRadius
-    box(c, edge - 3, 0, 6, length, '#0b0c1ac9')
+    box(c, edge - 5, 0, 10, length, '#0b0c1af2')
     box(c, edge - 1, 0, 2, length, color)
     box(c, edge - 3, length * (1 - charge), 6, length * charge, color)
   }
   c.restore()
 }
-export function drawOrbit(c, s) {
-  route(c, s)
+export function drawOrbit(c, s, reduced) {
+  route(c, s, reduced)
 }
 export function orbitActors(c, s, reduced) {
   if (s.boss) s.act ? dreadnought(c, s) : citadel(c, s.boss)
@@ -336,8 +403,9 @@ export function alerts(c, s, reduced) {
     // Protection counts down before impact. A roll can still be active
     // now but expire one tick too soon for this arrival.
     if (inside && b.p >= 0.5 && Math.max(s.safe, s.roll) <= hit.ticks * STEP + 1e-10) danger = true
-    arc(c, hit.x, hit.y, boltRadius, '#14091fbf', 6)
-    arc(c, hit.x, hit.y, boltRadius, color, inside ? 4 : 2, b.p)
+    arc(c, hit.x, hit.y, boltRadius, '#14091fa8', 5)
+    arc(c, hit.x, hit.y, boltRadius, '#14091fe8', 8, b.p)
+    arc(c, hit.x, hit.y, boltRadius, color, inside ? 4 : 3, b.p)
     for (let i = 0; i < 4; i++)
       arc(c, hit.x, hit.y, boltRadius, color, 5, 0.035, TAU * (i / 4 - 0.0175))
     if (b.mine) arc(c, hit.x, hit.y, boltRadius - 7, color, 2)

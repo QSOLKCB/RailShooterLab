@@ -189,3 +189,27 @@ RSL_PUMP=6 uv run --no-project --with playwright python tests/benchmark.py > "$o
 [Pressure traces](../tests/pressure.js) deliberately shoot the tank and compare a standard opening with both trial decisions. The ordinary pilot avoids neutral targets. The [browser check](../tests/demolition.py) uses mouse over a project-relative HTTP mount and emulated touch with reduced motion on the disconnected file. It pauses during the fuse, verifies downloads, checks score isolation, compares frames after seeking and attempts a tampered import. Cabinet checks now include 25 effects.
 
 The optional `RSL_PUMP` benchmark uses the same controls from the first 740 ticks of the two generated examples for each ruleset. It runs these input prefixes through the reader without claiming a completed result. Full verification uses the two exported files above. The captures in `build/browser-checks/` include both rules at tick 530 and paired Review at 610. [Controlled Demolition](RSL-R004.md) records the results and limits.
+
+## RSL-R005 qualification
+
+Run the game, replay, stress, balance and browser checks above. Use the same driver on the [PR #6 merge](RSL-R005.md) and the current tree. These commands use a disposable archive and synthetic runs.
+
+```sh
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive f0e0969144786e25bafa61a08d05875546ac18b6 | tar -x -C "$out/base"
+bun test tests/visuals.test.js
+RSL_BASE="$out/base" uv run --no-project --with playwright python tests/visuals.py
+uv run --no-project --with playwright python tests/visuals.py
+RSL_COMPARE="$out/base" RSL_PUMP=6 uv run --no-project --with playwright python tests/benchmark.py > "$out/paired.json"
+uv run --no-project --with playwright python tests/acceleration.py > "$out/mesh.json"
+for version in 4 5 6; do
+  (cd "$out/base" && bun tests/balance.js "$version" 24 12 > "$out/old-$version.jsonl")
+  bun tests/balance.js "$version" 24 12 > "$out/new-$version.jsonl"
+  cmp "$out/old-$version.jsonl" "$out/new-$version.jsonl"
+done
+```
+
+- [Visuals](../tests/visuals.py) writes WebP previews under `build/visuals/{before,after}`. It compares lossless canvases before encoding. Each line reports colour matches, matches with a dark outer edge, and total samples. Rewind and eviction must preserve the frame. Both sizes and both motion settings run with shake enabled. Reduced frames must match their shake-off counterparts.
+- [Paired timing](../tests/benchmark.py) uses a trusted local checkout with identical assets and recording rules. It loads each JavaScript module graph separately and alternates the first draw at every tick. The `first` and `repeat` objects each contain `before` and `after`. Frame, draw, simulation and seek arrays give median, p95, p99 and maximum milliseconds. Heap samples cover both builds together. Omit `RSL_COMPARE` to time one build. Use `RSL_BASE` alone for an archived build.
+- [Optional acceleration](../tests/acceleration.py) substitutes a [WebGL 2 bake](../tests/gl-bake.js) in the local browser test. The JSON names the renderer or reports an unavailable context. The four timing pairs give median and p95 for software and GL with empty actor caches, then with cache hits. Check for SwiftShader before interpreting the result. No shader or adapter enters either distribution.
