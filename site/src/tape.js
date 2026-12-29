@@ -31,6 +31,19 @@ export function record(tape, tick, input) {
   return tape
 }
 
+// Also used by local agents before accepting a command. Legacy XY values
+// may be outside the sight plane. The simulation clamps the resulting motion.
+export function validInput(input, version) {
+  return !!input && typeof input === 'object' && !Array.isArray(input) &&
+    Object.keys(input).every(key => controls.has(key)) &&
+    (!('slot' in input) || (version >= 3 && [0, 1, 2, 3].includes(input.slot))) &&
+    (!('buy' in input) || (version >= 3 && Array.isArray(input.buy) &&
+      input.buy.length >= 1 && input.buy.length <= 6 && input.buy.every(rank => [0, 1, 2].includes(rank)))) &&
+    ['fire', 'guard', 'reload', 'bomb'].every(k => typeof input[k] === 'boolean') &&
+    [input.dx, input.dy].every(n => [-1, 0, 1].includes(n)) &&
+    ((input.x === undefined && input.y === undefined) || [input.x, input.y].every(Number.isFinite))
+}
+
 export function reader(run, observe) {
   let s, row
   if (!run || typeof run.game !== 'string' || !Object.hasOwn(names, run.game))
@@ -56,23 +69,10 @@ export function reader(run, observe) {
     const [tick, input] = entry
     if (
       !Number.isInteger(tick) ||
-      !input ||
-      typeof input !== 'object' ||
-      Array.isArray(input) ||
-      Object.keys(input).some((key) => !controls.has(key)) ||
-      ('slot' in input && (version < 3 || ![0, 1, 2, 3].includes(input.slot))) ||
-      ('buy' in input &&
-        (version < 3 ||
-          !Array.isArray(input.buy) ||
-          !input.buy.length ||
-          input.buy.length > 6 ||
-          !input.buy.every((rank) => [0, 1, 2].includes(rank)) ||
-          (tick + 1 < run.ticks && run.inputs[idx + 1]?.[0] !== tick + 1))) ||
+      !validInput(input, version) ||
+      (input.buy && tick + 1 < run.ticks && run.inputs[idx + 1]?.[0] !== tick + 1) ||
       tick >= run.ticks ||
-      (idx && tick <= run.inputs[idx - 1][0]) ||
-      !['fire', 'guard', 'reload', 'bomb'].every((k) => typeof input[k] === 'boolean') ||
-      ![input.dx, input.dy].every((n) => [-1, 0, 1].includes(n)) ||
-      ((input.x !== undefined || input.y !== undefined) && ![input.x, input.y].every(Number.isFinite))
+      (idx && tick <= run.inputs[idx - 1][0])
     )
       throw Error('Invalid controls or tick order on row ' + idx)
   }
