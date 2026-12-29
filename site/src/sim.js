@@ -577,6 +577,20 @@ function incoming(s, t) {
   } else hurt(s, source, t.x, t.y)
 }
 const complete = (s, fraction) => fraction >= (s.version >= 4 ? 1 - 1e-10 : 1)
+
+// Replay the actual additions, including the earlier completion rule.
+// Kiln's mechanical slam has always used a strict threshold in every format.
+export function chargeTicks(s, charge, period, slam = false) {
+  let ticks = 0
+  while (slam ? charge < 1 : !complete(s, charge)) {
+    charge += STEP / period
+    ticks++
+  }
+  return ticks
+}
+export const slamPeriod = s => 1.36 * s.tune.windup
+export const beamPeriod = s => 1.25 * s.tune.windup
+export const echoDelay = 0.38
 function dock(s, i) {
   if (s.phase === 'ride') {
     const k = clamp(s.phaseTime / (s.stage ? 2.1 : 1.3), 0, 1)
@@ -648,7 +662,7 @@ function dock(s, i) {
       b.nextBeam = s.phaseTime + 3.8 * s.tune.windup
       s.events.push('alarm')
     }
-    if (b.slam && (b.slam += STEP / (1.36 * s.tune.windup)) >= 1) {
+    if (b.slam && (b.slam += STEP / slamPeriod(s)) >= 1) {
       b.slam = 0
       incoming(s, b)
       if (s.end) return
@@ -667,7 +681,7 @@ function dock(s, i) {
       t.charge = 0
       if (t.intent) t.intent = null
       incoming(s, t)
-      if (t.kind === 'V' || (s.act === 2 && t.side)) t.echo = 0.38
+      if (t.kind === 'V' || (s.act === 2 && t.side)) t.echo = echoDelay
       if (s.end) return
     }
   }
@@ -834,11 +848,7 @@ export function arrivals(s, beforeIntegration = false) {
       for (const hit of t.intent.lock) hits.push({ ...hit, ticks: hit.at - s.ticks })
   const beam = s.boss?.beam
   if (beam) {
-    let charge = beam.charge, ticks = 0
-    while (!complete(s, charge)) {
-      charge += STEP / (1.25 * s.tune.windup)
-      ticks++
-    }
+    const ticks = chargeTicks(s, beam.charge, beamPeriod(s))
     hits.push({ beam: true, horizontal: beam.horizontal, x: beam.x, y: beam.y, ticks })
     if (beam.twin && beam.x !== 640) hits.push({ beam: true, x: W - beam.x, ticks })
   }
@@ -910,6 +920,14 @@ function pilots(s) {
     if (t.y > 760) t.hp = 0
   }
 }
+// Test the hull centre, never the forward sight or the width of the sprite.
+export function inBeam(s, beam) {
+  const distance = beam.horizontal
+    ? Math.abs(shipY(s) - beam.y)
+    : Math.min(Math.abs(s.x - beam.x), beam.twin ? Math.abs(s.x - (W - beam.x)) : Infinity)
+  return distance < beamRadius
+}
+
 // The Citadel locks a vertical corridor. The cue stays put even if the ship moves.
 function corridor(s) {
   const b = s.boss
@@ -920,17 +938,14 @@ function corridor(s) {
   }
   const beam = b.beam
   if (!beam) return
-  beam.charge += STEP / (1.25 * s.tune.windup)
+  beam.charge += STEP / beamPeriod(s)
   if (complete(s, beam.charge)) {
     if (beam.horizontal) fx(s, 'sweep', 0, beam.y, 0.3)
     else {
       fx(s, 'beam', beam.x, 0, 0.3)
       if (beam.twin) fx(s, 'beam', 1280 - beam.x, 0, 0.3)
     }
-    const distance = beam.horizontal
-      ? Math.abs(shipY(s) - beam.y)
-      : Math.min(Math.abs(s.x - beam.x), beam.twin ? Math.abs(s.x - (1280 - beam.x)) : Infinity)
-    if (distance < beamRadius && !s.roll) {
+    if (inBeam(s, beam) && !s.roll) {
       const mirror = beam.twin && Math.abs(s.x - (W - beam.x)) < Math.abs(s.x - beam.x)
       hurt(s, beam.horizontal ? 'sweep' : 'beam', mirror ? W - beam.x : beam.x, beam.y)
     } else s.dodged++
