@@ -3,6 +3,7 @@ import { create, step, summary, presets, names } from '../site/src/sim.js'
 import { maxHP, capacity, credits } from '../site/src/arsenal.js'
 import { reader, record } from '../site/src/tape.js'
 import { compare, inspect } from '../site/src/inspect.js'
+import { drum, pressure } from '../site/src/pump.js'
 
 let seed = 1983
 function random(n) {
@@ -13,7 +14,7 @@ const start = Number(Bun.argv[2] ?? 0)
 const version = Bun.argv[3] == null ? undefined : Number(Bun.argv[3])
 const totals = {}
 for (let j = 0; j < 1000; j++) {
-  const game = Object.keys(names)[j % 2]
+  const game = version === 6 ? 'pier' : Object.keys(names)[j % 2]
   const state = create(game, Object.keys(presets)[j % 3], start, version)
   let tape = [],
     input
@@ -44,6 +45,11 @@ for (let j = 0; j < 1000; j++) {
       }
       if (input.x == null && random(3))
         Object.assign(input, { x: t?.x ?? random(1280), y: t?.y ?? random(720) })
+      // Drive the pressure branch often without changing the older seeds.
+      if (pressure(state) && j % 5) {
+        const aim = pressure(state) === 'primed' && j % 2 ? drum : state.targets.find(t => t.kind === 'X' && t.hp)
+        if (aim) Object.assign(input, { x: aim.x, y: aim.y, fire: true, guard: false })
+      }
       tape = record(tape, state.ticks, input)
       change += input.buy ? 1 : 1 + random(90)
     }
@@ -86,5 +92,7 @@ for (let j = 0; j < 1000; j++) {
   assert.equal(delta.first.position, state.ticks)
   const key = game + ' / ' + expected.outcome
   totals[key] = (totals[key] || 0) + 1
+  if (state.pump) for (const [event, tick] of Object.entries(state.pump))
+    if (tick) totals[event] = (totals[event] || 0) + 1
 }
 console.log('1,000 seeded recordings matched after JSON round trip and seeking', totals)

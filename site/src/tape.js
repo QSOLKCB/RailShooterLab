@@ -1,6 +1,7 @@
 // A new row starts at the zero-based tick where the controls changed.
 // Keeping inputs instead of screenshots lets the two games share a scrubber.
 import { step, create, names, presets, summary } from './sim.js'
+import { supportsPump } from './pump.js'
 
 export const speeds = [70, 85, 100, 115, 130]
 export const maxTicks = 72_000
@@ -38,10 +39,12 @@ export function reader(run, observe) {
     throw Error('Unknown difficulty preset.')
   if (!speeds.includes(run.speed)) throw Error('Unsupported game speed.')
   if (!['railshooterlab.run/1', 'railshooterlab.run/2', 'railshooterlab.run/3',
-    'railshooterlab.run/4', 'railshooterlab.run/5'].includes(run.format))
-    throw Error('Expected Run JSON v1–5. Stats and event exports cannot be replayed.')
+    'railshooterlab.run/4', 'railshooterlab.run/5', 'railshooterlab.run/6'].includes(run.format))
+    throw Error('Expected Run JSON v1–6. Stats and event exports cannot be replayed.')
   const version = Number(run.format.at(-1))
   if (version === 5 && run.tactics !== 'coordinated') throw Error('Expected coordinated tactics for run/5.')
+  if (version === 6 && (run.scenery !== 'pump-station' || !supportsPump(run.game, run.start)))
+    throw Error('Expected Pump Station demolition in Pier Zero, full campaign or Act II.')
   if (version === 1 ? Object.hasOwn(run, 'start') : ![0, 3, 6].includes(run.start))
     throw Error('Invalid route for this recording version.')
   if (!Number.isInteger(run.ticks) || run.ticks < 1 || run.ticks > maxTicks)
