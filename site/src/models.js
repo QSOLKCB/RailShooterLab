@@ -194,12 +194,20 @@ export function player(c, s, reduced) {
   )
   for (const d of pair) {
     const [x, y] = mount(38 * d, -87, a)
-    const tail = reduced ? 72 : 83 + Math.sin(s.time * 70) * 10
+    // Deflect the exhaust against the turn. The outboard motor burns
+    // longer. Both nozzles stay on the same projected mesh as the guns.
+    const turn = reduced ? 0 : s.bank
+    const thrust = Math.max(0, -turn * d)
+    const tail = reduced ? 66 : 71 + 30 * thrust + 5 * Math.sin(s.time * 41 + d)
     at(c, x, y)
-    glow(c, 0, 26, 57, '#168effcf')
-    poly(c, '#13acff97', -18, 0, 0, tail * 1.88, 18, 0)
-    poly(c, blue, -11, 0, 0, tail, 11, 0)
-    poly(c, white, -7, 0, 0, tail * 0.6, 7, 0)
+    glow(c, 0, 24, 51 + thrust * 9, '#168effcf')
+    const offset = -turn * 49
+    poly(c, '#1898ff85', -18, 0, offset * 0.27 - 12, tail * 0.7, offset, tail * 1.64,
+      offset * 0.27 + 12, tail * 0.7, 18, 0)
+    for (const side of pair)
+      line(c, '#70ecff9c', 2, side * 16, 8, offset * 0.29 + side * 10, tail * 0.75, offset * 0.86, tail * 1.45)
+    poly(c, blue, -12, 0, offset * 0.45, tail, 12, 0)
+    poly(c, white, -7, 0, offset * 0.16, tail * 0.6, 7, 0)
     c.restore()
   }
   const size = (512 * 640) / 1060

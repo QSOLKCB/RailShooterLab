@@ -5,7 +5,7 @@ import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
 import { explosion, sparksPerBlast, spill } from './blast.js'
 import { pressure } from './pump.js'
-import { drawOrbit, orbitActors, alerts, hullStatus } from './orbit.js'
+import { drawOrbit, orbitActors, alerts, hullStatus, heading } from './orbit.js'
 import {
   at,
   arc,
@@ -162,7 +162,7 @@ function loadout(c, s, pier) {
     text(c, active.join('  '), 168, 610, 17, '#ffe176', 'center', true)
   }
 }
-function hud(c, s, pier, mouse, reduced) {
+function hud(c, s, pier, mouse, reduced, input) {
   const tint = pier ? '#ff8547' : blue
   const stage = stages(s)[s.stage]
   box(c, 0, 0, W, 115, ramp(c, 0, 115, '#050815e6', '#05081500'))
@@ -209,7 +209,12 @@ function hud(c, s, pier, mouse, reduced) {
     text(c, s.pump ? 'DEMOLITION' : 'TRIAL', x, y + 25, 20, '#ffde7b', 'center', true)
   }
   panel(c, 1008, 22, 207, 62, dark, tint)
-  text(c, pier ? 'TIME' : 'WAVE', 1022, 62, 19, '#ccd4e4', 'left', true)
+  const formation = !pier && !s.boss && !s.end && s.route
+  if (formation) {
+    text(c, (s.reserves ? 'RESERVE ' + s.reserves + ' · ' : '') + s.route.toUpperCase(),
+      1112, 45, 17, s.reserves ? '#ffcf70' : blue, 'center', true)
+  }
+  text(c, pier ? 'TIME' : 'WAVE', 1022, formation ? 71 : 62, 19, '#ccd4e4', 'left', true)
   const main = pier
     ? s.clock.toFixed(1)
     : s.boss
@@ -219,7 +224,7 @@ function hud(c, s, pier, mouse, reduced) {
         : s.reserves
           ? 'EXTRA'
           : s.act * 8 + s.wave + ' / 24'
-  text(c, main, 1196, 65, 29, pier && s.clock < 10 ? hot : white, 'right')
+  text(c, main, 1196, formation ? 72 : 65, formation ? 24 : 29, pier && s.clock < 10 ? hot : white, 'right')
   panel(c, 27, 628, 282, 65, dark, tint)
   text(c, pier ? 'ARMOUR' : 'HULL', 44, 654, 18, white, 'left', true)
   if (s.arsenal) loadout(c, s, pier)
@@ -239,7 +244,7 @@ function hud(c, s, pier, mouse, reduced) {
     panel(c, 600, 655, 258, 38, dark, tint)
     text(
       c,
-      s.cooldown ? 'ROLL   ' + s.cooldown.toFixed(1) + 's' : 'ROLL READY',
+      s.cooldown ? 'ROLL   ' + (Math.max(1, Math.ceil(s.cooldown * 10 - 1e-10)) / 10).toFixed(1) + 's' : 'ROLL READY',
       729,
       681,
       19,
@@ -284,6 +289,7 @@ function hud(c, s, pier, mouse, reduced) {
       arc(c, aim.x, aim.y - aim.r * 0.85, 17, '#ffe685', 3)
     }
     const color = aim?.kind === 'valve' ? blue : aim?.kind === '+' ? '#4fffc8' : aim ? '#ff5a30' : pier ? white : blue
+    if (!pier) heading(c, s, input)
     if (mouse) return
     const r = (pier ? 19 : 25) + (reduced ? 0 : s.kick * 54)
     arc(c, x, y, r, ink, 5)
@@ -343,11 +349,11 @@ export function renderSample(c, s, reduced) {
   c.restore()
 }
 
-export function render(c, s, shake = true, mouse = false, reduced = false) {
+export function render(c, s, shake = true, mouse = false, reduced = false, input) {
   scene(c, s, shake, reduced)
   const pier = s.game === 'pier'
   const danger = !pier && alerts(c, s, reduced)
-  hud(c, s, pier, mouse, reduced)
+  hud(c, s, pier, mouse, reduced, input)
   if (!pier) hullStatus(c, s, danger)
   c.restore()
 }
