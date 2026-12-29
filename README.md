@@ -111,6 +111,18 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 | Roll | Right click | Shift | Roll |
 | Nova | X on keyboard | X | Nova |
 
+## The Six Guardians
+
+Watch the letters on the emitters. **A** and **B** stay with their guns as they orbit. Act II adds **C** above the core. Each break cuts a lit connection and crosses out a letter. When the lock opens, shoot the exposed core. A charging shockwave or beam can still land after the shield drops.
+
+The attack clock shows game seconds. In Pier Zero, **Take cover** changes to **Hold cover** once you are low enough to block. Stay down for Icebreaker’s second shot. In Starwake, move the hull dot out of the marked lane or roll through impact. **Outside beam** applies only to the beam. Keep watching for bolts.
+
+1. Open **Review → Six Guardians** and pick a boss. Use **Last lock**, **Core open** and **Core hit** to step through the shield break in a full recorded run.
+2. Pick **Icebreaker → Compare defence +1 tick**. Both pilots see the first shot. At tick 8,132 only A has ducked far enough to block the second. Jump to **Defence**, step once and play at ⅒× to see why.
+3. Open **Guardian timeline** on your own recording to find emitter losses, warnings, impacts and interrupted attacks. **Inspect** shows the countdown in ticks. Enable **Sound** for the recorded cues or save **Events JSON** for local analysis.
+
+See [the six comparisons and matched frames](docs/RSL-R008.md). All examples work offline.
+
 ## Try coordinated attacks
 
 Choose **Lab settings → Playtest → Coordinated trial** before starting either expanded campaign. Look for **TRIAL** in play. The trial has separate best scores. Reloading the page or selecting **Original** restores **Standard**.

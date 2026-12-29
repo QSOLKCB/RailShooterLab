@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns. RSL-R007 adds positional sound, warning priority and a local cue sheet.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns. RSL-R007 adds positional sound, warning priority and a local cue sheet. RSL-R008 adds six recorded boss encounters, visible attack deadlines and a shield timeline.
 
 ### First · Compare two runs in Review
 
@@ -34,7 +34,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Audio · RSL-R007** — [The Sound of Combat](docs/RSL-R007.md) compares Classic and a local Demolab adaptation on the same inputs. In Review → Sound check, Swift and the left sentry start together at tick 214. Ducking reduced competing audio by 6.07 dB RMS over the first 100 ms in this example. Mute, pause, seek and WAV checks passed in headless Chromium. Test whether players hear and locate the warning on physical speakers and headphones.
 
-**Next experiment · RSL-R008** — Start The Six Guardians with a recording of each boss. Compare the last shielded volley with the first vulnerable tick. Check emitter loss, warning shapes, sound, phase changes and final-hit timing on the same inputs before adjusting an encounter.
+**Bosses · RSL-R008** — [The Six Guardians](docs/RSL-R008.md) follows each emitter through the last shielded volley, core exposure, first damage and final hit. Compare a defence one tick late on all six bosses. Kiln Walker’s shockwave lands after its shield breaks. The Citadel’s last beam is interrupted by the final hit. Existing rules and recordings retain their timing.
+
+**Next experiment · RSL-R009** — Start The Flight Envelope with the recorded Starwake sweeps and formations. Compare hull and sight movement, banking, projectile visibility and escape routes on the same inputs, with and without reduced motion. Measure time outside the marked bands and damage before proposing steering changes.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -60,7 +62,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005, RSL-R006 and RSL-R007 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R008 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005, RSL-R006, RSL-R007 and RSL-R008 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R009 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
@@ -70,7 +72,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R005 — THE VISUAL OFFENSIVE | [Implemented](docs/RSL-R005.md) · Environment geometry, depth, lighting, reflections, shadows, particles and explosions. Acceleration remains a benchmark experiment. |
 | RSL-R006 — THE ARMOURY | [Implemented](docs/RSL-R006.md) · Eight Foundry finishes, projected firing points, animated previews and mod comparisons. Human balance checks remain open. |
 | RSL-R007 — THE SOUND OF COMBAT | [Implemented](docs/RSL-R007.md) · Demolab synthesis techniques, environmental effects, adaptive stereo and deterministic offline rendering. Physical listening tests remain open. |
-| RSL-R008 — THE SIX GUARDIANS | Distinguish the six bosses, clarify attack warnings and improve phases and encounters. |
+| RSL-R008 — THE SIX GUARDIANS | [Implemented](docs/RSL-R008.md) · Six distinct silhouettes, emitter and core states, attack clocks, phase navigation and six one-tick defence comparisons. |
 | RSL-R009 — THE FLIGHT ENVELOPE | Refine steering, banking, formations, projectile visibility, hazards and flight presentation. |
 | RSL-R010 — THE ARCADE CABINET | Improve mouse, keyboard, touch and gamepad operation. Investigate calibrated light guns, fullscreen, accessibility and local cabinets. |
 | RSL-R011 — THE AGENT WORKBENCH | Develop versioned JSON interfaces, pilots, headless trials, replay inspection, SDK documentation and justified Rust CLI integration. |
@@ -86,4 +88,5 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 - Human judgement of upgrade choices and difficulty remains outstanding.
 - Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark.
 - The [sound checks](docs/CHECKS.md#rsl-r007-qualification) verify offline PCM bytes. Live Web Audio scheduling, device resampling, slow playback and interruptions can change output. Check gaps on slow devices, stereo direction, mono clarity and listening fatigue during long bursts. Classic retains its random noise and has no deterministic export.
+- Repeat the [guardian checks](docs/CHECKS.md#rsl-r008-qualification) on small physical screens and low-power hardware. Test whether players can recognise the second shot, read both overlapping timers, track the rotating guns and clear mirrored beams with audio muted. Measure missed warnings, reaction time and paired Review performance before retuning attacks. Synthetic clears leave human fairness open.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

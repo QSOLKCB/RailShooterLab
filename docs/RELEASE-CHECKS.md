@@ -74,3 +74,7 @@ The original evidence above remains the Double Feature release record. [RSL-R001
 [The Sound of Combat](RSL-R007.md) adds local stereo and mono effects, a Classic comparison and verified offline WAV rendering. Against the PR #8 merge, 84 complete pilot recordings and all three 24-seed sweeps matched byte for byte. Expert Osprey remained at 13/24 basic and 24/24 defensive clears. Recording formats 1–6 retain their rules.
 
 The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM and measured competing audio during the first Swift burst. Headless Chromium covered interruption, mute, pause and seek. Hearing the warning, identifying its direction and recovering after physical output changes still need listening tests. These are development results. The v1.0.0 evidence above remains unchanged.
+
+## RSL-R008 · Development checks
+
+[The Six Guardians](RSL-R008.md) adds visible boss phases and six one-tick comparisons. Both the PR #9 merge and this build verified the two full tours and all twelve comparison recordings. The 84 pilot recordings and three balance sweeps matched the merge byte for byte. Standard Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. No combat rules or release thresholds changed. The headless timings leave physical frame pacing, legibility, listening and human reactions for separate qualification.

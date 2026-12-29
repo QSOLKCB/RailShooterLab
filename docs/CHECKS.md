@@ -273,3 +273,36 @@ RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/sound
 - [Mixer probes](../tests/mix.js) give signed PCM peaks, individual samples at the ceiling, left and right RMS in dBFS, counts and SHA-256 per clip. Timings in milliseconds are median, p95, p99 and maximum for 1,500 two-tick calls per window. Repeat on an idle host for performance comparisons.
 - [Sound tests](../tests/sound.test.js) check pan, overlapping shots, warning priority, the valve boundary, hashes, arbitrary cut points, legacy cue order and final tails. Compare the [render hashes](RSL-R007.md#offline-renders) exactly. The [Web Audio check](../tests/sound-render.js) uses a separate floating-point tolerance.
 - Open **Review → Sound check** and enable **Sound**. Play through tick 214 from the switch. Compare Combat, No ducking and Classic. Press M, pause, scrub, switch lanes in Pump Station and try the standalone file offline. Confirm the WAV is independent of speaker volume. Save listening notes separately from generated sample measurements.
+
+## RSL-R008 qualification
+
+Follow the Chromium setup above. Run the regular regression suite, then use a fresh directory for these synthetic recordings. Both builds can read them. The archived source also supplies the earlier renderer for [matched screenshots](RSL-R008.md#matched-frames) and timings.
+
+```sh
+set -e
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive 45e2c8b6683e03cb2123414813a2b5e3ffa8e4f4 | tar -x -C "$out/base"
+bun test tests/guardians.test.js
+bun tools/build.js
+for game in pier star; do
+  bun tools/example.js guardians "$game" > "$out/$game.json"
+  bun tools/replay.js "$out/$game.json"
+  (cd "$out/base" && bun tools/replay.js "$out/$game.json")
+done
+for boss in warden kiln icebreaker citadel parallax eclipse; do
+  for lane in A B; do
+    file="$out/$boss-$lane.json"
+    bun tools/example.js "$boss" "$lane" > "$file"
+    bun tools/replay.js "$file" > "$file.current"
+    (cd "$out/base" && bun tools/replay.js "$file") > "$file.base"
+    cmp "$file.base" "$file.current"
+  done
+done
+RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/guardians.py
+RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/benchmark.py > "$out/frames.json"
+```
+
+- [Timing tests](../tests/guardians.test.js) check each port, shield, first damaging shot, final hit, sound cue and last successful defence. They include defeats, interrupted attacks, a gun overlapping the shockwave, legacy unlocks and the exact edge of both Eclipse bands.
+- [Browser checks](../tests/guardians.py) compare decoded game states and lossless canvas output on rewind, then exercise the menu on a project path and offline file. Without `RSL_COMPARE` they skip the previous renderer. Look for `guardian-*.webp` in `build/browser-checks/`. The WebP sheets are for inspection.
+- In **Review → Six Guardians**, compare Icebreaker, then open the two Citadel files. Expand **Guardian timeline**, switch lanes and compare the second beam with the third. Check that the third warning has **Stopped** and no **Impact**. Export **Events JSON** and compare `recordings[].encounters` with [the report](RSL-R008.md). Keep personal recordings local.
