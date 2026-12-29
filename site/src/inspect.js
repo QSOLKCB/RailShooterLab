@@ -1,5 +1,5 @@
 import { equipped, tracks } from './arsenal.js'
-import { stages, shipY, protectedByCover } from './sim.js'
+import { stages, shipY, protectedByCover, aiming, landing } from './sim.js'
 import { reader, verify } from './tape.js'
 
 // Inputs address intervals [n,n+1). Events and differences address the
@@ -18,7 +18,7 @@ export function inputAt(run, tick) {
 export function inspect(run) {
   const events = [], sounds = []
   let previous = {}, priorBolts = []
-  const launches = new WeakMap()
+  const launches = new WeakMap(), tracking = new WeakSet()
   const seek = verify(run, (s, i) => {
     const tick = s.ticks
     const add = (kind, label, data) => events.push({ tick, kind, label, ...data })
@@ -28,18 +28,25 @@ export function inspect(run) {
     if (s.boss && s.boss.shields !== previous.shields)
       add('phase', s.boss.shields ? 'Emitters ×' + s.boss.shields : 'Core exposed')
     if (!s.boss && previous.shields != null) add('phase', 'Boss destroyed')
-    if (s.events.includes('alarm')) add('warning', s.game === 'pier' ? 'Shockwave' : 'Lane locked')
+    if (s.events.includes('alarm')) {
+      if (s.game === 'pier') add('warning', 'Shockwave')
+      else add('warning', 'Lane locked', { ...s.boss?.beam })
+    }
     for (const t of s.targets) {
       if (!t.hp || t.age < 0 || t.neutral || t.shielded) continue
       if (t.charge > 0 && t.charge <= 1 / 120 / t.period)
         add('warning', t.kind + ' charging', { x: t.x, y: t.y })
-      if (t.shot != null && t.shot - t.age < 0.65 && t.shot - t.age + 1 / 120 >= 0.65)
-        add('warning', t.kind + ' aiming')
+      if (aiming(s, t)) {
+        if (!tracking.has(t)) add('warning', t.kind + ' aiming', { x: t.x, y: t.y })
+        tracking.add(t)
+      } else tracking.delete(t)
     }
     for (const b of s.bolts) {
       if (launches.has(b)) continue
       launches.set(b, tick)
-      add('attack', b.mine ? 'Mine launched' : 'Bolt launched', { x: b.x, y: b.y, tx: b.tx, ty: b.ty })
+      add('attack', b.mine ? 'Mine launched' : 'Bolt launched', {
+        source: b.source, x: b.ox, y: b.oy, tx: b.tx, ty: b.ty, landing: landing(s, b),
+      })
     }
     for (const b of priorBolts) {
       if (b.p >= (s.version === 4 ? 1 - 1e-10 : 1))
@@ -48,23 +55,30 @@ export function inspect(run) {
         })
     }
     priorBolts = s.bolts.slice()
-    let plate = false
+    const contacts = []
     for (const e of s.effects) {
       if (e.life !== e.max) continue
       if (e.kind === 'incoming') add('attack', 'Incoming shot', { x: e.x, y: e.y })
       if (e.kind === 'beam' || e.kind === 'sweep') add('attack', 'Beam impact', { x: e.x, y: e.y })
-      if (e.text === 'AIM HIGH') plate = true
+      if (e.kind === 'contact') contacts.push({ result: e.result, x: e.x, y: e.y })
+      if (e.kind === 'rupture') add('fuel', 'Fuel cell ruptured', { x: e.x, y: e.y })
+      if (e.kind === 'defence') {
+        const origin = { source: e.source, x: e.x, y: e.y, playerX: e.playerX, playerY: e.playerY }
+        if (e.result === 'damage') add('damage', 'Damage · ' + s.hp + ' HP left', origin)
+        else add('block', e.result === 'cover' ? 'Cover blocked fire' : 'Shield absorbed hit', origin)
+      }
     }
     if (s.shots > (previous.shots ?? 0)) {
-      add('shot', s.arsenal ? equipped(s).name : 'Original kit', { x: s.x, y: s.y })
-      if (s.hits > (previous.hits ?? 0)) add('hit', 'Hit')
-      else if (!plate) add('miss', 'Miss')
-      if (plate) add('plate', 'Plate stopped shot')
+      add('shot', s.arsenal ? equipped(s).name : 'Original kit', { x: s.x, y: s.y, contacts })
+      if (contacts.some(e => e.result === 'plate')) add('plate', 'Plate stopped shot')
+      if (contacts.some(e => e.result === 'locked')) add('locked', 'Core locked')
+      if (contacts.some(e => e.result === 'miss')) add('miss', 'Miss')
+      if (s.hits > (previous.hits ?? 0)) {
+        const legacy = s.version < 4 && contacts.every(e => e.result === 'plate')
+        add('hit', legacy ? 'Legacy plate credit' : 'Hit')
+      }
       if (s.critical > (previous.critical ?? 0)) add('optic', 'Optic hit')
     }
-    if (s.damage > (previous.damage ?? 0)) add('damage', 'Damage · ' + s.hp + ' HP left')
-    if (s.blocked > (previous.blocked ?? 0)) add('block', 'Cover blocked fire')
-    if (previous.shield && !s.shield) add('block', 'Shield absorbed hit')
     if (s.dodged > (previous.dodged ?? 0)) add('dodge', 'Evaded')
     if (s.game === 'pier') {
       if (s.cover && !previous.cover) add('cover', 'Ducking')
@@ -84,9 +98,9 @@ export function inspect(run) {
     if (s.events.includes('select')) add('weapon', equipped(s).name)
     for (const rank of i.buy ?? []) add('upgrade', tracks[s.game][rank][0])
     if (s.end) add('end', s.end.reason)
-    const { stage, shots, hits, critical, damage, blocked, shield, dodged, cover, reload,
+    const { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups } = s
-    previous = { stage, shots, hits, critical, damage, blocked, shield, dodged, cover, reload,
+    previous = { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups, guard: i.guard, shields: s.boss?.shields }
   })
   return { run, seek, events, sounds }

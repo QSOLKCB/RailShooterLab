@@ -56,3 +56,5 @@ The automated pilot still favours Swift for speed and Puffin for forgiving splas
 ## Follow-up after v1.0.0
 
 The original evidence above remains the Double Feature release record. [RSL-R001](RSL-R001.md) repeats the version 4 sweep from the archived baseline and the refinement branch, including the 13/24 and 24/24 Osprey Expert results. A separate holdout set, replay comparison checks and headless measurements are listed there. The proposed v1.1.0 programme still requires human and physical device qualification.
+
+[RSL-R002](RSL-R002.md) compares the impact and warning changes with the PR #3 merge. Both full pilot recordings, the aggregate balance sweep and the individual holdout rows matched. The schedule trial remains confined to tests.

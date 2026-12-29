@@ -65,10 +65,12 @@ Choose **Armoury** on either poster to preview the four weapons and pick a start
 
 ![Pier Zero at the Breakwater](docs/pier.webp)
 
-Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. **Exposed** means cover has yet to cross the blocking threshold or you are rising. A gold ring and high chirp mark an optic hit, two bars mark a plate impact and short side dashes mark a miss. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
+Clear three waves at each regular stop. A full warning ring means the enemy fires. Take cover to block the shot and refill the magazine. **Exposed** means cover has yet to cross the blocking threshold or you are rising. Each stop adds ten seconds and restores up to two armour points in the full campaign. Each new act starts with at least the preset’s initial time allowance.
+
+**Reading a shot** · White cuts mark a hit. A gold diamond and rising chirp confirm an optic. A bracket and metallic clank mean the plate stopped the round. Two short dashes and a low tick mean a miss. A padlock means the core is shielded. Marks stay at the point of contact when you move your sight. The badge under your score distinguishes cover, a spent shield and lost armour.
 
 - Shoot the glowing optic for two extra damage. **Marksmen** aim a laser and fire early. A **riot unit** blocks ordinary body shots until its shield opens. Aim at the highlighted optic when the plate is closed. A shot that only strikes the plate gets no hit credit. On the firing tick, a lethal shot stops the incoming attack.
-- Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers and enemies still waiting to appear.
+- Stay down for the **VTOL**’s second shot, 0.38 seconds after the first. Spare the teal couriers. A direct hit costs four seconds and up to 500 points. Fuel blasts spare couriers and enemies still waiting to appear. In the first wave at Pump Station, the ruptured tank collapses into a spent base. It is safe as soon as it bursts.
 - Destroy both guns on **The Warden**. **Kiln Walker** has a third gun above its core. Duck through its shockwave. **Icebreaker**’s paired cannons orbit the core and fire twice.
 
 ![Casting Floor in the foundry](docs/foundry.webp)
@@ -81,6 +83,8 @@ Clear three waves at each regular stop. A full warning ring means the enemy fire
 
 The last round automatically sends you into cover to reload. The clock keeps running while you hide. Mouse aim uses a centred browser cursor. Recoil moves the weapon, and camera shake moves the scenery. Targets and hit tests stay aligned with the cursor.
 
+In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced**. Reduced motion overrides camera shake, suppresses recoil and roll spin, and tones down blasts and damage flashes. It keeps attack timers, aim, steering and roll protection intact. Review uses the same preference with shake and sound off.
+
 ## Starwake
 
 ![Chase view above the planet in Blue Orbit](docs/star.webp)
@@ -89,10 +93,12 @@ Fly through 24 scheduled formations across ten flight patterns. Each act has 40 
 
 Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0.54 seconds of protection. The small point on the hull marks its collision centre during incoming fire. Green rings repair up to two hull points. A nova clears incoming projectiles and damages exposed targets.
 
-- **Lancers** bracket your position with two bolts. **Bombers** send a slow mine between faster shots. **Darts** weave across their formation and take one hit.
-- **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** also targets your mirror position across the screen. Leave the marked bands before they flash, then break the emitters to expose the core.
+- **Lancers** show two wedges while tracking. **Bombers** add a round mine between the wedges. At launch their landing rings lock in place. A second ring marks the slow mine. If a bolt would reach your current position after protection expires, the hull can show **EVADE** even during a roll. **Darts** weave across their formation and take one hit.
+- **The Citadel** locks a vertical lane. **Parallax** marks your altitude, so climb or dive. **Eclipse** marks the original lane with slashes and its mirror with chevrons. The edges show the danger zone and fill as the beam charges. Leave the marked bands before they flash, then break the emitters to expose the core.
 
-![A double lane attack during Eclipse](docs/eclipse.webp)
+![The Starwake hull and sight between two Eclipse danger bands](docs/impact/eclipse.webp)
+
+[The Art of Impact](docs/RSL-R002.md) compares the same shots and warnings before and after this refinement.
 
 | Action | Mouse | Keyboard | Touch |
 | --- | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** The first milestone is implemented on the RSL-R001 branch. The remaining priorities are proposals for Pier Zero and Starwake.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 adds combat feedback and measures one proposed schedule change in a test harness.
 
 ### First · Compare two runs in Review
 
@@ -13,14 +13,18 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 [The deciding tick](docs/RSL-R001.md) documents the implementation, including the generated examples, a Pages-style local subpath and the disconnected standalone HTML. Personal recordings remain local. The existing published release stays at v1.0.0 until a separate release decision.
 
-### Next · Make enemy decisions and weapon feedback readable
+### Second · Make enemy decisions and weapon feedback readable
 
-| Encounter | Proposed change | Check it on the same inputs |
+| Encounter | Refinement goal | Check it on the same inputs |
 | --- | --- | --- |
 | Pier Zero · Riot unit | Distinguish a blocked plate, an optic hit and a miss through shape and sound. | Shoot on both sides of the opening tick. Only damaging hits count towards accuracy. Check the pointer at the centre and corners during recoil, resizing and camera shake. |
 | Pier Zero · Act II fuel | Give scenery an intact, damaged and spent state. Start with one fuel cell and keep debris cosmetic. | Trigger the blast while the VTOL is waiting to appear. A spent cell cannot explode again. Couriers stay safe from splash damage. |
 | Starwake · Lancers and Bombers | Try spacing attack decisions to avoid overlapping warnings. Lock the chosen lane once it is announced. | Save the minimum escape gap, warning duration, damage and time unable to fire. Test a roll on either side of the safe window and check that departing ships stop firing. |
 | Starwake · Eclipse | Give each mirrored danger band a distinct shape and pulse. | Follow the ship and sight separately. The beam must land where indicated. Try reduced motion and muted audio. |
+
+[The Art of Impact](docs/RSL-R002.md) covers the riot opening boundary, impact sounds and shapes, a cosmetic rupture on the one-hit tank, recorded attack origins, recoil, reduced motion and locked Starwake warnings. Tracking precedes launch. From launch the landing markers stay fixed. Tests include both sides of a protection boundary and both Eclipse bands.
+
+**Next experiment · RSL-R003** — The [spacing trial](tests/spacing.js) reduced simultaneous Lancer and Bomber warnings but shrank the minimum horizontal gap on 8 of 15 paired paths. Expert still had overlapping warnings and some ships departed before firing. Leave the campaign schedule unchanged. Compare coordinated attacks with reachable escape routes and human reactions before adopting a timing change.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -46,11 +50,11 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 covers the first milestone. The following missions remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001 and RSL-R002 are implemented in this source tree. RSL-R003 onwards remain proposals alongside the experiments above.
 
-| Mission | Proposed work |
+| Mission | Work |
 | --- | --- |
-| RSL-R002 — THE ART OF IMPACT | Refine hit confirmation, recoil, weapon presentation, environmental reactions, directional damage and reduced motion. |
+| RSL-R002 — THE ART OF IMPACT | [Implemented](docs/RSL-R002.md) · Hit confirmation, recoil, weapon presentation, environmental reactions, directional damage and reduced motion. |
 | RSL-R003 — THE THINKING ENEMY | Study coordinated decisions, formation spacing, defensive reactions, tactics and difficulty timing. |
 | RSL-R004 — CONTROLLED DEMOLITION | Develop deterministic scenery damage, procedural debris, controlled chain reactions and interactive cover. |
 | RSL-R005 — THE VISUAL OFFENSIVE | Improve environment geometry, atmospheric depth, lighting, reflections, shadows, particles and explosions. Benchmark optional acceleration. |
@@ -62,9 +66,10 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R011 — THE AGENT WORKBENCH | Develop versioned JSON interfaces, pilots, headless trials, replay inspection, SDK documentation and justified Rust CLI integration. |
 | RSL-R012 — THE FINAL QUALIFICATION | Complete human balance studies, adversarial checks, visual regression, benchmarking, device playtests, documentation and release preparation. |
 
-## Open qualification after RSL-R001
+## Open qualification after RSL-R002
 
 - Physical mouse and touchscreen latency, browser zoom, interrupted touch on real phones, speaker and headphone output, real device audio recovery, Firefox, Safari, low-power CPUs and integrated GPU frame pacing still need independent checks. Headless Chromium covered DPR and fullscreen transitions.
+- Compare full and reduced motion with sound off on physical phones and desktop displays. Check whether players recognise the plate, exposed optic, mirrored warning and expiring roll during overlapping fire. The new cues have only been checked in automated runs and frame captures. The spacing experiment has no recording format or live gameplay path.
 - Human judgement of attack readability, dense escape routes, upgrade choices and difficulty is outstanding. No new attack scheduling, balance rules or destruction model was approved by these trials. The one-hit Act II tank has no persistent intermediate damage state.
 - Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark. The event log records simulation cues. Sample-identical mixing and a full deterministic audio renderer remain future experiments.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

@@ -57,7 +57,7 @@ function metadata(run) {
     run.seconds + ' s', '✓ ' + run.outcome + ' · ' + run.score + ' pts'].join('  /  ')
 }
 
-export function setupReview(done) {
+export function setupReview(done, reduced) {
   const root = $('review'), slider = $('position'), sync = $('sync')
   const byTick = new Map()
   let lanes = [], diff, generation = 0, frame = 0, events = [], filtered = []
@@ -71,7 +71,7 @@ export function setupReview(done) {
   }
   function drawLane(l) {
     const s = l.state
-    render(l.context, s, false)
+    render(l.context, s, false, false, reduced())
     if ($('overlay').checked) overlay(l.context, s)
     l.telemetry.textContent = describe(s)
     l.detail.hidden = !$('overlay').checked
@@ -199,7 +199,7 @@ export function setupReview(done) {
         k + ' ' + lanes[0].run[k] + ' → ' + lanes[1].run[k]).join(' / ') : 'Identical final summaries'
     }
     jumpButton('jumps', 'First damage', events.find(e => e.kind === 'damage')?.tick)
-    jumpButton('jumps', 'First miss', events.find(e => e.kind === 'miss' || (e.kind === 'plate' &&
+    jumpButton('jumps', 'First miss', events.find(e => e.kind === 'miss' || e.kind === 'locked' || (e.kind === 'plate' &&
       !byTick.get(e.tick).some(other => other.lane === e.lane && other.kind === 'hit')))?.tick)
     for (const e of events.filter(e => e.kind === 'boss')) jumpButton('jumps', e.lane + ' ' + e.label, e.tick)
     draw(current())

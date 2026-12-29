@@ -19,7 +19,7 @@ import {
   white,
   TAU,
 } from './paint.js'
-import { clamp, shipY, landing, boltRadius, beamRadius } from './sim.js'
+import { clamp, STEP, shipY, aiming, landing, boltRadius, beamRadius } from './sim.js'
 
 const r = seed(123)
 const field = Array.from({ length: 116 }, (_, id) => ({ id, a: r() * TAU, d: r(), depth: r() * 120 }))
@@ -147,12 +147,13 @@ function route(c, s) {
   box(c, 0, 420, 1280, 320, ramp(c, 420, 320, '#060c1e00', '#060b23a8'))
 }
 const steel = '#788dae'
-function interceptor(c, s) {
+function interceptor(c, s, reduced) {
   at(c, s.x, shipY(s))
-  player(c, s)
+  player(c, s, reduced)
   if (s.roll || s.safe > 0.75) {
-    arc(c, 0, 0, 106, '#84faff', 3, 0.68, s.time * 16)
-    arc(c, 0, 0, 120, '#18e2ff88', 10, 0.44, s.time * -16)
+    const turn = reduced ? 0 : s.time * 16
+    arc(c, 0, 0, 106, '#84faff', 3, 0.68, turn)
+    arc(c, 0, 0, 120, '#18e2ff88', 10, 0.44, -turn)
     glow(c, 0, 0, 126, '#69ffff80')
   }
   c.restore()
@@ -160,9 +161,26 @@ function interceptor(c, s) {
 function attacker(c, t) {
   at(c, t.x, t.y, t.r / 46, 0.32 * Math.sin(t.age * 2 + t.slot))
   bandit(c, t)
-  if (t.shot - t.age < 0.65) {
-    arc(c, 0, 0, 54, '#ff6438', 3, 1 - (t.shot - t.age) / 0.65)
-    glow(c, 0, 0, 51, '#ff4933')
+  c.restore()
+}
+function windup(c, t) {
+  const fraction = 1 - (t.shot - t.age) / 0.65
+  const color = t.kind === 'bomber' ? '#ffadfb' : '#ff8150'
+  const radius = Math.max(30, t.r + 9)
+  at(c, t.x, t.y)
+  arc(c, 0, 0, radius, '#14091fbf', 7)
+  arc(c, 0, 0, radius, color, 4, fraction)
+  // Forked salvo vs. a central mine bracketed by two escorts.
+  if (t.kind === 'lancer' || t.kind === 'bomber') {
+    for (const d of [-1, 1]) {
+      const x = d * 19
+      poly(c, ink, x - 10, radius - 6, x, radius + 14, x + 10, radius - 6)
+      poly(c, color, x - 6, radius - 4, x, radius + 8, x + 6, radius - 4)
+    }
+    if (t.kind === 'bomber') {
+      disc(c, 0, radius + 2, 10, ink)
+      arc(c, 0, radius + 2, 6, color, 4)
+    }
   }
   c.restore()
 }
@@ -223,32 +241,35 @@ function dreadnought(c, s) {
   disc(c, x, y, 108, ink)
   for (let j = 0; j < 9; j++) arc(c, x, y, 98, accent, 9, 0.083, (j * TAU) / 9 - s.time)
 }
-function warning(c, x, charge, horizontal, mirrored = false) {
+function warning(c, x, charge, horizontal, mirrored, reduced) {
   const length = horizontal ? 1280 : 720
   c.save()
   if (horizontal) c.transform(0, 1, 1, 0, 0, 0)
-  box(c, x - beamRadius, 0, 2 * beamRadius, length, '#ff392b38')
-  if (mirrored) {
-    for (let y = 0; y < length; y += 44)
-      line(c, '#ffac7877', 4, x - 21, y, x, y + 13, x + 21, y)
+  const color = mirrored ? '#ffb0df' : '#ffd18a'
+  // The outside edges stay fixed. Only the fill pulses, in counterphase.
+  const pulse = reduced ? 0 : Math.sin(charge * TAU * 2) * (mirrored ? -1 : 1)
+  c.globalAlpha = 0.21 + pulse * 0.08
+  box(c, x - beamRadius, 0, 2 * beamRadius, length, mirrored ? '#fa258a' : '#ff3b09')
+  c.globalAlpha = 0.7
+  for (let y = 0; y < length; y += 52) {
+    if (mirrored) line(c, color, 5, x - 20, y, x, y + 13, x + 20, y)
+    else line(c, color, 5, x - 12, y + 15, x + 12, y)
   }
+  c.globalAlpha = 1
   for (const d of [-1, 1]) {
-    box(c, x + d * beamRadius - 1, 0, 3, length, '#ff8d6b')
-    box(c, x + d * beamRadius - 3, length * (1 - charge), 6, length * charge, hot)
+    const edge = x + d * beamRadius
+    box(c, edge - 3, 0, 6, length, '#0b0c1ac9')
+    box(c, edge - 1, 0, 2, length, color)
+    box(c, edge - 3, length * (1 - charge), 6, length * charge, color)
   }
   c.restore()
 }
 export function drawOrbit(c, s) {
   route(c, s)
 }
-export function orbitActors(c, s) {
+export function orbitActors(c, s, reduced) {
   if (s.boss) s.act ? dreadnought(c, s) : citadel(c, s.boss)
   else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t)
-  if (s.boss?.beam) {
-    const { x, y, charge, horizontal, twin } = s.boss.beam
-    warning(c, horizontal ? y : x, charge, horizontal)
-    if (twin && x !== 640) warning(c, 1280 - x, charge, false, true)
-  }
   if (s.ring) {
     const { x, y, p } = s.ring,
       k = 0.3 + 0.7 * p
@@ -260,36 +281,60 @@ export function orbitActors(c, s) {
   }
   for (const b of s.bolts) {
     const r = 6 + b.p ** 3 * 18
-    if (b.mine) {
-      arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, s.time * 5)
-      const hit = landing(s, b)
-      arc(c, hit.x, hit.y, boltRadius, '#f69eff', 3, b.p)
-    }
-
+    if (b.mine) arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, reduced ? 0 : s.time * 5)
     line(c, '#ff682e', r * 0.74, b.x, b.y, b.x - (b.tx - b.ox) * 0.11, b.y - (b.ty - b.oy) * 0.11)
     glow(c, b.x, b.y, r * 3, '#ff3100')
     disc(c, b.x, b.y, r, '#ff6336')
     disc(c, b.x, b.y, r * 0.6, white)
   }
-  interceptor(c, s)
-  // Always show the projected point of impact above the player's hull.
-  for (const b of s.bolts) {
-    if (b.p < 0.5) continue
-    const hit = landing(s, b)
-    const radius = boltRadius + (1 - b.p) * 76
-    arc(c, hit.x, hit.y, radius, '#ff5928', 3, b.p)
-    if (Math.hypot(hit.x - s.x, hit.y - shipY(s)) < boltRadius && !s.roll) {
-      arc(c, hit.x, hit.y, boltRadius, '#ff5129', 4, 1)
-      text(c, 'EVADE', hit.x, hit.y + 9, 24, '#fff')
-    }
-  }
-  if (s.bolts.length || s.boss?.beam) {
-    disc(c, s.x, shipY(s), 7, ink)
-    disc(c, s.x, shipY(s), 4, s.roll ? blue : white)
-  }
+  interceptor(c, s, reduced)
   if (s.pulse) {
     const p = 1 - s.pulse / 0.7
-    arc(c, s.x, shipY(s), p * 1470, '#87f9ff', 9)
-    glow(c, s.x, shipY(s), 300 + p * 600, '#52dfffaa')
+    if (reduced) arc(c, s.x, shipY(s), 133, blue, 4, 1 - p)
+    else {
+      arc(c, s.x, shipY(s), p * 1470, '#87f9ff', 9)
+      glow(c, s.x, shipY(s), 300 + p * 600, '#52dfffaa')
+    }
+  }
+}
+
+// Draw after blasts, tracers and novas. Landing uses the same last integration
+// sample as collision, including any overshoot on older recording formats.
+export function alerts(c, s, reduced) {
+  if (s.boss?.beam) {
+    const { x, y, charge, horizontal, twin } = s.boss.beam
+    warning(c, horizontal ? y : x, charge, horizontal, false, reduced)
+    if (twin && x !== 640) warning(c, 1280 - x, charge, false, true, reduced)
+  }
+  for (const t of s.targets) if (aiming(s, t)) windup(c, t)
+  let danger = false
+  const y = shipY(s)
+  for (const b of s.bolts) {
+    if (b.p < 0.5 && b.source !== 'lancer' && b.source !== 'bomber') continue
+    const hit = landing(s, b)
+    const inside = Math.hypot(hit.x - s.x, hit.y - y) < boltRadius
+    const color = b.mine ? '#ffadfb' : '#ff793d'
+    // Protection counts down before impact. A roll can still be active
+    // now but expire one tick too soon for this arrival.
+    if (inside && b.p >= 0.5 && Math.max(s.safe, s.roll) <= hit.ticks * STEP + 1e-10) danger = true
+    arc(c, hit.x, hit.y, boltRadius, '#14091fbf', 6)
+    arc(c, hit.x, hit.y, boltRadius, color, inside ? 4 : 2, b.p)
+    for (let i = 0; i < 4; i++)
+      arc(c, hit.x, hit.y, boltRadius, color, 5, 0.035, TAU * (i / 4 - 0.0175))
+    if (b.mine) arc(c, hit.x, hit.y, boltRadius - 7, color, 2)
+  }
+  return danger
+}
+export function hullStatus(c, s, danger) {
+  const y = shipY(s)
+  if (s.roll || danger) {
+    const top = y > 522 || (s.boss?.beam && y > 450) ? y - 84 : y + 62
+    panel(c, s.x - 48, top, 96, 27, ink, danger ? hot : blue)
+    text(c, danger ? 'EVADE' : 'ROLL', s.x, top + 20, 18, danger ? white : blue)
+    if (s.roll) box(c, s.x - 40, top + 24, 80 * s.roll / 0.54, 3, blue)
+  }
+  if (s.roll || s.bolts.length || s.boss?.beam) {
+    disc(c, s.x, y, 8, ink)
+    disc(c, s.x, y, 5, s.roll ? blue : white)
   }
 }

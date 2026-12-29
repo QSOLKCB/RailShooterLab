@@ -12,6 +12,8 @@ const canvas = $('canvas'),
 const popup = $('dialog'),
   cards = Array.from(document.querySelectorAll('article'))
 const key = 'qsol.railshooterlab.1'
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const reduced = (value = motion) => value === 'reduced' || (value === 'system' && systemMotion.matches)
 let state = null,
   tape = [],
   preview = false,
@@ -24,7 +26,8 @@ let start = 0,
   difficulty = 'Arcade',
   speed = 100,
   muted = false,
-  shake = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  shake = true,
+  motion = 'system'
 let saved = {}
 const loadouts = { pier: 0, star: 0 }
 let slot = 0,
@@ -37,6 +40,7 @@ try {
       difficulty = prefs.difficulty
     if (speeds.includes(prefs.speed)) speed = prefs.speed
     if (typeof prefs.shake === 'boolean') shake = prefs.shake
+    if (['system', 'full', 'reduced'].includes(prefs.motion)) motion = prefs.motion
     muted = !!prefs.muted
     for (const game of Object.keys(loadouts)) {
       if ([0, 1, 2, 3].includes(prefs.loadouts?.[game])) loadouts[game] = prefs.loadouts[game]
@@ -46,7 +50,7 @@ try {
 } catch {}
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, saved, loadouts }))
+    localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, motion, saved, loadouts }))
   } catch {}
 }
 const recordKey = (game) => (start === 1 ? '' : 'v4-' + start + '-') + game + '-' + difficulty + '-' + speed
@@ -185,6 +189,8 @@ $('#settings').onclick = () => {
         .join('') +
       '</select></label>' +
       '<label class="row">Game speed <input type="range" id="speed" min="70" max="130" step="15"><output id="percent"></output></label>' +
+      '<label class="row">Motion<select id="motion"><option value="system">Follow system</option>' +
+      '<option value="full">Full</option><option value="reduced">Reduced</option></select></label>' +
       '<label class="row">Camera shake<input type="checkbox" id="shake"></label>' +
       '<p id="tune"></p><p>Best scores are separate for each route, difficulty and speed. Review the last run tick by tick or download the controls and results as JSON. Recording stops after ten minutes.</p>',
     [
@@ -194,6 +200,7 @@ $('#settings').onclick = () => {
           difficulty = $('#difficulty').value
           speed = Number($('#speed').value)
           shake = $('#shake').checked
+          motion = $('#motion').value
           save()
           update()
           popup.close()
@@ -209,6 +216,7 @@ $('#settings').onclick = () => {
   )
   function tune() {
     const preset = presets[$('#difficulty').value]
+    $('#shake').disabled = reduced($('#motion').value)
     $('#percent').textContent = $('#speed').value + '%'
     $('#tune').textContent =
       preset.armour +
@@ -218,7 +226,8 @@ $('#settings').onclick = () => {
       preset.travel.toFixed(2) +
       ' s enemy bolt travel. Speed changes how quickly simulation time passes.'
   }
-  function fill(d, v, k) {
+  function fill(d, v, k, m = 'system') {
+    $('#motion').value = m
     $('#difficulty').value = d
     $('#speed').value = v
     $('#shake').checked = k
@@ -226,7 +235,8 @@ $('#settings').onclick = () => {
   }
   $('#speed').oninput = tune
   $('#difficulty').onchange = tune
-  fill(difficulty, speed, shake)
+  $('#motion').onchange = tune
+  fill(difficulty, speed, shake, motion)
 }
 $('#settings').setAttribute('aria-label', 'Lab settings')
 function armoury(game) {
@@ -333,7 +343,7 @@ function recording() {
   if (!tape) return { ...result, rules: result.format, format: 'railshooterlab.stats/1' }
   return { ...result, inputs: tape }
 }
-const review = setupReview(closeReview)
+const review = setupReview(closeReview, reduced)
 function showReview() {
   popup.close()
   preview = true
@@ -480,7 +490,7 @@ function resize() {
   }
   // A stationary pointer may now cover a different part of the playfield.
   if (mouse && state.game === 'pier') point(mouse)
-  render(c, state, shake, !!mouse)
+  render(c, state, shake, !!mouse, reduced())
 }
 new ResizeObserver(resize).observe($('#cabinet'))
 window.addEventListener('resize', resize)
@@ -750,7 +760,7 @@ function loop(now) {
   if (state.events.includes('upgrade')) markCredits()
   for (const event of new Set(state.events)) sound(event)
   state.events.length = 0
-  render(c, state, shake, !!mouse)
+  render(c, state, shake, !!mouse, reduced())
   if (state.end) end()
   else frame = requestAnimationFrame(loop)
 }
