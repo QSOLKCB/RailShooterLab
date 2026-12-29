@@ -3,6 +3,8 @@ import { create, step, summary, presets, names } from '../site/src/sim.js'
 import { maxHP, capacity, credits } from '../site/src/arsenal.js'
 import { reader, record } from '../site/src/tape.js'
 
+import { compare, inspect } from '../site/src/inspect.js'
+
 let seed = 1983
 function random(n) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -60,6 +62,14 @@ for (let j = 0; j < 1000; j++) {
   seek(random(state.ticks))
   assert.deepEqual(seek(state.ticks), state)
   assert.deepEqual(summary(seek(state.ticks), 100), expected)
+  // Exercise both playback cursors without advancing the historical RNG.
+  const partner = state.end ? inspect(recorded).seek : reader(recorded)
+  const pair = compare(recorded, { ...expected, inputs: tape })
+  assert.deepEqual([pair.input, pair.state, pair.consequence, pair.final], [null, null, null, []])
+  for (const tick of [stop % state.ticks, Math.max(0, state.ticks - 1), 0, state.ticks]) {
+    assert.deepEqual(seek(tick), partner(tick))
+  }
+  assert.deepEqual(partner(state.ticks), state)
   const key = game + ' / ' + expected.outcome
   totals[key] = (totals[key] || 0) + 1
 }

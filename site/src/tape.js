@@ -1,11 +1,16 @@
 // A new row starts at the zero-based tick where the controls changed.
 // Keeping inputs instead of screenshots lets the two games share a scrubber.
-import { step, create, names, presets } from './sim.js'
+import { step, create, names, presets, summary } from './sim.js'
 
 export const speeds = [70, 85, 100, 115, 130]
+export const maxTicks = 72_000
+export const maxBytes = 16 * 1024 * 1024
+const interval = 600
+const controls = new Set(['x', 'y', 'dx', 'dy', 'guard', 'fire', 'reload', 'bomb', 'slot', 'buy'])
+
 export function record(tape, tick, input) {
   if (!tape) return null
-  if (tick >= 120 * 600) return null
+  if (tick >= maxTicks) return null
   const last = tape.at(-1)?.[1]
   if (
     !last ||
@@ -25,7 +30,7 @@ export function record(tape, tick, input) {
   return tape
 }
 
-export function reader(run) {
+export function reader(run, observe) {
   let s, row
   if (
     !run ||
@@ -41,12 +46,12 @@ export function reader(run) {
     ) ||
     !Number.isInteger(run.ticks) ||
     run.ticks < 1 ||
-    run.ticks > 120 * 600 ||
+    run.ticks > maxTicks ||
     !Array.isArray(run.inputs) ||
     run.inputs.length > run.ticks ||
     run.inputs[0]?.[0] !== 0
   )
-    throw Error('Missing or invalid rail recording')
+    throw Error('Expected Run JSON v1–4 with a valid game, route, preset, speed and 1–72,000 ticks starting at input 0.')
   const version = Number(run.format.at(-1))
   for (const [idx, entry] of run.inputs.entries()) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Invalid row ' + idx)
@@ -56,6 +61,7 @@ export function reader(run) {
       !input ||
       typeof input !== 'object' ||
       Array.isArray(input) ||
+      Object.keys(input).some((key) => !controls.has(key)) ||
       ('slot' in input && (version < 3 || ![0, 1, 2, 3].includes(input.slot))) ||
       ('buy' in input &&
         (version < 3 ||
@@ -70,11 +76,20 @@ export function reader(run) {
       ![input.dx, input.dy].every((n) => [-1, 0, 1].includes(n)) ||
       ((input.x !== undefined || input.y !== undefined) && ![input.x, input.y].every(Number.isFinite))
     )
-      throw Error('Invalid controls on row ' + idx)
+      throw Error('Invalid controls or tick order on row ' + idx)
   }
+  // Five seconds per snapshot, at most 120 per reader. Keep the active
+  // input row with each private clone so purchases cannot fire twice.
+  const checkpoints = []
+  let observed = 0
   return (tick) => {
     if (!Number.isInteger(tick) || tick < 0 || tick > run.ticks) throw Error('Tick outside this run')
-    if (!s || tick < s.ticks) {
+    const index = Math.min(Math.floor(tick / interval), checkpoints.length)
+    if (index && (tick < s.ticks || s.ticks < index * interval)) {
+      const snapshot = checkpoints[index - 1]
+      s = structuredClone(snapshot.state)
+      row = snapshot.row
+    } else if (!s || tick < s.ticks) {
       s = create(run.game, run.mode, version === 1 ? 1 : run.start, version)
       row = 0
     }
@@ -86,8 +101,44 @@ export function reader(run) {
       step(s, input)
       if (input.buy && s.ranks.reduce((a, b) => a + b) !== spent + input.buy.length)
         throw Error('Impossible mod purchase on row ' + row)
+      if (observe && s.ticks > observed) {
+        observe(s, input)
+        observed = s.ticks
+      }
       s.events.length = 0
+      if (s.ticks === (checkpoints.length + 1) * interval)
+        checkpoints.push({ state: structuredClone(s), row })
     }
     return s
+  }
+}
+
+// Used by the browser and the CLI. Compare only against trusted, flat
+// simulation output. Never stringify or traverse arbitrary nested file data.
+export function verify(run, observe) {
+  const seek = reader(run, observe)
+  const s = seek(run.ticks)
+  if (!s.end) throw Error('Incomplete run. A win or loss must occur on the final tick.')
+  const result = summary(s, run.speed)
+  for (const [key, value] of Object.entries(result)) {
+    const recorded = run[key]
+    const matches = Array.isArray(value)
+      ? Array.isArray(recorded) && value.length === recorded.length && value.every((v, i) => v === recorded[i])
+      : value === recorded
+    if (!matches) throw Error('Replay disagrees with recorded ' + key + '.')
+  }
+  if (Object.keys(run).length !== Object.keys(result).length + 1)
+    throw Error('Unexpected fields in recording summary.')
+  return seek
+}
+
+export async function readFile(file) {
+  if (!file?.size) throw Error('Choose a non-empty Run JSON file.')
+  if (file.size > maxBytes) throw Error('Input exceeds 16 MiB.')
+  const text = await file.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw Error('Invalid JSON. Choose a Run JSON download.')
   }
 }
