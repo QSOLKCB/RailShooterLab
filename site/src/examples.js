@@ -116,3 +116,13 @@ export function demolition() {
     throw Error('No decisive valve input')
   return { a, b, input, impact, crackTick, ruptureTick, burstTick }
 }
+
+// Hold through the opening switch, then hand aim back to the pilot.
+// Swift's first burst overlaps the port sentry's wind-up.
+export function soundCheck() {
+  return pilot('pier', 'Arcade', 24, 0, {
+    control: (s, i) => s.ticks < 460
+      ? { ...i, x: s.ticks < 238 ? 640 : i.x, fire: true, slot: s.ticks < 195 ? 0 : 1 }
+      : i,
+  })
+}

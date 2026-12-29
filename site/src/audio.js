@@ -1,4 +1,8 @@
-// Short game effects only. No samples, streams or timers.
+import { mix, firstAfter } from './mix.js'
+import { bus, framesPerTick, rate, tailTicks } from './combat.js'
+import { voice } from './synth.js'
+
+// Retain the original Web Audio voices for direct A/B listening.
 const tones = {
   rapid: [305, 66, 0.09, 0.14, 'square'],
   scatter: [148, 24, 0.28, 0.26, 'triangle'],
@@ -26,26 +30,51 @@ const tones = {
   lost: [260, 49, 0.62, 0.14, 'triangle'],
   select: [490, 680, 0.08, 0.09, 'sine'],
 }
-let context, master, noise
+let context, master, noise, next = 0, mode = 'combat'
+const active = new Set()
+
+function stop(node) {
+  node.stop()
+  node.disconnect()
+  active.delete(node)
+}
+function start(node, time) {
+  if (active.size >= 64) stop(active.values().next().value)
+  node.onended = () => active.delete(node)
+  active.add(node)
+  node.start(time)
+}
+export function silence() {
+  for (const node of active) stop(node)
+  next = 0
+}
+export function setMix(value) {
+  if (value !== mode) silence()
+  mode = value
+}
 export function audio(on) {
   if (!globalThis.AudioContext) return
+  if (context?.state === 'closed') {
+    silence()
+    context = master = noise = null
+  }
   if (!context && on) {
     context = new AudioContext()
     master = context.createGain()
     master.connect(context.destination)
-    noise = context.createBuffer(1, context.sampleRate * 0.4, context.sampleRate)
-    const samples = noise.getChannelData(0)
-    for (let j = 0; j < samples.length; j++) samples[j] = Math.random() * 2 - 1
+    const device = context
+    device.onstatechange = () => {
+      if (context === device && device.state !== 'running') silence()
+    }
   }
   if (!context) return
   if (on && ['suspended', 'interrupted'].includes(context.state))
     context.resume().catch(() => {})
+  if (!on) silence()
   master.gain.value = on ? 0.48 : 0
 }
-export function sound(id) {
-  if (!context || !master.gain.value || !tones[id]) return
-  const [from, to, duration, volume, wave] = tones[id],
-    now = context.currentTime
+function classic(id, now) {
+  const [from, to, duration, volume, wave] = tones[id]
   const env = context.createGain()
   env.gain.setValueAtTime(volume, now)
   env.gain.exponentialRampToValueAtTime(0.0001, now + duration)
@@ -55,13 +84,63 @@ export function sound(id) {
   osc.frequency.value = from
   osc.frequency.exponentialRampToValueAtTime(to, now + duration)
   osc.connect(env)
-  osc.start()
+  start(osc, now)
   osc.stop(now + duration)
   if (['shot', 'scatter', 'rail', 'rapid', 'blast', 'block'].includes(id)) {
+    if (!noise) {
+      noise = context.createBuffer(1, context.sampleRate * 0.4, context.sampleRate)
+      const samples = noise.getChannelData(0)
+      for (let j = 0; j < samples.length; j++) samples[j] = Math.random() * 2 - 1
+    }
     const source = context.createBufferSource()
     source.buffer = noise
     source.connect(env)
-    source.start()
+    start(source, now)
     source.stop(now + duration)
   }
+}
+
+function play(pcm, time, speed) {
+  const buffer = context.createBuffer(2, pcm.length / 2, rate)
+  for (let ch = 0; ch < 2; ch++) {
+    const samples = buffer.getChannelData(ch)
+    for (let i = 0; i < samples.length; i++) samples[i] = pcm[2 * i + ch] / 32768
+  }
+  const source = context.createBufferSource()
+  source.buffer = buffer
+  source.playbackRate.value = speed
+  source.connect(master)
+  start(source, time)
+}
+
+// One-shots for menu controls and isolated Armoury tests.
+export function sound(id) {
+  if (!context || !master.gain.value || !Object.hasOwn(tones, id)) return
+  if (mode === 'classic') classic(id, context.currentTime)
+  else {
+    const event = { tick: 1, frame48k: 0, cue: id, pan: 0, bus: bus(id) }
+    const ticks = Math.ceil(voice(id).length / framesPerTick)
+    play(mix([event], 0, ticks, mode), context.currentTime, 1)
+  }
+}
+
+// One contiguous buffer for the simulation intervals completed this draw.
+// The display clock never quantizes event positions inside the buffer.
+export function playTicks(plan, from, to, speed, finish, output = mode) {
+  if (!context || !master.gain.value || from >= to || context.state !== 'running') return
+  const now = context.currentTime
+  if (next < now || next > now + 0.2) {
+    if (next > now + 0.2) silence()
+    next = now + 0.025
+  }
+  if (output === 'classic') {
+    for (let i = firstAfter(plan, from); i < plan.length && plan[i].tick <= to; i++) {
+      const e = plan[i]
+      if (e.classic) classic(e.classic, next + (e.tick - 1 - from) / (120 * speed))
+    }
+  } else {
+    const end = finish ? to + tailTicks : to
+    play(mix(plan, from, end, output), next, speed)
+  }
+  next += (to - from) / (120 * speed)
 }

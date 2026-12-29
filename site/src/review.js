@@ -1,7 +1,9 @@
 import { compare, compatible, differences, inputAt, inspect } from './inspect.js'
 import { readFile } from './tape.js'
 import { flightPlan, chart } from './flight-plan.js'
-import { example, crossfire, demolition } from './examples.js'
+import { soundDesk } from './desk.js'
+import { silence } from './audio.js'
+import { example, crossfire, demolition, soundCheck } from './examples.js'
 import { pressure, remaining, drum, tankReach } from './pump.js'
 import { names, starts, protectedByCover, shipY, clamp } from './sim.js'
 import { weapons, equipped, reloadTime } from './arsenal.js'
@@ -95,14 +97,19 @@ function machinery(parent, s) {
   parent.prepend(status, note)
 }
 
-export function setupReview(done, reduced) {
+export function setupReview(done, reduced, listen, muted) {
   const root = $('review'), slider = $('position'), sync = $('sync')
   const byTick = new Map()
   let lanes = [], diff, generation = 0, frame = 0, events = [], filtered = []
   const active = () => lanes.filter(l => sync.value === 'both' || l.id === sync.value)
   const current = () => Number(slider.value)
   const duration = () => Math.max(...active().map(l => l.run.ticks))
+  const desk = soundDesk(active, jump, listen, muted)
   function pause() {
+    silence()
+    stop()
+  }
+  function stop() {
     cancelAnimationFrame(frame)
     frame = 0
     $('toggle').textContent = 'Play'
@@ -136,6 +143,7 @@ export function setupReview(done, reduced) {
       }
     }
     $('now').textContent = labels.join(' · ')
+    desk.draw()
   }
   function jump(tick) {
     pause()
@@ -143,22 +151,28 @@ export function setupReview(done, reduced) {
   }
   $('toggle').onclick = () => {
     if (frame) return pause()
+    silence()
+    desk.start()
     if (current() === duration()) draw(0)
     let last, fraction = 0
     function advance(now) {
       const elapsed = last == null ? 0 : Math.min(120, now - last)
-      fraction += elapsed * 0.12 * Number($('rate').value) * lanes[0].run.speed / 100
+      const speed = Number($('rate').value) * lanes[0].run.speed / 100
+      fraction += elapsed * 0.12 * speed
       last = now
       if (fraction >= 1) {
-        draw(Math.min(duration(), current() + Math.floor(fraction)))
+        const from = current()
+        draw(Math.min(duration(), from + Math.floor(fraction)))
+        desk.advance(from, current(), speed)
         fraction %= 1
       }
-      if (current() >= duration()) pause()
+      if (current() >= duration()) stop()
       else frame = requestAnimationFrame(advance)
     }
     $('toggle').textContent = 'Pause'
     frame = requestAnimationFrame(advance)
   }
+  $('rate').onchange = silence
   $('rewind').onclick = () => jump(0)
   $('prev').onclick = () => jump(current() - 1)
   $('next').onclick = () => jump(current() + 1)
@@ -245,19 +259,21 @@ export function setupReview(done, reduced) {
       !byTick.get(e.tick).some(other => other.lane === e.lane && other.kind === 'hit')))?.tick)
     for (const e of events.filter(e => e.kind === 'boss')) jumpButton('jumps', e.lane + ' ' + e.label, e.tick)
     draw(current())
+    desk.reset()
   }
   sync.onchange = () => timeline(sync.value === 'both' ? current() : active()[0].state.ticks)
   $('export').onclick = () => download('review-events', {
     format: 'railshooterlab.diagnostics/1', hz: 120, comparison: diff,
-    recordings: lanes.map(({ id, run, events, sounds, windows, state }) => {
+    recordings: lanes.map(({ id, run, events, sounds, soundtrack, windows, state }) => {
       const { inputs, ...summary } = run
-      return { id, summary, events, sounds, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
+      return { id, summary, events, sounds, soundtrack, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
     }),
   })
 
   function display(next, tick, demo) {
     const comparison = next.length === 2 ? compare(next[0].run, next[1].run) : null
     pause()
+    desk.clear()
     lanes = next
     diff = comparison
     sync.hidden = !diff
@@ -363,6 +379,18 @@ export function setupReview(done, reduced) {
       display([inspect(demo.a), inspect(demo.b)], demo.impact, demo)
     }
   }
+  $('soundCheck').onclick = () => {
+    generation++
+    const lane = inspect(soundCheck())
+    const warning = lane.soundtrack.find(e => e.cue === 'windup')
+    display([lane], Math.max(0, warning.tick - 60))
+    $('desk').open = true
+    $('decision').textContent = 'Enable Sound and play. Listen for the switch, then the left warning under Swift fire at tick ' +
+      warning.tick + '. Compare Combat stereo, No ducking and Classic on the same run.'
+    jumpButton('jumps', 'Switch', lane.events.find(e => e.kind === 'weapon').tick)
+    jumpButton('jumps', 'Warning', warning.tick)
+    jumpButton('jumps', 'Burst hit', lane.events.find(e => e.kind === 'hit').tick)
+  }
   $('crossfire').onclick = () => {
     generation++
     const demo = crossfire()
@@ -380,6 +408,7 @@ export function setupReview(done, reduced) {
   $('done').onclick = done
   return {
     pause,
+    volume: desk.status,
     open(run) {
       root.hidden = false
       for (const [index, id] of letters.entries()) {
@@ -414,6 +443,7 @@ export function setupReview(done, reduced) {
     close() {
       generation++
       pause()
+      desk.clear()
       root.hidden = true
       lanes = []
       events = filtered = []

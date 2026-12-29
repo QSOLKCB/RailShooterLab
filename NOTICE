@@ -32,3 +32,12 @@ site/src/foundry.js adapts handoff/002A/model.py profile extrusion to
 the lab's camera and palette. Starwake replaces grips and stocks with
 wing mounts. Local additions include bevel rings, slot lights, enamel
 finishes and model-specific firing points. Weapon behaviour and game effects are original to this lab.
+
+QSOLKCB/Demolab a15ae17a4df1c488b1b60273304dfaeb9cd20cb8
+Apache License 2.0, Trent Slade and contributors, QSOL-IMC.
+site/src/synth.js adapts src/dsp.rs and src/foundry.rs for JavaScript
+phase sweeps, layered pulses, squared envelopes and seeded noise.
+site/src/mix.js adapts the far-ear placement, keyed bus attenuation
+and linked peak control in src/mixer.rs to screen coordinates, finite
+cue windows and 400-frame ticks. All game patches are original.
+No Demolab engine binary, score or external recordings are included.

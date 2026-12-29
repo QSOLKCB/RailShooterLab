@@ -98,7 +98,7 @@ export function fitArmoury(popup, base, slot, queue, select, listen, reduced) {
     // Hold for one game second. Reduced motion gets a single resolved shot.
     let begin, elapsed = 0
     function draw(time) {
-      if (!popup.open || !canvas.isConnected) return
+      if (!popup.open || !canvas.isConnected || document.hidden || !document.hasFocus()) return
       begin ??= time
       const end = Math.min(120, 1 + Math.floor((time - begin) / (1000 * STEP)))
       const shots = s.shots

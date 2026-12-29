@@ -1308,3 +1308,39 @@ nav #reviewBtn {
     display: contents;
   }
 }
+
+#desk {
+  margin-top: 10px;
+  background: #101722;
+  padding: 10px 14px;
+  border: 1px solid #304055;
+  border-radius: 7px;
+}
+#desk .controls { margin: 12px 0; }
+#desk select { max-width: 100%; }
+#monitorStatus { color: #ffc653; }
+#clipRange, #cueReadout {
+  font: 12px/1.5 var(--mono);
+  color: #d1deea;
+}
+.cueSheet {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 10px;
+}
+.cueSheet b {
+  display: block;
+  font: bold 12px/24px var(--mono);
+}
+.cueSheet svg {
+  width: 100%;
+  height: 72px;
+  background:
+    repeating-linear-gradient(0deg, #64789055 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, #44536666 0 1px, transparent 1px 20%), #090e17;
+  stroke-width: 2;
+}
+#signalTrack, .cueSheet b:first-child { color: #ffc653; stroke: #ffc653; }
+#actionTrack, .cueSheet b:nth-child(2) { color: #64edff; stroke: #64edff; }
+#sceneTrack, .cueSheet b:last-child { color: #bdacff; stroke: #bdacff; }
