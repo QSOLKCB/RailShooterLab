@@ -6,7 +6,7 @@ import { presets, shipY, boltRadius, beamRadius, landing } from '../site/src/sim
 // Conservative horizontal cross-section through the current hull. Treat
 // all visible bolt destinations and beam corridors as simultaneously live.
 // A zero gap here can still be escaped vertically, by timing or by rolling.
-function escape(s, arrivals) {
+export function escape(s, arrivals) {
   const bands = []
   for (const b of s.bolts) {
     const { x, y } = arrivals.get(b)
@@ -69,8 +69,9 @@ function sample(game, mode, slot, number, assist) {
   return { seed: 6701 + number, assist, ...result, ...stats }
 }
 
-for (const game of ['pier', 'star'])
-  for (const mode of Object.keys(presets))
-    for (const assist of [false, true])
-      for (let slot = 0; slot < 4; slot++)
-        for (let n = 36; n < 40; n++) console.log(JSON.stringify(sample(game, mode, slot, n, assist)))
+if (import.meta.main)
+  for (const game of ['pier', 'star'])
+    for (const mode of Object.keys(presets))
+      for (const assist of [false, true])
+        for (let slot = 0; slot < 4; slot++)
+          for (let n = 36; n < 40; n++) console.log(JSON.stringify(sample(game, mode, slot, n, assist)))
