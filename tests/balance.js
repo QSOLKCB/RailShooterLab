@@ -5,7 +5,7 @@ import { create, step, presets, summary, vulnerable, shipY } from '../site/src/s
 import { credits, weapons } from '../site/src/arsenal.js'
 import { seed } from '../site/src/paint.js'
 
-export function trial(game, mode, slot, version, number, assist, observe) {
+export function trial(game, mode, slot, version, number, assist, observe, order = [0, 1, 2]) {
   const s = create(game, mode, 0, version),
     random = seed(6701 + number)
   const dock = game === 'pier'
@@ -28,7 +28,7 @@ export function trial(game, mode, slot, version, number, assist, observe) {
           s.boss?.beam?.charge > 0.72
       input = { x, y, slot, fire: !!target }
       if (assist && danger) input.guard = true
-      if (assist && credits(s)) input.buy = [s.ranks.findIndex((n) => n < 2)]
+      if (assist && credits(s)) input.buy = [order.find(i => s.ranks[i] < 2)]
     }
     step(s, input)
     observe?.(s, input)

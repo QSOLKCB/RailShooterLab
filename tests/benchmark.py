@@ -42,10 +42,13 @@ BENCH = """async runs => {
     const blank = {dx:0,dy:0,guard:false,bomb:false,reload:false,fire:false}
     const idle = {...runs.star,inputs:[[0,blank]]}
     const swap = {...runs.pier,inputs:Array.from({length:40},(_,i)=>[18*i,{...blank,slot:i%4}])}
+    const firing = run => ({...run,inputs:swap.inputs.map(([t,i])=>[t,{...i,fire:true}])})
     for (const [name,run,begin,count=1] of [
       ['dock',runs.pier,6760], ['walker',runs.pier,4670], ['formation',idle,490],
       ['eclipse',runs.star,18700], ['blasts',runs.star,2230], ['switch',swap,240],
       ['pair',runs.star,18700,2],
+      ['hand',firing(runs.pier),240], ['wing',firing(runs.star),240],
+      ['handPair',firing(runs.pier),240,2], ['wingPair',firing(runs.star),240,2],
       ['approach',runs.pier,24], ['ice',{...idle,start:6},320],
       ...(runs.A ? [['tank',runs.A,470], ['burst',runs.B,590], ['shutter',runs.A,620]] : []),
     ]) {
