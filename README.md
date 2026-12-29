@@ -153,6 +153,23 @@ The attack clock shows game seconds. In Pier Zero, **Take cover** changes to **H
 
 See [the six comparisons and matched frames](docs/RSL-R008.md). All examples work offline.
 
+## Agent Workbench
+
+Open **Review → Agent Workbench → Run pair**. The default experiment puts two pilots in Starwake with the Osprey R7 on Expert, using seed 6715. Both fire at input 117. At input 1065 the defensive pilot buys Capacitor. Step forward to see its first rank. **Consequence** takes you to the first cooldown difference. **Damage Δ** takes you to the first difference in damage taken.
+
+- **First action** finds the first combat command in each lane. **Sample JSON** includes that lane’s current state, previous and next inputs, events at this tick and the verified summary. Try it on an imported recording too.
+- **Request JSON** saves the pilot settings for that run. Replay the request through the local CLI. **Run JSON** saves the recording for ordinary Review and replay verification.
+- Try **Pier Zero → Act II → Demolition** with **Heron H8**, **Arcade** and seed **123**. At input 255 the basic pilot targets a heavy. The defensive pilot goes for a supply.
+
+The [SDK guide](docs/AGENT-SDK.md) covers local control, matched trials and inspection. Try the [example requests](examples/agent.jsonl) or let an independent Python client fly both campaigns.
+
+```sh
+bun tools/workbench.js < examples/agent.jsonl
+uv run --offline --no-project python examples/agent.py
+```
+
+The third example deliberately requests an invalid weapon. The next command still starts at input zero. [The engineering report](docs/RSL-R011.md) includes the outcomes and measurements. The pilots use simulated target coordinates. Their results cannot establish human reaction time or fairness.
+
 ## Try coordinated attacks
 
 Choose **Lab settings → Playtest → Coordinated trial** before starting either expanded campaign. Look for **TRIAL** in play. The trial has separate best scores. Reloading the page or selecting **Original** restores **Standard**.

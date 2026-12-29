@@ -361,3 +361,27 @@ done
 - [Cabinet input tests](../tests/station.py) use a driven animation clock, Playwright mouse, keyboard, emulated touch and injected standard Gamepad API samples. The current page runs on a local project-relative path and in a disconnected browser from disk. Both emit 16 completed recordings each under `build/browser-checks/`. The optional baseline emits six more. The test also writes `station-*.webp` in that directory.
 - Compare `station-http-pier-keys.json` and `station-http-pier-mouse.json` in Review. The keyboard moves before the click. At state 217 both score 220 and have the same rounded sight position. At 562 both have one block. Compare the Starwake files at states 361 and 459. All four input methods produce the same summary per game.
 - Repeat on physical equipment using the [cabinet protocol](RSL-R010.md#physical-cabinet-pass). The simulated clock can test the next input sample. It cannot measure device latency.
+
+## RSL-R011 qualification
+
+From the repository root, use a trusted local archive of the PR #12 merge for independent comparisons. The parity and timing tools load JavaScript from the archive. The browser test takes the path to its built **HTML file**. Follow the [browser setup](#browser-check) above.
+
+```sh
+set -e
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive bba0889305a94f962f99f491b63730b51a4043f8 | tar -x -C "$out/base"
+(cd "$out/base" && bun tools/build.js)
+bun test
+bun tools/build.js
+bun tools/workbench.js < examples/agent.jsonl > "$out/replies.jsonl"
+uv run --offline --no-project python examples/agent.py
+RSL_COMPARE="$out/base" bun tests/agent-parity.js > "$out/parity.jsonl"
+RSL_COMPARE="$out/base" bun tests/agent-bench.js
+RSL_COMPARE="$out/base/build/RailShooterLab.html" uv run --no-project --with playwright python tests/workbench.py
+```
+
+- [Protocol tests](../tests/agent.test.js) cover session isolation, rejection before spending or stepping, the last recordable tick, legacy and trial versions, bad UTF-8, oversized requests and pipe recovery. The [example transcript](../examples/agent.jsonl) produces nine replies. Only the third fails. The fifth reports a hit at state 169.
+- [The client](../examples/agent.py) must reproduce the first action, all inputs and the full summary for each fixed pilot after an invalid slot. [Parity](../tests/agent-parity.js) checks 120 groups of 24 verified runs against the archived trial function. [Timing](../tests/agent-bench.js) includes verification in each path. Omit `RSL_COMPARE` for current-only timings and browser checks.
+- [The browser test](../tests/workbench.py) compares downloaded samples, requests and recordings against the CLI from project-relative HTTP and disconnected HTML. It writes captures and synthetic JSON under `build/browser-checks/`. The optional archive also loads the two new Osprey recordings.
+- In **Review → Agent Workbench → Run pair** check first action 117, input 1065, state 1066, consequence 1455 and damage difference 11121. Switch to lane A, scrub to 601, use B’s first action, then export both samples. A should still be at 601 and B at 117. Reproduce a generated request with the [SDK](AGENT-SDK.md) and compare the [report](RSL-R011.md).
