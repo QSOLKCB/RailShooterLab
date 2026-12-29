@@ -12,11 +12,11 @@ The baseline is the PR #6 merge `f0e0969144786e25bafa61a08d05875546ac18b6`. Impl
 | ![Blue Orbit at 490 with the original escorts](visuals/convoy-before.webp) | ![The same formation with recessed hangars, cargo bays and three engine plumes](visuals/convoy-after.webp) |
 | ![Aurora Belt at 390 with the original mirrored ice and mine](visuals/belt-before.webp) | ![The mine warning over faceted ice at the same landing point](visuals/belt-after.webp) |
 
-Open **Review → Pump Station**, rewind to 530 and then step past the decision at 600. The frames below show state 614. The [two runs](RSL-R004.md) still differ by one input tick. An explosion’s visible radius describes its animation. **Inspect** shows the actual damage radius.
+Open **Review → Pump Station**, rewind to 530 and then step past the decision at 600. The frames below show state 610, just before normal cover obscures the raised shutter. The [two runs](RSL-R004.md) still differ by one input tick. An explosion’s visible radius describes its animation. **Inspect** shows the actual damage radius.
 
 | A · Vent and raise the shutter | B · Burst and destroy the heavy |
 | --- | --- |
-| ![The heavy survives and the shutter rises on A](visuals/shutter.webp) | ![Two superimposed bursts and their reflected light on B](visuals/burst.webp) |
+| ![The heavy survives and the raised shutter has one charge on A](visuals/shutter.webp) | ![Two superimposed bursts and their reflected light on B](visuals/burst.webp) |
 
 ## How the frame is built
 
@@ -41,7 +41,7 @@ Open **Review → Pump Station**, rewind to 530 and then step past the decision 
 
 The probes follow the filled portion of the heavy’s timer at 530 and the Bomber mine at 390. Outside offsets are 3.8 and 3 sight units. Eclipse uses four vertical edges at 5785, every three units from y = 265 through 562 with a four-unit offset. Samples can share a pixel. The measurements cover these cues and intervals only. They cannot measure response time, all overlaps or accessibility on a physical display.
 
-The first 960-wide mine pass kept a two-unit stroke over darker backing. Colour matches fell from 92 to 88. Widening the non-overlapping warning to three units restored it without moving its centre or changing the 48-unit landing radius. The [existing impact tests](../tests/impact.py) also check recoil and beam placement.
+The first 960-wide mine pass kept a two-unit stroke over darker backing. Colour matches fell from 92 to 88. Widening the stroke to three units when the ship is outside the landing circle restored it without moving its centre or changing the 48-unit landing radius. The [existing impact tests](../tests/impact.py) also check recoil and beam placement.
 
 | Reduced motion · Aurora Belt | Reduced motion · Eclipse |
 | --- | --- |

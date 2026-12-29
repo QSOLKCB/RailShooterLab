@@ -78,7 +78,7 @@ CHECK = """async current => {
   }
   const images = {}, stats = {}
   for(const [name,read,tick] of [
-    ['pump',shutter,530], ['burst',burst,614], ['shutter',shutter,614],
+    ['pump',shutter,530], ['burst',burst,610], ['shutter',shutter,610],
     ['convoy',verify(pilot('star','Arcade',24,0,{
       control:(s,i)=>({...i,x:640,y:300,fire:false})
     })),490],
