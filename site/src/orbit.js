@@ -1,3 +1,5 @@
+import { warning as guardianWarning } from './guardians.js'
+import { conduits } from './guardian-art.js'
 import { player, bandit } from './models.js'
 import {
   at,
@@ -266,14 +268,24 @@ function citadel(c, b) {
       panel(c, 87 + j * 33, -100 - j * 5, 26, 63, '#1b2235', steel)
       box(c, 92 + j * 33, -55 - j * 5, 13, 5, hot)
     }
+    // Twin launch rails extend from the armoured carrier wing.
+    poly(c, '#101d32', 250, 22, 282, -116, 331, -178, 365, -161, 312, 88)
+    poly(c, steel, 313, -138, 332, -160, 342, -152, 300, 62, 278, 40)
+    line(c, '#ff7b38', 6, 356, -139, 317, 35, 301, 55)
+    for (let j = 0; j < 7; j++) {
+      const u = 332 - 6 * j, v = -119 + 25 * j
+      line(c, ink, 11, u - 19, v, u + 6, v + 5)
+      line(c, b.beam?.charge > j / 7 ? white : '#de592c', 4, u - 14, v, u + 3, v + 4)
+    }
     line(c, blue, 4, 58, -103, 240, -145)
+    line(c, '#8497bd', 3, 95, 96, 238, 80, 260, 57)
     c.restore()
   }
   disc(c, 0, 0, 122, ink)
   arc(c, 0, 0, 110, steel, 10)
   c.restore()
 }
-function dreadnought(c, s) {
+function dreadnought(c, s, reduced) {
   const { x, y } = s.boss
   const eclipse = s.act === 2,
     accent = eclipse ? '#53faff' : '#fc67ff'
@@ -283,10 +295,25 @@ function dreadnought(c, s) {
     arc(c, 0, 0, 209, accent, 4)
     glow(c, 0, 0, 266, '#0b6aadaa')
     for (let j = 0; j < 18; j++) {
-      at(c, 0, 0, 1, (j * TAU) / 18 + s.time * 0.21)
+      at(c, 0, 0, 1, (j * TAU) / 18 + (reduced ? 0 : s.time * 0.21))
       poly(c, '#303a57', -32, -151, -24, -236, 0, -260, 31, -180, 24, -132)
       poly(c, '#799bae', -32, -151, -24, -236, 0, -260, -12, -195)
       arc(c, 0, 0, 183, accent, 4, 0.036, -1.73)
+      c.restore()
+    }
+    disc(c, 0, 0, 149, '#070d23')
+    arc(c, 0, 0, 146, '#43619b', 6)
+    for (const d of [-1, 1]) {
+      c.save()
+      c.scale(d, 1)
+      // Two crescents around a dark disc match the paired beam.
+      arc(c, 0, 0, 135, '#254576', 14, 0.41, -1.28)
+      arc(c, 0, 0, 139, accent, 4, 0.4, -1.26)
+      for (let j = -3; j <= 3; j++) {
+        at(c, 0, 0, 1, j * 0.32)
+        line(c, s.boss.beam ? '#ff99ce' : white, 4, 147, -11, 161, 0, 147, 11)
+        c.restore()
+      }
       c.restore()
     }
   } else {
@@ -297,6 +324,15 @@ function dreadnought(c, s) {
       poly(c, '#7c699e', 126, 5, 375, -145, 304, 32, 158, 139)
       poly(c, '#492566', 174, 9, 351, -116, 250, 62, 151, 97)
       line(c, accent, 6, 354, -111, 297, 24, 157, 139)
+      poly(c, '#c7abff', 317, -56, 395, -171, 341, -46, 308, -7)
+      poly(c, '#282141', 275, 70, 390, -27, 460, -60, 327, 81, 182, 149)
+      poly(c, '#684b9a', 299, 76, 440, -49, 322, 71, 203, 139)
+      line(c, '#ffe1ff', 3, 306, 52, 376, -8, 410, -25)
+      for (let j = 0; j < 4; j++) {
+        const u = 344 - j * 14, v = -98 + j * 20
+        line(c, ink, 8, u - 29, v, u, v)
+        line(c, accent, 3, u - 26, v, u - 3, v)
+      }
       for (let i = 0; i < 6; i++) panel(c, 50 + 19 * i, 36, 15, 100 - 9 * i, ink, accent)
       c.restore()
     }
@@ -308,7 +344,7 @@ function dreadnought(c, s) {
     line(c, accent, 6, x, y, a.x, a.y)
   }
   disc(c, x, y, 108, ink)
-  for (let j = 0; j < 9; j++) arc(c, x, y, 98, accent, 9, 0.083, (j * TAU) / 9 - s.time)
+  for (let j = 0; j < 9; j++) arc(c, x, y, 98, accent, 9, 0.083, (j * TAU) / 9 - (reduced ? 0 : s.time))
 }
 function warning(c, x, charge, horizontal, mirrored, reduced) {
   const length = horizontal ? 1280 : 720
@@ -337,8 +373,11 @@ export function drawOrbit(c, s, reduced) {
   route(c, s, reduced)
 }
 export function orbitActors(c, s, reduced) {
-  if (s.boss) s.act ? dreadnought(c, s) : citadel(c, s.boss)
-  else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t)
+  if (s.boss) {
+    if (s.act) dreadnought(c, s, reduced)
+    else citadel(c, s.boss)
+    conduits(c, s, reduced)
+  } else for (const t of s.targets) if (t.hp > 0 && t.age >= 0) attacker(c, t)
   if (s.ring) {
     const { x, y, p } = s.ring,
       k = 0.3 + 0.7 * p
@@ -348,7 +387,8 @@ export function orbitActors(c, s, reduced) {
     text(c, '+2', 0, -66, 29, '#a6ffca')
     c.restore()
   }
-  for (const b of s.bolts) {
+  // A last core kill wins before the remaining bolts integrate.
+  if (!s.end?.won) for (const b of s.bolts) {
     const r = 6 + b.p ** 3 * 18
     if (b.mine) arc(c, b.x, b.y, r + 10, '#f69eff', 5, 0.8, reduced ? 0 : s.time * 5)
     line(c, '#ff682e', r * 0.74, b.x, b.y, b.x - (b.tx - b.ox) * 0.11, b.y - (b.ty - b.oy) * 0.11)
@@ -370,6 +410,7 @@ export function orbitActors(c, s, reduced) {
 // Draw after blasts, tracers and novas. Landing uses the same last integration
 // sample as collision, including any overshoot on older recording formats.
 export function alerts(c, s, reduced) {
+  if (s.end) return false
   if (s.boss?.beam) {
     const { x, y, charge, horizontal, twin } = s.boss.beam
     warning(c, horizontal ? y : x, charge, horizontal, false, reduced)
@@ -393,7 +434,7 @@ export function alerts(c, s, reduced) {
       c.restore()
     }
   }
-  let danger = false
+  let danger = s.boss?.beam ? guardianWarning(s).danger : false
   const y = shipY(s)
   for (const b of s.bolts) {
     if (b.p < 0.5 && b.source !== 'lancer' && b.source !== 'bomber') continue
@@ -413,6 +454,7 @@ export function alerts(c, s, reduced) {
   return danger
 }
 export function hullStatus(c, s, danger) {
+  if (s.end) return
   const y = shipY(s)
   if (s.roll || danger) {
     const top = y > 522 || (s.boss?.beam && y > 450) ? y - 84 : y + 62

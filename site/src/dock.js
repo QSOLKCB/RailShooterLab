@@ -1,3 +1,4 @@
+import { conduits } from './guardian-art.js'
 import { capacity, reloadTime } from './arsenal.js'
 import { trooper, weapon } from './models.js'
 import { atPump } from './pump.js'
@@ -306,20 +307,36 @@ function weather(c, tile, time) {
     c.fill()
   }
 }
-function gun(c, t) {
+function gun(c, t, act, reduced) {
   const red = '#ff4430'
-  at(c, 0, 0, 1, 0.1 * Math.sin(t.age * 2))
+  at(c, 0, 0, 1, reduced ? 0 : 0.1 * Math.sin(t.age * 2))
   panel(c, -18, -32, 36, 49, '#1b202d', '#9da3aa')
   disc(c, 0, 7, 24, '#0d1422')
   arc(c, 0, 7, 20, '#787585', 3)
-  for (let j = 0; j < 5; j++) {
-    const x = Math.sin(j * 1.257) * 12,
-      y = 7 + Math.cos(j * 1.257) * 12
-    disc(c, x, y, 6, '#5f6473')
-    disc(c, x, y, 4, ink)
+  // Rotary muzzle, furnace grate and paired cryogenic barrels.
+  if (act === 2) {
+    for (const d of [-1, 1]) {
+      const live = d < 0 ? t.charge > 0.65 : t.echo > 0
+      disc(c, d * 9, 7, 8, '#6995aa', 13)
+      disc(c, d * 9, 7, 6, live ? '#ffed98' : ink, 10)
+      if (live) glow(c, d * 9, 7, 18, '#ff5724')
+    }
+  } else if (act === 1) {
+    for (const d of [-1, 0, 1]) {
+      box(c, 9 * d - 3, -5, 6, 24, '#9c3729')
+      box(c, 9 * d - 2, 18 - t.charge * 22, 4, t.charge * 22, '#ffde61')
+    }
+  } else {
+    at(c, 0, 7, 1, reduced ? 0 : t.charge * TAU)
+    for (let j = 0; j < 5; j++) {
+      c.rotate(TAU / 5)
+      disc(c, 12, 0, 6, '#677283')
+      disc(c, 12, 0, 4, ink)
+    }
+    c.restore()
   }
-  if (t.charge > 0.5) {
-    glow(c, 0, 7, 51, red)
+  if (act !== 2 && t.charge > 0.5) {
+    glow(c, 0, 7, 37, red)
     disc(c, 0, 7, 4 + t.charge * 5, '#fff3ab')
   }
   c.restore()
@@ -424,6 +441,20 @@ function warden(c, s) {
     line(c, ink, 65, x + d * 37, y + 30, x + d * 99, y + 84, x + d * 113, 514)
     panel(c, x + d * 113 - 52, 477, 104, 57, ink, '#ffd98a')
     line(c, '#4e515e', 25, x + d * 37, y + 30, x + d * 99, y + 84, x + d * 113, 514)
+    at(c, x, y)
+    c.scale(d, 1)
+    // Hydraulic leg and a dock crane's high, striped counterweight.
+    line(c, '#b8c3c9', 10, 71, 76, 111, 146)
+    panel(c, 72, 90, 71, 42, '#312f3d', '#626777', 9)
+    disc(c, 100, 95, 25, ink)
+    arc(c, 100, 95, 16, '#ae6442', 6)
+    panel(c, 87, -112, 122, 98, '#50282b', '#ff975e', 14)
+    panel(c, 96, -104, 103, 43, '#dc542a', '#ffd790')
+    for (let j = 0; j < 5; j++) box(c, 108 + j * 16, -94, 10, 13, ink)
+    poly(c, ink, 180, -88, 211, -80, 244, -22, 218, 13, 171, -38)
+    line(c, '#a4b4c9', 6, 199, -78, 225, -28, 200, 8)
+    for (const u of [107, 187]) disc(c, u, -69, 4, white)
+    c.restore()
     if (arm.hp) line(c, '#29263a', 73, x, y - 10, arm.x, arm.y)
     panel(c, x + d * 118 - 53, y - 77, 106, 121, '#a63922', '#ffc371', 17)
     stripes(c, x + d * 118 - 48, y - 66, 92, 23, ink, 24)
@@ -433,14 +464,24 @@ function warden(c, s) {
   box(c, x - 50, y - 112, 100, 9, '#ff321d')
   glow(c, x, y - 110, 70, '#ff1f2f')
 }
-function siege(c, s) {
+function siege(c, s, reduced) {
   const { x, y } = s.boss
   const cold = s.act === 2,
     accent = cold ? '#66faff' : '#ff9a37'
   disc(c, x, 540, 331, '#080b199e', 43)
   if (cold) {
+    for (const d of [-1, 1]) {
+      at(c, x, y)
+      c.scale(d, 1)
+      poly(c, '#11253f', 86, 0, 196, -113, 323, -145, 243, 61, 147, 140)
+      poly(c, '#46769a', 158, 27, 211, -100, 312, -134, 249, -83)
+      poly(c, '#c1eaf2', 237, 40, 254, -68, 312, -134)
+      line(c, accent, 5, 155, 102, 222, 43, 238, -30)
+      for (let j = 0; j < 5; j++) line(c, '#163752', 6, 183 + j * 12, -29 - j * 13, 216 + j * 12, -40 - j * 13)
+      c.restore()
+    }
     for (let j = 0; j < 24; j++) {
-      at(c, x, y, 1, (j * TAU) / 24 + s.time * 0.23)
+      at(c, x, y, 1, (j * TAU) / 24 + (reduced ? 0 : s.time * 0.23))
       poly(c, '#23384e', -22, -170, 0, -220, 22, -164, 17, -84, -17, -84)
       poly(c, '#8cacba', -22, -170, 0, -220, -5, -151, -17, -84)
       line(c, accent, 4, -12, -165, 0, -195)
@@ -449,11 +490,25 @@ function siege(c, s) {
   } else {
     for (const d of [-1, 1]) {
       at(c, x + 149 * d, y)
+      c.scale(d, 1)
+      const pressure = s.boss.slam || 0
+      for (const u of [12, 69]) {
+        const top = u === 12 ? -174 : -145
+        panel(c, u - 25, top, 50, 127, '#362833', '#b08663', 9)
+        for (let j = 0; j < 5; j++)
+          box(c, u - 16, top + 11 + j * 11, 32, 6, pressure > 0.8 - j / 5 ? '#fff391' : '#de4820')
+        if (pressure) glow(c, u, top + 25, 64, '#ff530080')
+      }
+      const lift = reduced ? 0 : 48 * pressure
+      panel(c, 116, -58, 50, 154, '#564244', accent)
+      box(c, 128, 36, 26, 110 - lift, '#b3a497')
+      panel(c, 109, 136 - lift, 64, 48, ink, '#f9aa51')
+      stripes(c, 113, 146 - lift, 59, 19, '#fc9c35', 14)
       panel(c, -110, -86, 220, 217, '#222635', accent, 27)
       panel(c, -141, 80, 282, 103, '#141d29', '#9396a3', 34)
       for (let n = -2; n <= 2; n++) {
         disc(c, n * 48, 132, 21, '#424856')
-        arc(c, n * 48, 132, 15, accent, 4, 0.76, d * s.time * 3)
+        arc(c, n * 48, 132, 15, accent, 4, 0.76, reduced ? 0 : d * s.time * 3)
         disc(c, n * 48, 132, 10, ink)
       }
       for (let j = 0; j < 6; j++) box(c, -86, -73 + j * 26, 172, 8, '#ec7038')
@@ -493,7 +548,11 @@ export function drawDock(c, s, reduced) {
   weather(c, tiles[s.stage], reduced ? 0 : s.time)
 }
 export function dockActors(c, s, reduced) {
-  if (s.boss) s.act ? siege(c, s) : warden(c, s)
+  if (s.boss) {
+    if (s.act) siege(c, s, reduced)
+    else warden(c, s)
+    conduits(c, s, reduced)
+  }
   if (atPump(s)) manifold(c, s, reduced)
   for (const t of s.targets) {
     if (t.kind === 'valve') continue // drawn with the pressure drum
@@ -534,10 +593,10 @@ export function dockActors(c, s, reduced) {
     else if (t.side) {
       c.scale(2.5, 2.5)
       c.translate(0, -7)
-      gun(c, t)
+      gun(c, t, s.act, reduced)
     }
     c.restore()
-    if (t.kind === 'V' || (s.act === 2 && t.side)) {
+    if (t.kind === 'V') {
       const x = t.x,
         y = t.y + t.r + 37
       for (const d of [-1, 1])

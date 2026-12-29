@@ -1,3 +1,4 @@
+import { reactor, lens, badge, guardianHUD } from './guardian-art.js'
 import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal.js'
 import { contacts, feedback } from './impact.js'
 import { cannons, muzzle } from './models.js'
@@ -25,37 +26,9 @@ import {
 } from './paint.js'
 import { stages, bossStage, W, H, shipY, pick, aiming, beamRadius, clamp } from './sim.js'
 
-function core(c, s) {
-  if (s.boss) {
-    const { x, y, shields } = s.boss,
-      color = shields ? blue : '#ff5721'
-    disc(c, x, y, 80, '#0d1424')
-    for (let j = 0; j < 16; j++) {
-      const a = (j * TAU) / 16 + s.time * 0.32
-      arc(c, x, y, 75, j % 2 ? '#445069' : '#8390a6', 8, 0.048, a)
-      arc(c, x, y, 75, color, 3, 0.012, a)
-    }
-    glow(c, x, y, 85, color)
-    arc(c, x, y, 66, color, 4, 0.74, s.time * 3)
-    arc(c, x, y, 54, color, 6, 0.82, -s.time * 2)
-    if (shields) {
-      panel(c, x - 17, y - 4, 34, 25, blue, white)
-      arc(c, x, y - 4, 11, white, 5, 0.5, Math.PI)
-    } else disc(c, x, y, 33, white)
-  }
-}
 function markers(c, s, pier, reduced) {
   for (const t of s.targets) {
-    if (s.boss && !pier && t.side && t.hp) {
-      const { x, y } = t
-      disc(c, x, y, 60, '#15233c')
-      for (let j = 0; j < 10; j++)
-        arc(c, x, y, 55, j % 2 ? '#42587b' : '#aac2dc', 10, 0.08, (j * TAU) / 10 - s.time)
-      arc(c, x, y, 50, '#788897', 6)
-      glow(c, x, y, 55, '#ff4718')
-      disc(c, x, y, 24, '#ffe682')
-      disc(c, x, y, 14, white)
-    }
+    if (s.boss && !pier && t.side && t.hp) lens(c, s, t, reduced)
     if (t.hp && t.blink > 0) glow(c, t.x, t.y, t.r * 1.35, '#fffbe3')
   }
   contacts(c, s, reduced)
@@ -74,11 +47,14 @@ function markers(c, s, pier, reduced) {
         for (const dx of [-5, 5]) line(c, '#ffdf80', 6, x + dx, y - R - 9, x + dx, y - R + 9)
       }
       if (late) {
-        disc(c, x, y - R, 14, '#f1301c')
-        text(c, '!', x, y - R + 8, 22)
+        const high = s.boss && y - R < 100
+        const u = high ? x + R : x, v = high ? y : y - R
+        disc(c, u, v, 14, '#f1301c')
+        text(c, '!', u, v + 8, 22)
       }
     }
-    if (s.boss || t.max > 2) {
+    if (s.boss && t.side) badge(c, t)
+    else if (t.max > 2) {
       box(c, x - r * 0.59, y + r + 21, r * 1.18, 7, ink)
       box(c, x - r * 0.59, y + r + 21, (r * 1.18 * t.hp) / t.max, 5, '#ff6c38')
     }
@@ -210,12 +186,10 @@ function hud(c, s, pier, mouse, reduced) {
       true,
     )
   }
-  panel(c, 446, 22, 388, 56, dark, tint)
-  text(c, '0' + (s.stage + 1) + '  /  ' + stage.toUpperCase(), 640, 58, 24)
-  if (s.phase === 'boss' || s.boss) {
-    const sum = (k) => s.targets.reduce((n, t) => n + t[k], 0)
-    box(c, 450, 73, (380 * sum('hp')) / sum('max'), 5, hot)
-  } else
+  if (s.boss || s.end?.won) guardianHUD(c, s)
+  else {
+    panel(c, 446, 22, 388, 56, dark, tint)
+    text(c, '0' + (s.stage + 1) + '  /  ' + stage.toUpperCase(), 640, 58, 24)
     box(
       c,
       450,
@@ -227,9 +201,12 @@ function hud(c, s, pier, mouse, reduced) {
       5,
       tint,
     )
+  }
   if (s.version === 5 || s.pump) {
-    panel(c, 857, 31, 128, 37, dark, '#ffde7b')
-    text(c, s.pump ? 'DEMOLITION' : 'TRIAL', 921, 56, 20, '#ffde7b', 'center', true)
+    const encounter = s.boss || s.end?.won
+    const x = encounter ? 1110 : 921, y = encounter ? 91 : 31
+    panel(c, x - 64, y, 128, 37, dark, '#ffde7b')
+    text(c, s.pump ? 'DEMOLITION' : 'TRIAL', x, y + 25, 20, '#ffde7b', 'center', true)
   }
   panel(c, 1008, 22, 207, 62, dark, tint)
   text(c, pier ? 'TIME' : 'WAVE', 1022, 62, 19, '#ccd4e4', 'left', true)
@@ -287,20 +264,12 @@ function hud(c, s, pier, mouse, reduced) {
   )
     msg = 'Riot shield   /   Aim above plate'
   if (!pier && !s.notice && (s.bolts.length || s.targets.some(t => aiming(s, t)))) msg = ''
-  if (s.boss?.beam)
-    msg = s.boss.beam.horizontal
-      ? 'Move up or down'
-      : s.boss.beam.twin && s.boss.beam.x !== 640
-        ? 'Clear both lanes'
-        : 'Clear lane'
-  if (!msg && s.boss?.shields && !s.boss.beam) msg = 'Emitters left   /   ' + s.boss.shields
-  if (s.boss?.slam > 0) msg = 'SHOCKWAVE   /   HOLD COVER'
+  // Boss status has its own fixed strip. Keep temporary supply notices.
+  if (s.end || s.boss && ['Destroy all three emitters', 'Destroy both emitters', 'Core exposed'].includes(msg)) msg = ''
   if (msg) {
-    const alarm = s.boss?.beam || s.boss?.slam
-    const bottom = s.boss && s.act > 0
-    const y = bottom && (pier || shipY(s) < 480) ? 568 : 92
-    panel(c, 380, y, 520, 43, alarm ? '#931e16e8' : dark)
-    text(c, msg.toUpperCase(), 640, y + 29, 21, alarm ? white : tint)
+    const y = s.boss && (pier || shipY(s) < 480) ? 568 : 92
+    panel(c, 380, y, 520, 43, dark)
+    text(c, msg.toUpperCase(), 640, y + 29, 21, tint)
   }
   if (!s.end && s.cover < 0.5) {
     const x = s.x,
@@ -358,7 +327,7 @@ function scene(c, s, shake, reduced) {
     box(c, 0, 0, W, H, g)
     c.globalAlpha = 1
   }
-  core(c, s)
+  if (s.boss) reactor(c, s, reduced)
   markers(c, s, pier, reduced)
   if (pier) foreground(c, s, reduced)
   feedback(c, s, pier)

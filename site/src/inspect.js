@@ -1,3 +1,4 @@
+import { encounterLog } from './guardians.js'
 import { observer } from './combat.js'
 import { equipped, tracks } from './arsenal.js'
 import { stages, shipY, protectedByCover, aiming, landing, boltRadius } from './sim.js'
@@ -44,6 +45,7 @@ function observe(s, i, previous, active, windows) {
 }
 
 export function inspect(run) {
+  const log = encounterLog()
   const soundtrack = [], observeSound = observer()
   const events = [], sounds = [], windows = [], active = new Map()
   let previous = {}, priorBolts = []
@@ -52,6 +54,7 @@ export function inspect(run) {
     const tick = s.ticks
     observe(s, i, previous, active, windows)
     observeSound(s, soundtrack)
+    log.observe(s)
     const add = (kind, label, data) => events.push({ tick, kind, label, ...data })
     const p = s.pump
     if (p?.crackTick === tick) add('fuel', 'Tank cracked', { hp: 1 })
@@ -154,7 +157,7 @@ export function inspect(run) {
     previous = { stage, shots, hits, critical, dodged, cover, reload,
       roll, cooldown, novas, pickups, powerups, guard: i.guard, shields: s.boss?.shields }
   })
-  return { run, seek, events, sounds, soundtrack, windows }
+  return { run, seek, events, sounds, soundtrack, windows, encounters: log.encounters }
 }
 
 export function compatible(a, b) {

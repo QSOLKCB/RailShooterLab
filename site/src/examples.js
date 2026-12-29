@@ -3,6 +3,7 @@
 import { pilot } from './pilot.js'
 import { create, step } from './sim.js'
 import { reader } from './tape.js'
+import { inputAt } from './inspect.js'
 import { drum } from './pump.js'
 
 function recovery() {
@@ -125,4 +126,61 @@ export function soundCheck() {
       ? { ...i, x: s.ticks < 238 ? 640 : i.x, fire: true, slot: s.ticks < 195 ? 0 : 1 }
       : i,
   })
+}
+
+// Keep one full recording per campaign so the boss clips share the
+// actual kills, damage and upgrades of the preceding stages.
+export function guardianRun(game) {
+  if (game === 'star') return pilot(game)
+  let volley = false, echo = false
+  return pilot(game, 'Arcade', 24, 0, {
+    control(s, i) {
+      if (!s.boss) return i
+      if (!s.act && !volley) {
+        volley = s.effects.some(e => e.kind === 'incoming')
+        return { ...i, guard: true, fire: false }
+      }
+      if (s.act === 2 && !echo && s.boss.shields === 1) {
+        // Block the first barrel, then rise too early for the second.
+        const gun = s.targets.find(t => t.hp && t.side)
+        echo = gun.echo <= 0
+        return { ...i, guard: gun.echo == null, fire: false }
+      }
+      return i
+    },
+  })
+}
+
+// Only offered on the synthetic tour. Start with a real hit in the
+// recording and walk back to the last input that prevents it.
+export function guardianPair(lane, fight) {
+  const { run, events } = lane, pier = run.game === 'pier'
+  const hit = kind => fight.attacks.find(a => a.impact && events.some(e =>
+    e.tick === a.impact && e.kind === kind && (pier || ['sweep', 'beam'].includes(e.source))))
+  const { start, impact } = hit('damage') ?? hit('block')
+  const base = reader(run)(start)
+  const defend = (tick, press) => ({
+    ...inputAt(run, tick), guard: pier ? tick >= press && tick < impact : tick === press,
+  })
+  let input = impact
+  while (input > start) {
+    input--
+    const probe = structuredClone(base)
+    while (probe.ticks < impact && !probe.end)
+      step(probe, probe.ticks < input ? inputAt(run, probe.ticks) : defend(probe.ticks, input))
+    if (pier ? probe.effects.some(e => e.kind === 'defence' && e.life === e.max && e.result === 'cover') :
+      probe.roll && probe.effects.some(e => e.life === e.max && ['beam', 'sweep'].includes(e.kind))) break
+  }
+  // Keep all other commands through the impact. Let the regular pilot
+  // finish from each outcome, including any reload started by cover.
+  const play = press => pilot(run.game, 'Arcade', 24, 0, {
+    control(s, i) {
+      if (s.ticks < input) return inputAt(run, s.ticks)
+      return s.ticks <= impact ? defend(s.ticks, press) : i
+    },
+  })
+  const a = play(input), b = play(input + 1)
+  const early = reader(a)(impact), late = reader(b)(impact)
+  if (early.hp <= late.hp && !(early.shield && !late.shield)) throw Error('No decisive boss defence')
+  return { a, b, input, impact, start, guardian: fight.name, shield: early.hp === late.hp }
 }

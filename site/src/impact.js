@@ -60,7 +60,7 @@ export function feedback(c, s, pier) {
   const damage = e.result === 'damage'
   const color = damage ? red : blue
   const label = damage ? (pier ? '−1 ARMOUR' : '−1 HULL') :
-    e.result === 'cover' ? 'COVER' : e.result === 'shutter' ? 'SHUTTER' : 'SHIELD'
+    e.result === 'cover' ? 'BLOCKED' : e.result === 'shutter' ? 'SHUTTER' : 'SHIELD'
   const area = areas[e.source]
   // No invented direction for a corridor or a whole-screen shockwave.
   if (!area) {

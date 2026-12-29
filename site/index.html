@@ -91,6 +91,7 @@
       <button id="crossfire">Bomber lock</button>
       <button id="demolition">Pump Station</button>
       <button id="soundCheck">Sound check</button>
+      <button id="guardians">Six Guardians</button>
     </div>
     <button id="done">Arcade</button>
   </div>
@@ -137,6 +138,19 @@
       <div id="marks" aria-hidden="true"></div>
       <input type="range" min="0" step="1" id="position" aria-label="Review tick">
     </div>
+    <details id="chapters" hidden>
+      <summary>Guardian timeline · Shield &amp; attacks</summary>
+      <div class="controls">
+        <select id="encounter" aria-label="Boss encounter"></select>
+        <output id="advice"></output>
+      </div>
+      <div class="controls" id="phases"></div>
+      <div class="controls">
+        <select id="attack" aria-label="Boss attack"></select>
+        <span id="impacts"></span>
+        <output id="lead"></output>
+      </div>
+    </details>
     <details id="desk">
       <summary>Sound of Combat · Cue sheet &amp; WAV</summary>
       <div class="controls">
