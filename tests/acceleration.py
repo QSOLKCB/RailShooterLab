@@ -29,7 +29,19 @@ def run(page, base):
 
 if __name__ == '__main__':
     with sync_playwright() as p, serve() as base:
-        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+        backend = os.environ.get('RSL_GPU')
+        options = {}
+        if backend:
+            if backend not in ('gl', 'vulkan'):
+                raise ValueError('RSL_GPU must be gl or vulkan')
+            options = dict(channel='chromium', args=['--enable-gpu', '--use-angle=' + backend,
+                                                     '--disable-software-rasterizer'])
+        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), **options)
         page = browser.new_page(viewport={'width': 1280, 'height': 800})
-        print(json.dumps(dict(version=browser.version, result=run(page, base))))
+        result = run(page, base)
+        if backend and not result.get('renderer'):
+            raise RuntimeError(result.get('unavailable', 'Renderer not reported'))
+        if backend and any(s in result['renderer'].lower() for s in ('swiftshader', 'llvmpipe', 'software')):
+            raise RuntimeError('Software fallback detected: ' + result['renderer'])
+        print(json.dumps(dict(version=browser.version, result=result)))
         browser.close()

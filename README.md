@@ -204,6 +204,16 @@ In Starwake, **Inspect** plots incoming shots at your current altitude. When the
 
 See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [The Thinking Enemy](docs/RSL-R003.md) for the steering experiment and how to compare standard and trial playtests.
 
+## Playtest report
+
+Open **Review → Pier Zero** and expand **Playtest report** below the timeline. Choose warning **#11 · S · T 1714** on both sides. A presses guard at +290 ticks and reaches cover at +299. B presses at +291 and loses its last armour. Select **Guard**, **Protected** or **End** to see the difference.
+
+- Use **Cabinet → Measure frame pacing** before a run to include live browser frame intervals. It lasts for this visit and skips pauses. Reopening a downloaded run cannot recover those intervals.
+- After play, choose **Review → Playtest report → Add player observations**. Record missed warnings, comfort or independently measured reaction times. Leave unknowns blank. Built-in examples and generated pilots only show replay data.
+- Save **Playtest JSON** for the local report and **Run JSON** for playback. Each lane has its own report. Unsaved notes disappear when you replace the recording or close Review.
+
+The [playtest guide](docs/PLAYTEST.md) covers equipment and matched encounters. [The Final Qualification](docs/RSL-R012.md) includes the automated results and open hardware checks.
+
 ## The Sound of Combat
 
 In **Lab settings → Sound**, choose **Combat stereo** (default), **Combat mono** or the original **Classic** effects. Combat places shots across the screen and lowers gunfire and scenery during warnings. Try **Test fire** in the Armoury to hear a weapon in isolation.

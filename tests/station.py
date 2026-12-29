@@ -217,6 +217,15 @@ def calibration(page, edition):
     stored = page.evaluate(read)
     assert stored['station']['trim'] and stored['loadouts']['star'] == 2
     click(page, '#align')
+    # Uniform drift is invisible to a fresh affine fit. Measure against
+    # the saved correction before accepting or rejecting its replacement.
+    for x, y in marks:
+        shoot(x+6, y-8)
+    message = page.locator('#progress').text_content()
+    print(edition, message, flush=True)
+    assert 'Max error 0.0 / 16 px · Saved aim error 10.0 px' in message, message
+    assert page.evaluate(read) == stored
+    click(page, '#retry')
     for mark in marks:
         shoot(640,360)
     assert page.locator('#retry').is_visible() and not page.locator('#accept').is_visible()

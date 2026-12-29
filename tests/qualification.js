@@ -69,9 +69,14 @@ function sample(game, mode, slot, number, assist) {
   return { seed: 6701 + number, assist, ...result, ...stats }
 }
 
-if (import.meta.main)
+if (import.meta.main) {
+  const count = Number(Bun.argv[2] ?? 4), offset = Number(Bun.argv[3] ?? 36)
+  if (!Number.isInteger(count) || count < 1 || count > 100 || !Number.isInteger(offset) ||
+    offset < 0 || 6701 + offset + count - 1 > 0xffffffff)
+    throw Error('Expected 1–100 trials and a non-negative offset within the uint32 seed range.')
   for (const game of ['pier', 'star'])
     for (const mode of Object.keys(presets))
       for (const assist of [false, true])
         for (let slot = 0; slot < 4; slot++)
-          for (let n = 36; n < 40; n++) console.log(JSON.stringify(sample(game, mode, slot, n, assist)))
+          for (let n = offset; n < offset + count; n++) console.log(JSON.stringify(sample(game, mode, slot, n, assist)))
+}

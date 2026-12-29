@@ -385,3 +385,46 @@ RSL_COMPARE="$out/base/build/RailShooterLab.html" uv run --no-project --with pla
 - [The client](../examples/agent.py) must reproduce the first action, all inputs and the full summary for each fixed pilot after an invalid slot. [Parity](../tests/agent-parity.js) checks 120 groups of 24 verified runs against the archived trial function. [Timing](../tests/agent-bench.js) includes verification in each path. Omit `RSL_COMPARE` for current-only timings and browser checks.
 - [The browser test](../tests/workbench.py) compares downloaded samples, requests and recordings against the CLI from project-relative HTTP and disconnected HTML. It writes captures and synthetic JSON under `build/browser-checks/`. The optional archive also loads the two new Osprey recordings.
 - In **Review → Agent Workbench → Run pair** check first action 117, input 1065, state 1066, consequence 1455 and damage difference 11121. Switch to lane A, scrub to 601, use B’s first action, then export both samples. A should still be at 601 and B at 117. Reproduce a generated request with the [SDK](AGENT-SDK.md) and compare the [report](RSL-R011.md).
+
+## RSL-R012 qualification
+
+Use a trusted checkout containing the v1.0.0 and PR #13 merge commits. No fetch or browser is required by the [archive comparison](../tools/qualify.py). It extracts **committed HEAD** and both pinned revisions into fresh temporary directories and runs their Bun code. It ignores working-tree edits and existing recordings. Python 3.12+ provides the tar extraction filter. The optional `--stress` runs all nine 1,000-case conditions. On failure the script exits with an error before printing its JSON report.
+
+```sh
+set -e
+out=$(mktemp -d)
+bun test
+bun tests/compatibility.js
+bun tools/build.js
+uv run --offline --no-project python tools/qualify.py --stress > "$out/qualification.json"
+bun tests/qualification.js 24 1000 > "$out/fresh.jsonl"
+```
+
+- [Compatibility](../tests/compatibility.js) is also a CI check. It generates 84 tapes across all legal starts and versions, checks five speed settings on each and seeks backwards across a checkpoint. Speed is metadata in this check. [Station](../tests/station.py) exercises the live sample clock. With both archives the runner also compares exact pilot files and replays them in both directions.
+- [The holdout driver](../tests/qualification.js) still defaults to four seeds starting at offset 36. Arguments are count and offset from 6701. The final comparison uses 7701–7724. See [the qualification report](RSL-R012.md) for denominators. The archive tool covers package reproducibility, replay and pilot comparisons, balance, orders, encounters, pressure and spacing. Run unit tests and browser checks separately.
+
+Follow [browser setup](#browser-check). Use a disposable checkout for browser output. `RSL_COMPARE` here points to the **archive directory**. Omitting it checks just the current editions. Install matching Firefox and WebKit Playwright browsers and their platform dependencies before running those optional cases.
+
+```sh
+set -e
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive 8c9ec23f12a509a29abbf00b2772622dfba9db87 | tar -x -C "$out/base"
+(cd "$out/base" && bun tools/build.js)
+bun tools/build.js
+for test in browser cabinet precision review impact tactics demolition visuals armoury sound guardians flight station workbench playtest; do
+  uv run --no-project --with playwright python "tests/$test.py"
+done
+for engine in firefox webkit; do
+  RSL_ENGINE="$engine" uv run --no-project --with playwright python tests/playtest.py
+done
+RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/final.py
+RSL_COMPARE="$out/base" RSL_PUMP=6 RSL_FLIGHT=1 uv run --no-project --with playwright python tests/benchmark.py > "$out/windows.json"
+RSL_COMPARE="$out/base" bun tests/agent-bench.js
+uv run --no-project --with playwright python tests/acceleration.py
+```
+
+- [Playtest](../tests/playtest.py) tests independent lane navigation, imports, failed replacements, local downloads, notes, frame timing, pause and storage isolation. All observations are synthetic. For physical trials follow the [local playtest guide](PLAYTEST.md).
+- [Final visual checks](../tests/final.py) compare the Review canvas at the same 27 states within one browser across the two editions and optional archive. The paired ten-minute load uses a temporary file. The measurement starts at file selection and ends when Review clears its verification status. It includes disk read, verification, comparison and initial UI updates. Heap samples use explicit collection after closing Review.
+- [Mesh comparison](../tests/acceleration.py) can request the full Chromium browser with `RSL_GPU=gl` or `RSL_GPU=vulkan`. Run each separately on supported hosts. Check the renderer string and actual device. Treat unknown adapters and software backends separately. The current renderer remains Canvas 2D with software mesh projection.
+- Before a release decision check [outstanding conditions](../ROADMAP.md#open-qualification). A successful PR run creates an offline artifact. Only a push to main stages the Pages site.

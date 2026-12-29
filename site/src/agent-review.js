@@ -30,7 +30,7 @@ export function agentReview({ pause, show, go, download, command }) {
       const pair = ['basic', 'defensive'].map(policy => {
         const recipe = { format: protocol, op: 'pilot', config, policy, slot: Number(slot.value),
           seed: $('trialSeed').valueAsNumber }
-        return { ...inspect(runPilot(recipe)), recipe }
+        return { ...inspect(runPilot(recipe)), recipe, origin: 'pilot' }
       })
       show(pair)
     } catch (error) {

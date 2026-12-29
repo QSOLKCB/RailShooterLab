@@ -69,10 +69,14 @@ export function calibrate(points) {
   if (!validTrim(trim)) return null
   // Withhold the centre from the fit. Reject rotation, inconsistent shots
   // and errors over 16 sight units before offering to save anything.
-  const errors = points.map(({ x, y }, i) =>
-    Math.hypot(correct(x, sx, trim.tx) - marks[i][0], correct(y, sy, trim.ty) - marks[i][1]))
-  if (Math.max(...errors) > 16) return null
-  return { trim, error: Math.max(...errors) }
+  const error = residual(points, trim)
+  return error <= 16 ? { trim, error } : null
+}
+
+// Measure the active correction on a fresh set of marks before refitting.
+export function residual(points, trim) {
+  return Math.max(...points.map(({ x, y }, i) =>
+    Math.hypot(correct(x, trim.sx, trim.tx) - marks[i][0], correct(y, trim.sy, trim.ty) - marks[i][1])))
 }
 
 export function position(e, b, trim) {
