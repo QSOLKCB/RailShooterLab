@@ -107,6 +107,15 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 | Roll | Right click | Shift | Roll |
 | Nova | X on keyboard | X | Nova |
 
+## Try coordinated attacks
+
+Choose **Lab settings → Enemy tactics → Coordinated trial** before starting either expanded campaign. Look for **TRIAL** in play. The trial has separate best scores. Reloading the page or selecting **Original** restores **Standard**.
+
+- **Pier Zero** · Two short bars mark an enemy waiting to charge. Attackers try to leave space between shots. A wounded heavy or riot unit can step aside once. The shot that provokes the move still lands.
+- **Starwake** · Lancers can lead your bank. Bombers bracket the hull and leave a slower mine. Watch for the amber landing marks **before** launch. Once marked, a shot cannot track a turn. A specialist may hold fire if its volley would leave no level escape against the threats already committed.
+
+Try **Review → Bomber lock** offline. At tick 517, A has one steering step left and B is already too late to escape at the same altitude. Advance one tick to compare hull damage. Select **Lock** to see where the Bomber aimed.
+
 ## Compare two runs
 
 Choose **Review** from the arcade, or finish a run and select **Review** in Results. Try **One tick later** with either game to generate a pair offline. The two panes open on the deciding impact. Use **Input**, then **+**, to see what the simulation does with the command. Choose **Damage Δ** to return to the impact.
@@ -118,7 +127,9 @@ Choose **Review** from the arcade, or finish a run and select **Review** in Resu
 - **Inspect** draws collision outlines and lists the sight, input samples, cooldowns and mod ranks. Input 0 produces state 1. **All differences** shows first changes by category and compares both final summaries. **Events JSON** exports local diagnostics including input samples at the displayed states. Use each pane's **Run JSON** to save a playable file.
 - Review is silent and uses a steady camera. Imported files stay in memory and never affect best scores. Verifying a summary establishes consistency with the rules. It cannot establish who played the run.
 
-See [the deciding tick report](docs/RSL-R001.md) for both synthetic examples, measurements and open hardware checks.
+In Starwake, **Inspect** plots incoming shots at your current altitude. Read down by impact tick. Red spans mark danger and the cyan line shows one possible route at pointer speed. New shots can change the route. If there is no horizontal path, you may still be able to change altitude, roll or use a nova.
+
+See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [The Thinking Enemy](docs/RSL-R003.md) for the steering experiment and how to compare standard and trial playtests.
 
 ## Try an experiment
 
@@ -139,7 +150,7 @@ The game stores preferences and best scores for each game, route, preset and spe
 
 - Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `L` a marksman, `R` a riot unit, `V` a VTOL, `+` a courier and `X` a fuel cell.
 - The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
-- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Current campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. The verifier preserves the rules for formats 1–3. Current campaign scores have their own storage keys. The old scores stay in local storage.
+- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Standard campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. The trial uses `railshooterlab.run/5` with `"tactics":"coordinated"`. All earlier recordings keep their rules and old scores stay in local storage.
 
 See [v1.0.0 release checks and balance results](docs/RELEASE-CHECKS.md), [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
 
