@@ -30,4 +30,5 @@ tools/foundry.py selects and repacks art/{tern,swift,heron,peregrine,
 ibis,osprey,kingfisher,puffin}.json in site/src/foundry-data.js.
 site/src/foundry.js adapts handoff/002A/model.py profile extrusion to
 the lab's camera and palette. Starwake replaces grips and stocks with
-wing mounts. Weapon behaviour and game effects are original to this lab.
+wing mounts. Local additions include bevel rings, slot lights, enamel
+finishes and model-specific firing points. Weapon behaviour and game effects are original to this lab.
