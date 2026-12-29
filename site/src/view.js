@@ -2,6 +2,7 @@ import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal
 import { contacts, feedback } from './impact.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
+import { pressure } from './pump.js'
 import { drawOrbit, orbitActors, alerts, hullStatus } from './orbit.js'
 import {
   at,
@@ -239,9 +240,9 @@ function hud(c, s, pier, mouse, reduced) {
       5,
       tint,
     )
-  if (s.version === 5) {
+  if (s.version === 5 || s.pump) {
     panel(c, 857, 31, 128, 37, dark, '#ffde7b')
-    text(c, 'TRIAL', 921, 56, 20, '#ffde7b', 'center', true)
+    text(c, s.pump ? 'DEMOLITION' : 'TRIAL', 921, 56, 20, '#ffde7b', 'center', true)
   }
   panel(c, 1008, 22, 207, 62, dark, tint)
   text(c, pier ? 'TIME' : 'WAVE', 1022, 62, 19, '#ccd4e4', 'left', true)
@@ -282,6 +283,11 @@ function hud(c, s, pier, mouse, reduced) {
     )
   }
   let msg = s.notice ? s.banner : ''
+  const valve = pressure(s)
+  if (valve === 'primed') msg = 'Shoot valve for cover or let it burst'
+  if (!msg && valve === 'intact') msg = 'Break the red tank to prime the valve'
+  if (!msg && valve === 'cracked') msg = 'Tank cracked   /   One more hit'
+  if (!msg && valve === 'raised') msg = 'Shutter stops one exposed shot'
   if (!msg && s.time < 4.5 && s.start < 3)
     msg = pier ? 'Shoot red   /   Spare teal medics' : 'Hold fire   /   Dodge the red bolts'
   if (!pier && s.goal && s.time < 4.5 && !s.notice) msg = 'Down ' + s.goal + ' ships this act'
@@ -321,7 +327,7 @@ function hud(c, s, pier, mouse, reduced) {
       // Mark the exposed optic when the pointer is over the closed plate.
       arc(c, aim.x, aim.y - aim.r * 0.85, 17, '#ffe685', 3)
     }
-    const color = aim?.kind === '+' ? '#4fffc8' : aim ? '#ff5a30' : pier ? white : blue
+    const color = aim?.kind === 'valve' ? blue : aim?.kind === '+' ? '#4fffc8' : aim ? '#ff5a30' : pier ? white : blue
     if (mouse) return
     const r = (pier ? 19 : 25) + (reduced ? 0 : s.kick * 54)
     arc(c, x, y, r, ink, 5)

@@ -1133,6 +1133,22 @@ nav #reviewBtn {
   cursor: pointer;
   accent-color: var(--ice);
 }
+.machinery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 7px;
+}
+.machinery > div {
+  background: #182437;
+  padding: 6px 9px;
+  color: #bccbe1;
+}
+.machinery strong {
+  display: block;
+  color: var(--ice);
+  font-size: 15px;
+}
 #decision:not(:empty) {
   border-left: 3px solid var(--ice);
   padding: 10px 14px;

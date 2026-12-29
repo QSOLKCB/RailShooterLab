@@ -60,3 +60,5 @@ The original evidence above remains the Double Feature release record. [RSL-R001
 [RSL-R002](RSL-R002.md) compares the impact and warning changes with the PR #3 merge. Both full pilot recordings, the aggregate balance sweep and the individual holdout rows matched. The schedule trial remains confined to tests.
 
 [RSL-R003](RSL-R003.md) adds a separate run/5 playtest. The standard run/4 sweep still matches the PR #4 merge. The coordinated trial cleared 1,117 of 1,152 synthetic runs, including 9/24 basic and 24/24 defensive Expert Osprey runs. The default schedule and the v1.0.0 evidence above remain unchanged.
+
+[RSL-R004](RSL-R004.md) introduces run/6 for the optional Pump Station trial. The standard and coordinated sweeps matched the PR #5 merge. The run/6 Pier Zero sweep matched standard Pier Zero at 573/576 clears. These pilots avoid fuel cells, so a separate 36-run comparison exercises both the pressure burst and the shutter. No default rules or release thresholds changed.

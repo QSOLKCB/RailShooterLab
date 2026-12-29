@@ -1,6 +1,7 @@
 import { equipped, capacity, reloadTime, maxHP, equip, rearm, supply, collect, earned } from './arsenal.js'
 import { left, right, stride, boltRadius, beamRadius, route } from './routes.js'
 import { tactics, reserve, decision, specialist, dockReady, react, offset } from './tactics.js'
+import { atPump, drum, newPump, pressure, remaining, supportsPump, tankReach } from './pump.js'
 // The world and input share a 1280 by 720 sight plane. Time advances only in ticks.
 export const W = 1280,
   H = 720,
@@ -105,7 +106,9 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
     throw Error('Unknown game or preset')
   if (!Number.isInteger(start) || !Object.hasOwn(starts, start)) throw Error('Unknown start')
   const classic = start === 1
-  if (classic ? version !== 1 : ![2, 3, 4, 5].includes(version)) throw Error('Incompatible rules and start')
+  if (version === 6) {
+    if (!supportsPump(game, start)) throw Error('Demolition needs Pier Zero, full campaign or Act II.')
+  } else if (classic ? version !== 1 : ![2, 3, 4, 5].includes(version)) throw Error('Incompatible rules and start')
   const stage = classic ? 0 : start
   const tune = presets[difficulty]
   const s = {
@@ -177,6 +180,7 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
     boss: null,
   }
   if (version === 5) s.decisions = []
+  if (version === 6) s.pump = newPump()
   if (game === 'star') s.phase = 'flight'
   else rearm(s)
   return s
@@ -245,16 +249,43 @@ function blast(s, t) {
     fx(s, 'rupture', t.x, t.y, 1.2)
   }
   s.events.push('blast')
+  return explosion
+}
+// Neither fuel nor a pressure burst can propagate through neutral scenery.
+// Check visibility at resolution, including for the delayed second blast.
+function splash(s, origin, radius, explosion) {
+  const samples = atPump(s) ? [] : null
+  for (const other of s.targets) {
+    if (other === origin || !other.hp) continue
+    const distance = Math.hypot(origin.x - other.x, origin.y - other.y)
+    const eligible = !other.neutral && (s.version < 4 || vulnerable(other))
+    const before = other.hp
+    if (eligible && distance < radius) impact(s, other, 4)
+    // Capture the actual sample before movement, scatter or wave cleanup
+    // can change the evidence. No decision reads this diagnostic data.
+    if (samples) samples.push({
+      kind: other.kind, lane: other.lane, distance, damage: before - other.hp,
+      result: other.neutral ? 'neutral' : other.age < 0 ? 'waiting' :
+        other.shielded ? 'shielded' : distance < radius ? 'hit' : 'outside',
+    })
+  }
+  if (samples) explosion.splash = samples
 }
 function impact(s, t, dmg) {
   if (t.hp <= 0) return
   t.hp = Math.max(0, t.hp - dmg)
   t.blink = 0.095
   if (t.hp) {
+    if (t.kind === 'X' && atPump(s)) s.pump.crackTick = s.ticks
     if (s.version === 5) react(s, t)
     return
   }
-  blast(s, t)
+  if (t.kind === 'valve') {
+    s.pump.ventTick = s.ticks
+    s.events.push('vent')
+    return
+  }
+  const explosion = blast(s, t)
   if (t.kind === '+') {
     s.combo = 0
     s.chain = 0
@@ -264,13 +295,10 @@ function impact(s, t, dmg) {
     if (!s.clock) finish(s, false, 'Time expired')
     announce(s, 'Courier hit   −4 s')
   } else if (t.kind === 'X') {
-    for (const other of s.targets) {
-      if (
-        !other.neutral &&
-        (s.version >= 4 ? vulnerable(other) : other.hp) &&
-        Math.hypot(t.x - other.x, t.y - other.y) < 365
-      )
-        impact(s, other, 4)
+    splash(s, t, tankReach, explosion)
+    if (atPump(s)) {
+      s.pump.ruptureTick = s.ticks
+      s.targets.push(target('valve', drum.x, drum.y, drum.r, 1))
     }
   } else {
     if (s.goal && s.phase === 'flight') s.intercepts++
@@ -296,7 +324,7 @@ function target(kind, x, y, r, hp) {
     oy: y,
     age: 0,
     blink: 0,
-    neutral: kind === '+' || kind === 'X',
+    neutral: kind === '+' || kind === 'X' || kind === 'valve',
   }
 }
 function startBoss(s) {
@@ -515,6 +543,7 @@ function dockWave(s) {
     )
     t.charge = 0
     t.age = -order * 0.14
+    if (kind === 'X' && atPump(s)) t.hp = t.max = 2
     t.delay = 0.33 + ((order + s.wave) % 4) * 0.27
     if (s.classic) t.period = (2.12 - s.stage * 0.24 + (big ? 0.26 : 0)) * s.tune.windup
     else {
@@ -539,6 +568,11 @@ function incoming(s, t) {
   const source = t === s.boss ? 'shockwave' : t.kind
   if (protectedByCover(s)) {
     defence(s, 'cover', source, t.x, t.y)
+    s.blocked++
+    s.events.push('block')
+  } else if (!s.safe && pressure(s) === 'raised') {
+    s.pump.blockTick = s.ticks
+    defence(s, 'shutter', source, t.x, t.y)
     s.blocked++
     s.events.push('block')
   } else hurt(s, source, t.x, t.y)
@@ -600,6 +634,14 @@ function dock(s, i) {
     dockTrigger(s, i, down)
     if (s.end) return
   }
+  // Resolve the player's last possible vent first, then the pressure drum,
+  // then any surviving attackers. A drum cannot prime another object.
+  if (pressure(s) === 'primed' && remaining(s) === 0) {
+    s.pump.burstTick = s.ticks
+    const valve = s.targets.find(t => t.kind === 'valve')
+    const explosion = blast(s, valve)
+    splash(s, valve, drum.reach, explosion)
+  }
   if (s.boss && s.act === 1) {
     const b = s.boss
     if (s.phaseTime >= b.nextBeam - (s.version >= 4 ? 1e-10 : 0)) {
@@ -637,6 +679,7 @@ function dock(s, i) {
       return
     }
     const clearedBoss = bossStage(s)
+    if (atPump(s)) s.pump.clearTick = s.ticks
     s.targets = []
     if (!clearedBoss && s.wave + 1 < (s.classic ? originalDocks : docks)[s.stage].length) phase(s, 'next')
     else {
@@ -1054,6 +1097,7 @@ export function summary(s, speed) {
   return {
     format: 'railshooterlab.run/' + s.version,
     ...(s.version === 5 ? { tactics: 'coordinated' } : {}),
+    ...(s.version === 6 ? { scenery: 'pump-station', ...s.pump } : {}),
     ...(s.arsenal ? { weapon: equipped(s).name, powerups: s.powerups, upgrades: [...s.ranks] } : {}),
     ...(s.classic ? {} : { start: s.start }),
     game: s.game,

@@ -109,12 +109,22 @@ Aim with the sight ahead of the ship. Dodge with the ship itself. A roll gives 0
 
 ## Try coordinated attacks
 
-Choose **Lab settings → Enemy tactics → Coordinated trial** before starting either expanded campaign. Look for **TRIAL** in play. The trial has separate best scores. Reloading the page or selecting **Original** restores **Standard**.
+Choose **Lab settings → Playtest → Coordinated trial** before starting either expanded campaign. Look for **TRIAL** in play. The trial has separate best scores. Reloading the page or selecting **Original** restores **Standard**.
 
 - **Pier Zero** · Two short bars mark an enemy waiting to charge. Attackers try to leave space between shots. A wounded heavy or riot unit can step aside once. The shot that provokes the move still lands.
 - **Starwake** · Lancers can lead your bank. Bombers bracket the hull and leave a slower mine. Watch for the amber landing marks **before** launch. Once marked, a shot cannot track a turn. A specialist may hold fire if its volley would leave no level escape against the threats already committed.
 
 Try **Review → Bomber lock** offline. At tick 517, A has one steering step left and B is already too late to escape at the same altitude. Advance one tick to compare hull damage. Select **Lock** to see where the Bomber aimed.
+
+## Try controlled demolition
+
+Select **Act II**, then **Lab settings → Playtest → Pier demolition**. Start **Pier Zero**. The trial changes the first wave at Pump Station. You can also reach it from the full campaign. It has separate best scores and uses standard enemy timing. Starwake stays on Standard.
+
+1. Shoot the red tank. Tern and Swift crack it on the first normal hit. A second hit breaks it. Heron and Peregrine can break it in one.
+2. Watch the valve to its left. Once the tank bursts you have **96 ticks** (0.8 game seconds) to shoot the lit wheel. A direct hit diverts the pressure to a shutter that blocks one exposed shot. Duck to save it. Reloads and weapon recovery still apply.
+3. Leave the wheel alone to explode the drum instead. The blast can take out the heavy. Both blasts spare couriers and enemies waiting to appear. The drum and shutter expire with the wave.
+
+Open **Review → Pump Station** and step back once from tick 600. Only A fires on the last available input. Choose **Shutter** to see the difference at tick 727. **Inspect** shows the blast radius and machinery states. [Controlled Demolition](docs/RSL-R004.md) includes matched frames and timing tests.
 
 ## Compare two runs
 
@@ -150,7 +160,7 @@ The game stores preferences and best scores for each game, route, preset and spe
 
 - Change the six-lane wave strings or flight pattern order in [sim.js](site/src/sim.js). `S` marks a sentry, `H` a heavy, `D` a drone, `L` a marksman, `R` a riot unit, `V` a VTOL, `+` a courier and `X` a fuel cell.
 - The two scenes use a Canvas 2D perspective renderer with procedural scenery and a local software pass for solid models. [dock.js](site/src/dock.js) projects dock props by depth. [orbit.js](site/src/orbit.js) draws the planet, gates and banking interceptor.
-- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Standard campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. The trial uses `railshooterlab.run/5` with `"tactics":"coordinated"`. All earlier recordings keep their rules and old scores stay in local storage.
+- The [input recorder](site/src/tape.js) stores changes to controls by tick. The [browser](site/src/main.js) and [Bun verifier](tools/replay.js) share the same simulation. Replaying checks consistency within a ruleset. Original exports use `railshooterlab.run/1`. Standard campaigns use `railshooterlab.run/4` with the starting stage (0, 3 or 6), zero-based weapon slots and one-tick mod purchases. Coordinated attacks use `railshooterlab.run/5` with `"tactics":"coordinated"`. Pier demolition uses `railshooterlab.run/6` with `"scenery":"pump-station"`. All earlier recordings keep their rules and old scores stay in local storage.
 
 See [v1.0.0 release checks and balance results](docs/RELEASE-CHECKS.md), [verification and limitations](docs/CHECKS.md) and [future experiments](ROADMAP.md).
 

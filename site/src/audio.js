@@ -16,6 +16,7 @@ const tones = {
   laser: [890, 128, 0.12, 0.075, 'sawtooth'],
   shot: [215, 45, 0.18, 0.24, 'triangle'],
   blast: [123, 22, 0.32, 0.29, 'sawtooth'],
+  vent: [1620, 180, 0.27, 0.11, 'triangle'],
   damage: [320, 43, 0.32, 0.13, 'square'],
   block: [780, 83, 0.16, 0.12, 'triangle'],
   reload: [370, 850, 0.13, 0.12, 'square'],

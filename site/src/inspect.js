@@ -1,6 +1,7 @@
 import { equipped, tracks } from './arsenal.js'
 import { stages, shipY, protectedByCover, aiming, landing, boltRadius } from './sim.js'
 import { specialist } from './tactics.js'
+import { drum, fuseTicks, tankReach } from './pump.js'
 import { reader, verify } from './tape.js'
 
 // Inputs address intervals [n,n+1). Events and differences address the
@@ -49,6 +50,9 @@ export function inspect(run) {
     const tick = s.ticks
     observe(s, i, previous, active, windows)
     const add = (kind, label, data) => events.push({ tick, kind, label, ...data })
+    const p = s.pump
+    if (p?.crackTick === tick) add('fuel', 'Tank cracked', { hp: 1 })
+    if (p?.ventTick === tick) add('fuel', 'Valve vented · shutter raised', { x: drum.x, y: drum.y })
     for (const d of s.decisions ?? []) {
       const description = {
         reserve: d.delay ? 'wait +' + d.delay + ' ticks' : 'reserved',
@@ -95,13 +99,23 @@ export function inspect(run) {
       if (e.kind === 'incoming') add('attack', 'Incoming shot', { x: e.x, y: e.y })
       if (e.kind === 'beam' || e.kind === 'sweep') add('attack', 'Beam impact', { x: e.x, y: e.y })
       if (e.kind === 'contact') contacts.push({ result: e.result, x: e.x, y: e.y })
-      if (e.kind === 'rupture') add('fuel', 'Fuel cell ruptured', { x: e.x, y: e.y })
+      if (e.splash) {
+        const hits = e.splash.filter(t => t.damage).map(t => t.kind + ' −' + t.damage)
+        const name = e.fuel ? 'Fuel cell ruptured' : 'Pressure drum burst'
+        add('fuel', name + ' · ' + (hits.join(', ') || 'no hits'), {
+          x: e.x, y: e.y, radius: e.fuel ? tankReach : drum.reach, targets: e.splash,
+          ...(e.fuel && { deadline: tick + fuseTicks }),
+        })
+      }
+      if (e.kind === 'rupture' && !p) add('fuel', 'Fuel cell ruptured', { x: e.x, y: e.y })
       if (e.kind === 'defence') {
         const origin = { source: e.source, x: e.x, y: e.y, playerX: e.playerX, playerY: e.playerY }
         if (e.result === 'damage') add('damage', 'Damage · ' + s.hp + ' HP left', origin)
+        else if (e.result === 'shutter') add('block', 'Shutter blocked fire', { ...origin, shutter: true })
         else add('block', e.result === 'cover' ? 'Cover blocked fire' : 'Shield absorbed hit', origin)
       }
     }
+    if (p?.clearTick === tick) add('fuel', 'Pump wave clear')
     if (s.shots > (previous.shots ?? 0)) {
       add('shot', s.arsenal ? equipped(s).name : 'Original kit', { x: s.x, y: s.y, contacts })
       if (contacts.some(e => e.result === 'plate')) add('plate', 'Plate stopped shot')
@@ -167,6 +181,7 @@ const groups = {
   reload: ['reload'],
   cooldown: ['fireDelay', 'cooldown', 'pulse'],
   enemies: ['targets', 'boss'],
+  scenery: ['pump'],
   projectiles: ['bolts'],
   score: ['score'],
   combo: ['combo', 'chain', 'bestChain'],

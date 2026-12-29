@@ -4,6 +4,7 @@ import { create, step, summary, clamp, names, STEP, W, H, presets, starts, stage
 import { render } from './view.js'
 import { record, speeds } from './tape.js'
 import { setupReview } from './review.js'
+import { supportsPump } from './pump.js'
 import { audio, sound } from './audio.js'
 
 const $ = (q) => document.querySelector(q)
@@ -29,8 +30,14 @@ let start = 0,
   shake = true,
   motion = 'system'
 // Deliberate, session-only playtest. A reload returns to standard rules.
-let coordinated = false
-const trial = () => coordinated && start !== 1
+let trial = 'standard'
+function rules(game) {
+  if (start === 1) return 1
+  if (trial === 'coordinated') return 5
+  if (trial === 'demolition' && supportsPump(game, start)) return 6
+  return 4
+}
+const trialLabel = s => s.version === 6 ? ' · Demolition' : s.version === 5 ? ' · Trial' : ''
 let saved = {}
 const loadouts = { pier: 0, star: 0 }
 let slot = 0,
@@ -56,10 +63,11 @@ function save() {
     localStorage.setItem(key, JSON.stringify({ start, difficulty, speed, muted, shake, motion, saved, loadouts }))
   } catch {}
 }
-const recordKey = (game) => (start === 1 ? '' : (trial() ? 'v5-' : 'v4-') + start + '-') + game + '-' + difficulty + '-' + speed
+const recordKey = (game) => (start === 1 ? '' : 'v' + rules(game) + '-' + start + '-') + game + '-' + difficulty + '-' + speed
 function update() {
   $('#preset').textContent = difficulty + (speed === 100 ? '' : ' · ' + speed + '%')
-  if (trial()) $('#preset').textContent += ' · Tactics trial'
+  if (trial === 'coordinated') $('#preset').textContent += ' · Tactics trial'
+  if (trial === 'demolition') $('#preset').textContent += ' · Pier demolition'
   $('#route').value = start
   for (const card of cards) card.querySelector('.locker').hidden = start === 1
   cards.forEach(
@@ -103,10 +111,13 @@ document.addEventListener('fullscreenchange', () => {
   $('#screen').title = label + ' (F)'
   $('#screen').setAttribute('aria-label', label)
 })
-$('#route').onchange = () => {
-  start = Number($('#route').value)
-  if (start === 1) coordinated = false
+function setRoute(route) {
+  start = route
+  if (start === 1 || (trial === 'demolition' && !supportsPump('pier', start))) trial = 'standard'
   save()
+}
+$('#route').onchange = () => {
+  setRoute(Number($('#route').value))
   update()
 }
 $('#volume').onclick = mute
@@ -166,7 +177,8 @@ function info(game) {
     'Controls',
     names[game],
     row('Route', starts[start]) +
-      (trial() ? '<p>Coordinated trial · ' + (pier
+      (rules(game) === 6 ? '<p>Demolition · Break the red tank at Pump Station. Shoot the lit valve to raise a one-shot shutter, or wait for a second blast. Duck to save the shutter for later in the wave.</p>' : '') +
+      (rules(game) === 5 ? '<p>Coordinated trial · ' + (pier
         ? 'Watch for enemies stepping aside after a hit. Short bars mean a unit is waiting to charge.'
         : 'Amber brackets show locked destinations before launch. Lancers lead your bank and Bombers pin your altitude.') + '</p>' : '') +
       description +
@@ -197,8 +209,9 @@ $('#settings').onclick = () => {
         .join('') +
       '</select></label>' +
       '<label class="row">Game speed <input type="range" id="speed" min="70" max="130" step="15"><output id="percent"></output></label>' +
-      '<label class="row">Enemy tactics<select id="tactics"><option value="standard">Standard</option>' +
-      '<option value="coordinated">Coordinated trial</option></select></label>' +
+      '<label class="row">Playtest<select id="tactics"><option value="standard">Standard</option>' +
+      '<option value="coordinated">Coordinated trial</option>' +
+      '<option value="demolition">Pier demolition</option></select></label>' +
       '<p id="trialNote"></p>' +
       '<label class="row">Motion<select id="motion"><option value="system">Follow system</option>' +
       '<option value="full">Full</option><option value="reduced">Reduced</option></select></label>' +
@@ -212,7 +225,7 @@ $('#settings').onclick = () => {
           speed = Number($('#speed').value)
           shake = $('#shake').checked
           motion = $('#motion').value
-          coordinated = start !== 1 && $('#tactics').value === 'coordinated'
+          trial = $('#tactics').value
           save()
           update()
           popup.close()
@@ -229,10 +242,13 @@ $('#settings').onclick = () => {
   function tune() {
     const preset = presets[$('#difficulty').value]
     $('#tactics').disabled = start === 1
-    $('#trialNote').textContent = start === 1 ? 'Original keeps its own tactics.' :
+    $('#tactics option[value="demolition"]').disabled = !supportsPump('pier', start)
+    $('#trialNote').textContent = start === 1 ? 'Original keeps its own rules.' :
+      $('#tactics').value === 'demolition'
+        ? 'Pier Zero only · Burst the Pump Station tank, then shoot the valve for cover or let the drum explode. Separate bests and run/6 recordings. Starwake stays standard.' :
       $('#tactics').value === 'coordinated'
         ? 'Trial for this session · staggered fire, evasive enemies and early lane locks. Separate bests and run/5 recordings.'
-        : 'Use the Coordinated trial to playtest enemy timing on expanded routes.'
+        : 'Trials last until reload. Pier demolition needs the full campaign or Act II.'
     $('#shake').disabled = reduced($('#motion').value)
     $('#percent').textContent = $('#speed').value + '%'
     $('#tune').textContent =
@@ -243,8 +259,8 @@ $('#settings').onclick = () => {
       preset.travel.toFixed(2) +
       ' s enemy bolt travel. Speed changes how quickly simulation time passes.'
   }
-  function fill(d, v, k, m = 'system', test = false) {
-    $('#tactics').value = test ? 'coordinated' : 'standard'
+  function fill(d, v, k, m = 'system', test = 'standard') {
+    $('#tactics').value = test
     $('#motion').value = m
     $('#difficulty').value = d
     $('#speed').value = v
@@ -255,7 +271,7 @@ $('#settings').onclick = () => {
   $('#difficulty').onchange = tune
   $('#motion').onchange = tune
   $('#tactics').onchange = tune
-  fill(difficulty, speed, shake, motion, trial())
+  fill(difficulty, speed, shake, motion, trial)
 }
 $('#settings').setAttribute('aria-label', 'Lab settings')
 function armoury(game) {
@@ -409,7 +425,7 @@ function end() {
   }
   $('#armBtn').hidden = $('#pauseBtn').hidden = true
   show(
-    names[s.game] + ' / ' + difficulty + (s.version === 5 ? ' · Trial' : ''),
+    names[s.game] + ' / ' + difficulty + trialLabel(s),
     s.end.won ? 'Mission clear' : 'Game over',
     '<p>' +
       s.end.reason +
@@ -432,10 +448,9 @@ function end() {
       ...(!s.classic && !s.end.won && s.act * 3 > start
         ? [
             [
-              'Retry act ' + ['I', 'II', 'III'][s.act],
+              'Retry act ' + ['I', 'II', 'III'][s.act] + (s.pump && s.act === 2 ? ' (standard)' : ''),
               () => {
-                start = s.act * 3
-                save()
+                setRoute(s.act * 3)
                 play(s.game)
               },
             ],
@@ -454,7 +469,7 @@ function pause() {
   resetInput()
   cancelAnimationFrame(frame)
   show(
-    names[state.game] + ' / ' + stages(state)[state.stage] + (state.version === 5 ? ' · Trial' : ''),
+    names[state.game] + ' / ' + stages(state)[state.stage] + trialLabel(state),
     'Paused',
     row('Score', state.score) + row('Game speed', speed + '%'),
     [
@@ -518,7 +533,7 @@ function play(game) {
   sound('select')
   selected = game === 'pier' ? 0 : 1
   tape = []
-  state = create(game, difficulty, start, trial() ? 5 : undefined)
+  state = create(game, difficulty, start, rules(game))
   purchases = []
   slot = state.arsenal ? loadouts[game] : 0
   $('#armBtn').hidden = $('#cycle').hidden = $('#mods').hidden = !state.arsenal

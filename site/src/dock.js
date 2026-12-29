@@ -1,5 +1,7 @@
 import { capacity, reloadTime } from './arsenal.js'
 import { trooper, weapon } from './models.js'
+import { atPump } from './pump.js'
+import { casing, manifold, shutter } from './pump-view.js'
 import { protectedByCover, isFlying, clamp, ease } from './sim.js'
 import {
   at,
@@ -295,7 +297,7 @@ function fuel(c) {
   poly(c, '#ffdd6d', 0, -29, 29, 0, 0, 29, -29, 0)
   text(c, '!', 0, 13, 37, ink)
 }
-// A rupture is visual only. The one-hit tank is spent from the impact tick.
+// A rupture is visual only. The tank is spent from the lethal impact tick.
 function spentTank(c, t, rupture, reduced) {
   at(c, t.x, t.y, t.r / 55)
   disc(c, 0, 69, 101, '#100e17af', 20)
@@ -400,7 +402,9 @@ export function drawDock(c, s) {
 }
 export function dockActors(c, s, reduced) {
   if (s.boss) s.act ? siege(c, s) : warden(c, s)
+  if (atPump(s)) manifold(c, s, reduced)
   for (const t of s.targets) {
+    if (t.kind === 'valve') continue // drawn with the pressure drum
     // The first Act II tank stays spent until this wave is removed.
     if (s.stage === 3 && !s.classic && !s.wave && t.kind === 'X' && !t.hp) {
       spentTank(c, t, s.effects.find(e => e.kind === 'rupture'), reduced)
@@ -423,7 +427,10 @@ export function dockActors(c, s, reduced) {
       if (t.kind === 'L' && t.charge > 0.38) line(c, '#ff341cca', 2, t.x - 38, t.y + 8, 640, 670)
     }
     at(c, t.x, t.y, k * (1 - 0.12 * Math.exp(-t.age * 23)))
-    if (t.kind === 'X') fuel(c)
+    if (t.kind === 'X') {
+      fuel(c)
+      if (atPump(s)) casing(c, t)
+    }
     else if (isFlying(t)) drone(c, t)
     else if (!s.boss) trooper(c, t)
     else if (t.side) {
@@ -452,6 +459,7 @@ export function dockActors(c, s, reduced) {
 }
 export function foreground(c, s, reduced) {
   const y = 664 - s.cover * 347
+  if (atPump(s)) shutter(c, s, reduced)
   if (s.cover > 0.01) box(c, 0, 0, 1280, 720, 'rgba(4,17,34,' + s.cover * 0.35 + ')')
   panel(c, -50, y, 1380, 450, '#141c29', '#b1bac6')
   box(c, 0, y + 6, 1280, 21, '#424455')

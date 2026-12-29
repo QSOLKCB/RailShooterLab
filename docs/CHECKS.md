@@ -154,3 +154,38 @@ uv run --no-project --with playwright python tests/benchmark.py > "$out/after.js
 [Tactics tests](../tests/tactics.test.js) check reservations, movement after hits, fixed arrivals through reserve waves, simultaneous hazards, steering deadlines, replay seeks, invalid rules and response timing. The [browser check](../tests/tactics.py) plays through the public controls over project-relative HTTP and a disconnected file. It checks isolated scores and exports, then captures the Bomber warning and last steering step under `build/browser-checks/`.
 
 [Encounter traces](../tests/encounters.js) hold the inputs constant across versions. [Response analysis](../tools/responses.js) verifies two completed recordings independently. See [The Thinking Enemy](RSL-R003.md) for definitions, measurements and a paired human test protocol.
+
+## RSL-R004 qualification
+
+Run the default checks and the previous trials above. The demolition trial accepts only Pier Zero, full campaign (0) or Act II (3). It has a separate run/6 reader path. The [simulation tests](../tests/demolition.test.js) exercise both sides of the valve deadline and the moving heavy crossing the tank radius.
+
+```sh
+out=$(mktemp -d)
+bun test
+bun tools/build.js
+for start in 0 3; do
+  bun tests/stress.js "$start" 6
+  bun tests/pilot.js pier Arcade "$start" 6 > "$out/route-$start.json"
+  bun tools/replay.js "$out/route-$start.json"
+done
+for lane in A B; do
+  bun tools/example.js demolition "$lane" > "$out/valve-$lane.json"
+  bun tools/replay.js "$out/valve-$lane.json"
+done
+bun tests/pressure.js > "$out/openings.jsonl"
+bun tests/balance.js 6 24 12 > "$out/pier.jsonl"
+uv run --no-project --with playwright python tests/demolition.py
+mkdir "$out/base"
+git archive a029d3af676aca250054168b59ff8d3ae3c89243 | tar -x -C "$out/base"
+for version in 4 5; do
+  (cd "$out/base" && bun tests/balance.js "$version" 24 12 > "$out/base-$version.jsonl")
+  bun tests/balance.js "$version" 24 12 > "$out/current-$version.jsonl"
+  cmp "$out/base-$version.jsonl" "$out/current-$version.jsonl"
+done
+RSL_BASE="$out/base" RSL_PUMP=4 uv run --no-project --with playwright python tests/benchmark.py > "$out/before.json"
+RSL_PUMP=6 uv run --no-project --with playwright python tests/benchmark.py > "$out/after.json"
+```
+
+[Pressure traces](../tests/pressure.js) deliberately shoot the tank and compare a standard opening with both trial decisions. The ordinary pilot avoids neutral targets. The [browser check](../tests/demolition.py) uses mouse over a project-relative HTTP mount and emulated touch with reduced motion on the disconnected file. It pauses during the fuse, verifies downloads, checks score isolation, compares frames after seeking and attempts a tampered import. Cabinet checks now include 25 effects.
+
+The optional `RSL_PUMP` benchmark uses the same controls from the first 740 ticks of the two generated examples for each ruleset. It runs these input prefixes through the reader without claiming a completed result. Full verification uses the two exported files above. The captures in `build/browser-checks/` include both rules at tick 530 and paired Review at 610. [Controlled Demolition](RSL-R004.md) records the results and limits.

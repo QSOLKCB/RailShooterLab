@@ -1,7 +1,8 @@
 import { compare, compatible, differences, inputAt, inspect } from './inspect.js'
 import { readFile } from './tape.js'
 import { flightPlan, chart } from './flight-plan.js'
-import { example, crossfire } from './examples.js'
+import { example, crossfire, demolition } from './examples.js'
+import { pressure, remaining, drum, tankReach } from './pump.js'
 import { names, starts, protectedByCover, shipY, clamp } from './sim.js'
 import { weapons, equipped, reloadTime } from './arsenal.js'
 import { render } from './view.js'
@@ -30,7 +31,8 @@ function download(name, data) {
 function describe(s) {
   const pier = s.game === 'pier'
   const defence = pier
-    ? 'Cover ' + (100 * s.cover).toFixed(1) + '% · ' + (protectedByCover(s) ? 'protected' : 'exposed') +
+    ? 'Cover ' + (100 * s.cover).toFixed(1) + '% · ' +
+      (protectedByCover(s) ? 'protected' : pressure(s) === 'raised' ? 'shutter ready' : 'exposed') +
       ' · ' + s.ammo + ' rounds' + (s.reload ? ' · reload ' + ticks(s.reload) + '/' + ticks(reloadTime(s)) : '')
     : 'Roll ' + ticks(s.roll) + ' · cooldown ' + ticks(s.cooldown) + ' · hull at ' + point(s.x, shipY(s))
   return 'T ' + s.ticks + (s.end ? ' END' : '') + ' · ' + s.hp + ' HP · ' + s.score + ' pts · ' + defence
@@ -59,9 +61,38 @@ function detail(s, run) {
 
 function metadata(run) {
   const gun = weapons[run.game][run.inputs[0][1].slot ?? 0].name
+  const trial = run.scenery ? 'Pier demolition' : run.tactics ? 'Coordinated trial' : 'Standard'
   return [starts[run.start ?? 1], run.mode, run.speed + '%', run.format.split('.')[1],
-    run.tactics ? 'Coordinated trial' : 'Standard', run.weapon ? gun + (gun !== run.weapon ? ' → ' + run.weapon : '') : 'Original kit',
+    trial, run.weapon ? gun + (gun !== run.weapon ? ' → ' + run.weapon : '') : 'Original kit',
     run.seconds + ' s', '✓ ' + run.outcome + ' · ' + run.score + ' pts'].join('  /  ')
+}
+
+function machinery(parent, s) {
+  const valve = pressure(s)
+  if (!valve) return
+  const tank = s.targets.find(t => t.kind === 'X')
+  const pending = valve === 'primed'
+  const status = document.createElement('div')
+  status.className = 'machinery'
+  const parts = [
+    ['Tank', tank.age < 0 ? 'Waiting' : tank.hp ? tank.hp + '/2 HP' : 'Spent'],
+    ['Drum', pending ? remaining(s) + (remaining(s) === 1 ? ' tick' : ' ticks') :
+      s.pump.burstTick ? 'Burst' : s.pump.ventTick ? 'Vented' : 'Idle'],
+    ['Shutter', s.pump.blockTick ? 'Used' : s.pump.ventTick ? 'Raised' : 'Down'],
+  ]
+  for (const [label, value] of parts) {
+    const cell = document.createElement('div'), item = document.createElement('strong')
+    item.textContent = value
+    cell.append(label, item)
+    status.append(cell)
+  }
+  const note = document.createElement('div')
+  note.textContent = pending ? 'Last vent input ' + (s.ticks + remaining(s) - 1) + ' · Drum radius ' + drum.reach :
+    tank.age < 0 ? 'Waiting for the tank' :
+    tank.hp ? 'Tank radius ' + tankReach + ' · Dashed line marks blast reach' :
+    valve === 'spent' ? 'Chain complete · Drum exhausted' :
+    valve === 'raised' ? 'One exposed shot will hit the shutter' : 'Shutter spent · Use cover'
+  parent.prepend(status, note)
 }
 
 export function setupReview(done, reduced) {
@@ -84,6 +115,7 @@ export function setupReview(done, reduced) {
     l.detail.hidden = !$('overlay').checked
     if (!l.detail.hidden) {
       l.detail.textContent = detail(s, l.run)
+      machinery(l.detail, s)
       chart(l.detail, s, flightPlan(s))
     }
   }
@@ -258,13 +290,22 @@ export function setupReview(done, reduced) {
       find('.meta').textContent = metadata(l.run)
     }
     if (!lanes.length) return
+    $('flightLegend').hidden = lanes[0].run.game !== 'star'
+    $('pumpLegend').hidden = !lanes[0].run.scenery
     timeline(tick)
     let caption = diff ? (diff.input == null ? 'Identical commands and results.' :
       'First input Δ ' + diff.input + ' · state ' + (diff.state ?? 'unchanged') +
       ' · consequence ' + (diff.consequence ?? 'none') +
       (diff.final.length ? ' · final summaries differ' : ' · same final summary')) :
       'Open B with matching game, route, rules, preset and speed to compare.'
-    if (demo?.lock != null) {
+    if (demo?.burstTick != null) {
+      jumpButton('jumps', 'Crack', demo.crackTick)
+      jumpButton('jumps', 'Rupture', demo.ruptureTick)
+      jumpButton('jumps', 'Last input', demo.input)
+      jumpButton('jumps', 'Shutter', demo.impact)
+      caption = 'A shoots the valve at input ' + demo.input + ' and raises the shutter. B waits one tick. ' +
+        'The drum bursts at ' + demo.burstTick + ' and takes out the heavy. Only A blocks the sentry at ' + demo.impact + '.'
+    } else if (demo?.lock != null) {
       jumpButton('jumps', 'Lock', demo.lock)
       jumpButton('jumps', 'Launch', demo.fireAt)
       jumpButton('jumps', 'Last approach', demo.impact - 1)
@@ -327,6 +368,12 @@ export function setupReview(done, reduced) {
     const demo = crossfire()
     $('overlay').checked = true
     display([inspect(demo.a), inspect(demo.b)], demo.impact - 1, demo)
+  }
+  $('demolition').onclick = () => {
+    generation++
+    const demo = demolition()
+    $('overlay').checked = true
+    display([inspect(demo.a), inspect(demo.b)], demo.burstTick, demo)
   }
   // Never let file or URL drops navigate away from a live cabinet.
   for (const type of ['dragover', 'drop']) window.addEventListener(type, e => e.preventDefault())
