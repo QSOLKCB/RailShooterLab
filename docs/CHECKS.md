@@ -335,3 +335,29 @@ RSL_FLIGHT=1 RSL_COMPARE="$out/base" uv run --no-project --with playwright pytho
 - [Flight tests](../tests/flight.test.js) cover both axes, missed pickups, correct altitude limits, simultaneous shots, reserve formations, legacy travel, shield loss and immunity. [The trace](../tests/flight.js) prints the full Arcade pilot’s flight segments followed by the three Thrusters budgets. Compare the warning intervals and scores in [the report](RSL-R009.md).
 - [The browser test](../tests/flight.py) visits a project-relative HTTP path and a disconnected standalone file. It compares rewound canvas output before writing review captures under `build/browser-checks/flight-*.webp`. Unset `RSL_COMPARE` to skip the archived renderer.
 - In **Review → Flight Envelope** select **Belt mine**. Step forward at 700. B loses one hull. Go back to **Steer** and select **Compare motion**. The maps and input samples must agree. Return with **Compare inputs** and try **Repair ring**. Compare **Events JSON** fields `flight` and `flightPlan.vertical` when there are committed attacks. Open a personal run locally to check the same controls under **Flight data**.
+
+## RSL-R010 qualification
+
+Build both editions with the same Bun version. The optional `RSL_COMPARE` here names the **HTML file** from the PR #11 merge. Omit it for current-only tests. Follow the [browser setup](#browser-check) above.
+
+```sh
+set -e
+out=$(mktemp -d)
+git archive b418df411339a4a9501afbce1049f74b8e615fe9 | tar -x -C "$out"
+(cd "$out" && bun tools/build.js)
+bun test tests/controls.test.js
+bun tools/build.js
+uv run --no-project --with playwright python tests/cabinet.py
+uv run --no-project --with playwright python tests/precision.py
+RSL_COMPARE="$out/build/RailShooterLab.html" uv run --no-project --with playwright python tests/station.py
+for run in build/browser-checks/station-http-*.json build/browser-checks/station-file-*.json; do
+  bun tools/replay.js "$run" > "$out/current"
+  bun "$out/tools/replay.js" "$run" > "$out/previous"
+  cmp "$out/current" "$out/previous"
+done
+```
+
+- [Control tests](../tests/controls.test.js) check short presses, per-source cancellation, pad handoff and dead zones, calibration bounds, preference validation and rewind of analog travel across Original, Standard and both trials.
+- [Cabinet input tests](../tests/station.py) use a driven animation clock, Playwright mouse, keyboard, emulated touch and injected standard Gamepad API samples. The current page runs on a local project-relative path and in a disconnected browser from disk. Both emit 16 completed recordings each under `build/browser-checks/`. The optional baseline emits six more. The test also writes `station-*.webp` in that directory.
+- Compare `station-http-pier-keys.json` and `station-http-pier-mouse.json` in Review. The keyboard moves before the click. At state 217 both score 220 and have the same rounded sight position. At 562 both have one block. Compare the Starwake files at states 361 and 459. All four input methods produce the same summary per game.
+- Repeat on physical equipment using the [cabinet protocol](RSL-R010.md#physical-cabinet-pass). The simulated clock can test the next input sample. It cannot measure device latency.

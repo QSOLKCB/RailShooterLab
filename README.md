@@ -4,7 +4,7 @@
 
 **Two arcade campaigns, eight Foundry weapons, eighteen stages and six bosses.** Duck behind cover in **Pier Zero** or bank through a barrage in **Starwake**. Both use the same 120 Hz simulation clock, local sound synthesis and frame-by-frame review.
 
-![The game selector with Pier Zero and Starwake](docs/arcade.webp)
+![The game selector with Pier Zero and Starwake](docs/cabinet/station-after.webp)
 
 ## Pick a route
 
@@ -33,6 +33,27 @@ uv run --offline --no-project python -m http.server 8000 --directory site --bind
 ```
 
 With the server running, open [localhost:8000](http://127.0.0.1:8000/). Select a game with the mouse or arrow keys and Enter. **P** or **Esc** pauses, **M** toggles audio and **F** toggles fullscreen in supported browsers. Switching tabs pauses the run. On a phone, turn the screen sideways for a larger view.
+
+## The Arcade Cabinet
+
+Open **Cabinet** above the posters. The switches take effect immediately. The browser keeps them on this device when storage is available.
+
+- **Standard gamepad** enables a live stick and button test. Press a button, release everything and centre the stick. Raise the dead zone if the dot drifts. Press **Start** to leave the test. Use the D-pad to switch posters or move up and down through controls, left and right to change a value, **A** to choose and **B** to go back. In Review, B returns to the arcade. Use the regular Review controls for inspection.
+- **Separate touch fire** lets you drag to aim or steer without shooting. Hold **Fire** with another finger. **Reverse touch row** puts the buttons in the opposite order. For finer keyboard aiming in Pier Zero, hold **Shift** while moving.
+- **Show input ticks** puts the current state, last action and sight coordinates below the game. A shot labelled **#216** uses input 216. Check state 217 in Review to see the result.
+- **Calibrate** is for an absolute light gun that already behaves like a mouse. Set your window or fullscreen size, shoot the four marks and the centre, then choose **Use correction**. This affects **all mouse aim in Pier Zero**. The game draws the corrected sight. Choose **Reset aim** before returning to a normal mouse.
+
+| Standard pad | Pier Zero | Starwake |
+| --- | --- | --- |
+| Left stick or D-pad | Aim | Steer |
+| A or right trigger | Fire | Fire |
+| B or left trigger | Hold for cover | Roll |
+| X | Reload | Nova |
+| Left / right bumper | Previous / next weapon | Previous / next weapon |
+| Y | Armoury | Armoury |
+| Start | Pause / resume | Pause / resume |
+
+Original keeps its fixed equipment. Disconnecting a pad used in play pauses the game. Release controls before resuming. If the browser blocks gamepad access, the other controls still work. Fullscreen may require a click or **F**. [Cabinet tests and limitations](docs/RSL-R010.md) cover the simulated controller and mouse correction. Physical gamepad and light-gun trials are open.
 
 ## Armoury
 
