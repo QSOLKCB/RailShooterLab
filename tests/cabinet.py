@@ -13,7 +13,7 @@ def effects(page):
         try {
             for(const name of ['shot','rapid','scatter','rail','laser','fan','arc','plasma',
                                'hit','plate','miss','locked','optic','upgrade','alarm','blast','damage','block','reload','roll',
-                               'heal','won','lost','select','muted']){
+                               'heal','won','lost','select','vent','muted']){
                 const ctx = new OfflineAudioContext(1, 48000, 48000)
                 window.AudioContext = function(){return ctx}
                 const {audio, sound} = await import('./src/audio.js?check='+name)

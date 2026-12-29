@@ -1,6 +1,6 @@
 // The first Pump Station wave has one tank and one linked pressure drum.
-// Record the transitions in simulation ticks. No countdown or fragment
-// simulation runs in the renderer, or after the wave has been removed.
+// Record transitions in simulation ticks. The renderer derives the fuse
+// and fragment positions from those ticks without advancing either.
 export const fuseTicks = 96
 export const drum = { x: 325, y: 441, r: 38, reach: 230 }
 export const tankReach = 365
