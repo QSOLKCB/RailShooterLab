@@ -1,5 +1,5 @@
-import { weapons, tracks, threshold, credits, spacing } from './arsenal.js'
-import { previewModel } from './foundry.js'
+import { credits } from './arsenal.js'
+import { catalogue, fitArmoury } from './armoury.js'
 import { create, step, summary, clamp, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
 import { render } from './view.js'
 import { record, speeds } from './tape.js'
@@ -141,9 +141,14 @@ function show(tag, title, html, options, game = 'pier') {
   $('#options button').focus({ preventScroll: true })
   popup.scrollTop = 0
 }
+function closePopup() {
+  popup.close()
+  // Release the turntable, its preview canvas and button handlers on exit.
+  if (popup.querySelector('.bench')) $('#content').replaceChildren()
+}
 function dismiss() {
   if (state) state.end ? menu() : resume()
-  else popup.close()
+  else closePopup()
 }
 popup.addEventListener('cancel', (e) => {
   e.preventDefault()
@@ -194,7 +199,7 @@ function info(game) {
       row('Pause', 'Esc or P'),
     [
       [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
-      ['Back', () => (state ? pause() : popup.close())],
+      ['Back', () => (state ? pause() : closePopup())],
     ],
     game,
   )
@@ -228,7 +233,7 @@ $('#settings').onclick = () => {
           trial = $('#tactics').value
           save()
           update()
-          popup.close()
+          closePopup()
         },
       ],
       [
@@ -277,101 +282,25 @@ $('#settings').setAttribute('aria-label', 'Lab settings')
 function armoury(game) {
   if (start === 1 || preview || state?.end) return
   if (state && !paused) pause()
-  const options = weapons[game]
-  const ranks = state ? [...state.ranks] : [0, 0, 0]
-  for (const rank of purchases) ranks[rank]++
-  let available = state ? credits(state) - purchases.length : 0
-  const first = threshold({ game }),
-    every = spacing({ game, start, version: 4 })
-  const selectedWeapon = () => (state ? slot : loadouts[game])
-  const models = options
-    .map(
-      (w, i) => `
-    <button class="model" style="--signal:${w.color}">
-      <small>0${i + 1} / ${w.type}</small>
-      <img alt="" src="${previewModel(w).toDataURL()}">
-      <b>${w.name}</b>
-    </button>`,
-    )
-    .join('')
-  const upgrades = tracks[game]
-    .map(
-      ([title, desc]) => `
-    <button class="mod"><b>${title} <span></span></b><small>${desc}</small></button>`,
-    )
-    .join('')
   show(
     names[game] + ' / Foundry',
     'Armoury',
-    '<div class="models">' +
-      models +
-      '</div><p id="spec"></p>' +
-      '<div class="funds"></div><div class="upgrades">' +
-      upgrades +
-      '</div>' +
-      '<p class="guide">' +
-      (game === 'pier' ? 'Shoot supply diamonds' : 'Fly your ship into supply diamonds') +
-      ' for boosts. Mods last until the end of this run.</p>',
+    catalogue(game),
     [
       [state ? 'Resume' : 'Play ' + names[game], () => (state ? resume() : play(game))],
-      ['Back', () => (state ? pause() : popup.close())],
+      ['Back', () => (state ? pause() : closePopup())],
     ],
     game,
   )
-  const guns = [...popup.querySelectorAll('.model')],
-    mods = [...popup.querySelectorAll('.mod')]
-  function refresh() {
-    const id = selectedWeapon(),
-      w = options[id]
-    guns.forEach((b, i) => b.setAttribute('aria-pressed', i === id))
-    const rounds = w.rounds ? ' · ' + (w.rounds + 2 * ranks[0]) + ' rounds' : ''
-    const interval = w.delay * (w.rounds ? 1 : 1 - 0.12 * ranks[0])
-    $('#spec').innerHTML =
-      '<b>' +
-      w.name +
-      ' · ' +
-      w.damage +
-      ' DMG · ' +
-      Math.round(interval * 1000) +
-      ' ms' +
-      rounds +
-      '</b> ' +
-      w.detail
-    $('.funds').textContent =
-      (state
-        ? ranks.every((n) => n === 2)
-          ? 'Fully upgraded'
-          : available + ' mod point' + (available === 1 ? '' : 's') + '  /  '
-        : 'Run upgrades  /  ') +
-      (ranks.every((n) => n === 2) ? '' : 'First at ' + first + ' kills, then every ' + every)
-    mods.forEach((b, i) => {
-      b.disabled = !available || ranks[i] >= 2
-      b.querySelector('span').textContent = ranks[i] + '/2'
-    })
-  }
-  guns.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        if (state) slot = i
-        else {
-          loadouts[game] = i
-          save()
-        }
-        sound('select')
-        refresh()
-      }),
-  )
-  mods.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        if (!available || ranks[i] >= 2) return
-        purchases.push(i)
-        ranks[i]++
-        available--
-        refresh()
-      }),
-  )
-  refresh()
+  fitArmoury(popup, state ?? create(game, difficulty, start, rules(game)),
+    state ? slot : loadouts[game], state ? purchases : null,
+    i => {
+      if (state) slot = i
+      else {
+        loadouts[game] = i
+        save()
+      }
+    }, listen, reduced)
 }
 function recording() {
   const result = summary(state, speed)
@@ -380,7 +309,7 @@ function recording() {
 }
 const review = setupReview(closeReview, reduced)
 function showReview() {
-  popup.close()
+  closePopup()
   preview = true
   $('#arcade').hidden = $('#cabinet').hidden = true
   document.body.classList.remove('playing')
@@ -483,7 +412,7 @@ function pause() {
   )
 }
 function resume() {
-  popup.close()
+  closePopup()
   resetInput()
   canvas.focus()
   paused = false
@@ -498,7 +427,7 @@ function menu() {
   purchases = []
   paused = false
   resetInput()
-  popup.close()
+  closePopup()
   $('#arcade').hidden = false
   $('#cabinet').hidden = true
   $('#armBtn').hidden = $('#pauseBtn').hidden = true

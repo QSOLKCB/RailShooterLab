@@ -1,4 +1,4 @@
-import { equipped, capacity, reloadTime, maxHP, equip, rearm, supply, collect, earned } from './arsenal.js'
+import { equipped, capacity, reloadTime, rollCooldown, shotDelay, maxHP, equip, rearm, supply, collect, earned } from './arsenal.js'
 import { left, right, stride, boltRadius, beamRadius, route } from './routes.js'
 import { tactics, reserve, decision, specialist, dockReady, react, offset } from './tactics.js'
 import { atPump, drum, newPump, pressure, remaining, supportsPump, tankReach } from './pump.js'
@@ -425,8 +425,7 @@ function contact(s, result, at = s) {
 function fire(s, pier) {
   const w = equipped(s)
   s.shots++
-  const delay = s.version === 3 ? (w.previousDelay ?? w.delay) : w.delay
-  s.fireDelay = delay * (s.boost ? 0.6 : 1) * (pier ? 1 : 1 - 0.12 * s.ranks[0])
+  s.fireDelay = shotDelay(s)
   s.kick = 0.1
   s.events.push(w.tone)
   const color = s.arsenal ? w.color : pier ? '#ffda83' : '#6dfaff'
@@ -942,7 +941,7 @@ function flight(s, i) {
   s.rail += STEP
   if (s.cooldown <= 0 && i.guard) {
     s.roll = 0.54
-    s.cooldown = 1.85 - 0.35 * s.ranks[1]
+    s.cooldown = rollCooldown(s)
     s.events.push('roll')
   }
   if (s.phase === 'flight') {
