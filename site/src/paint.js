@@ -106,6 +106,30 @@ export function panel(c, x, y, w, h, fill, edge, r = 6) {
   if (edge) line(c, edge, 2, x, y + r, x + r, y, x + w - r, y, x + w, y + r)
 }
 
+// Two views suffice for a paired review. Only cache complete panoramas
+// at game resolutions, before camera motion, lighting transients and actors.
+const backgrounds = new Map()
+export function backdrop(c, id, variant, paint, x = 0, y = 0, w = 1280, h = 720) {
+  const img = document.getElementById(id)
+  const width = Math.round(w * c.canvas.width / 1280)
+  const height = Math.round(h * c.canvas.height / 720)
+  if (!img.complete || !img.naturalWidth || width * height > 1760 * 990) {
+    at(c, x, y)
+    paint(c)
+    c.restore()
+    return
+  }
+  const key = [id, variant, width, height].join('/')
+  if (!backgrounds.has(key)) {
+    if (backgrounds.size === 2) backgrounds.delete(backgrounds.keys().next().value)
+    const layer = surface(width, height)
+    layer.scale(width / w, height / h)
+    paint(layer)
+    backgrounds.set(key, layer.canvas)
+  }
+  c.drawImage(backgrounds.get(key), x, y, w, h)
+}
+
 // Four distant environment plates per atlas. Sample inside the seam by
 // three texels, leaving space around the view for lateral parallax.
 export function horizon(c, id, tile, dx, dy) {

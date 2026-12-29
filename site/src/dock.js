@@ -13,6 +13,8 @@ import {
   text,
   horizon,
   ramp,
+  seed,
+  backdrop,
   TAU,
   glow,
   stripes,
@@ -38,7 +40,7 @@ function freight(c, x, y, k, sign, n) {
   poly(c, side, 0, 0, -67, -47, -67, -170, 0, -194)
   line(c, top, 3, -67, -170, 0, -194)
   for (let i = 1; i < 8; i++) line(c, '#090e1f60', 3, -8 * i, -190 + 3 * i, -8 * i, -i * 5)
-  box(c, 0, -195, 452, 195, wall)
+  box(c, 0, -195, 452, 195, ramp(c, -195, 195, wall, wall, side))
   for (let i = 8; i < 442; i += 21) {
     box(c, i, -186, 8, 179, '#070f1f42')
     box(c, i + 8, -186, 2, 179, '#ffecbd44')
@@ -54,29 +56,65 @@ function freight(c, x, y, k, sign, n) {
 }
 function bollard(c, x, y, k) {
   at(c, x, y, k)
+  disc(c, -9, 2, 47, '#06081872', 8)
+  disc(c, 0, 0, 30, ink, 6)
+  disc(c, 0, -4, 30, '#546078', 5)
   box(c, -20, -76, 40, 76, ink)
   box(c, -14, -72, 22, 70, '#37455a')
   box(c, -20, -64, 40, 19, '#ffab25')
   box(c, -20, -38, 40, 14, '#ffab25')
+  box(c, 9, -76, 11, 72, '#050d2066')
+  box(c, -14, -76, 4, 72, '#ffeaba55')
   disc(c, 0, -76, 20, '#9197a2', 4)
+  disc(c, 0, -76, 13, '#182538', 3)
   c.restore()
 }
-function portal(c, n, t) {
+// A cone in the mist and a broken, foreshortened return on the wet deck.
+function floodlight(c, x, y, length, color) {
+  at(c, x, y)
+  poly(c, ramp(c, 0, length, color + '68', color + '13', color + '04'),
+    -27, 0, 27, 0, 103, length, -103, length)
+  panel(c, -44, -16, 88, 20, ink, '#a3afbb')
+  box(c, -36, -8, 72, 8, white)
+  glow(c, 0, 0, 95, color + 'ca')
+  disc(c, 0, 0, 56, '#ffedce66', 4)
+  c.translate(0, length)
+  c.scale(1, 0.27)
+  glow(c, 0, 0, 114, color + '69')
+  c.restore()
+  const rnd = seed(19)
+  for (let j = 0; j < 26; j++) {
+    const w = 12 + rnd() * 47
+    box(c, x - w / 2 + rnd() * 29 - 14, y + length + j * 5, w, 1 + rnd() * 3,
+      color + (j % 3 ? '45' : '23'))
+  }
+}
+function portal(c, n) {
   const pump = n === 13,
     end = n === 30
   if (pump) {
     for (const d of [-1, 1]) {
       at(c, 335 * d, -36)
-      panel(c, -98, -300, 196, 380, '#323644', '#ff9969', 26)
+      const metal = c.createLinearGradient(-98, 0, 98, 0)
+      for (const [i, color] of ['#141829', '#53566a', '#343649', '#181e31'].entries())
+        metal.addColorStop(i / 3, color)
+      panel(c, -98, -300, 196, 380, metal, '#ff9969', 26)
       for (let j = 0; j < 5; j++) {
         box(c, -112, -257 + 70 * j, 224, 19, '#111928')
         box(c, -112, -257 + 70 * j, 224, 4, '#9c9294')
       }
       for (let j = 0; j < 4; j++) {
-        let x = d * (110 - j * 24)
-        line(c, '#ad4d31', 20, x, 122, x, -204)
-        line(c, '#e6844e', 4, x - 5, 122, x - 5, -204)
+        const x = d * (75 - j * 30), bend = -60 - j * 35
+        for (const [offset, width, color] of [[0, 26, ink], [0, 19, '#943d2c'], [-4, 6, '#da7440'], [-6, 2, '#ffc17e']])
+          line(c, color, width, x + offset, 118, x + offset, bend + 16, x + d * 16 + offset, bend, d * 125, bend)
+        for (const y of [bend + 27, 49]) {
+          box(c, x - 15, y, 30, 14, ink)
+          box(c, x - 14, y + 1, 28, 4, '#8991a2')
+          box(c, x - 10, y + 6, 20, 4, '#4e5667')
+        }
       }
+      panel(c, -101, 87, 202, 27, ink, '#9295a1')
+      box(c, -97, 94, 194, 4, '#435164')
       c.restore()
     }
   }
@@ -112,15 +150,14 @@ function portal(c, n, t) {
   stripes(c, -170, -295, 345, 36, '#9c673a', 42)
   for (const d of [-1, 1]) {
     const light = pump || end ? '#ff341a' : '#ffaf32'
-    box(c, d * 310 - 60, -216, 120, 12, white)
-    glow(c, d * 310, -207, 120 + 19 * Math.sin(t * 7), light)
+    floodlight(c, d * 310, -208, 331, light)
   }
 }
-function dock(c, s) {
+const original = [0, 0, 1, 1, 1], expanded = [0, 0, 1, 1, 2, 2, 3, 3, 3]
+function dock(c, s, tiles) {
   const cam = s.rail * 36,
     move = Math.sin(cam * 0.078),
     eye = 640 + move * 78
-  const tiles = s.classic ? [0, 0, 1, 1, 1] : [0, 0, 1, 1, 2, 2, 3, 3, 3]
   const tile = tiles[s.stage]
   const k = ease(clamp(s.rail - s.stage + 1, 0, 1))
   const plate = (n) => horizon(c, 'harbours', n, move * 28, 0)
@@ -133,6 +170,23 @@ function dock(c, s) {
   const cold = tile === 3
   const light = tile === 0 ? '#ffb353' : tile === 1 ? '#50eaff' : cold ? '#84fff9' : '#ff7e36'
   box(c, 0, 381, 1280, 339, ramp(c, 381, 339, '#050b1900', '#10172e4d', '#06102093'))
+  // Distant haze, then two raised drainage channels converging at the eye.
+  at(c, eye, 360)
+  c.scale(2.4, 0.56)
+  glow(c, 0, 0, 195, light + '37')
+  c.restore()
+  for (const d of [-1, 1]) {
+    at(c, eye, 368)
+    c.scale(d, 1)
+    poly(c, '#081123b0', 0, 0, 853, 352, 1020, 352)
+    line(c, light + '88', 2, 0, 0, 853, 352)
+    for (let i = 1; i <= 44; i++) {
+      const y = 1230 / (i * 1.1 - cam % 1.1)
+      if (y > 280) continue
+      line(c, '#8597a77a', y / 50, 2.45 * y, y, 2.88 * y, y)
+    }
+    c.restore()
+  }
   // Travel lights and their elongated specular pools are tied to rail depth.
   for (let j = 8; j >= 1; j--) {
     const z = j * 7 - (((cam % 7) + 7) % 7),
@@ -188,9 +242,21 @@ function dock(c, s) {
       }
       if (j < 4) bollard(c, eye + side * 365 * k, y, k)
     }
+    // Work lamps belong to the world, including on the approach to a stop.
+    if (n % 4 === 1 && ![5, 13, 29].includes(n) && k < 2.4) {
+      for (const d of [-1, 1]) {
+        at(c, eye, 368, k)
+        c.scale(d, 1)
+        c.globalAlpha = clamp((37 - z) / 14, 0, 1)
+        line(c, ink, 13, 432, 126, 432, -154, 392, -194, 335, -194)
+        line(c, '#93a5b5', 3, 427, 124, 427, -152, 390, -189, 335, -189)
+        floodlight(c, 347, -180, 303, light)
+        c.restore()
+      }
+    }
     if ([5, 13, 30].includes(n) && k < 4 && (j === 0 || s.phase === 'ride')) {
       at(c, eye, 368, k)
-      portal(c, n, s.time)
+      portal(c, n)
       c.restore()
     }
     if (n % 4 === 3 && k < 3.3 && (s.phase === 'ride' || (yard && j < 3))) {
@@ -205,25 +271,39 @@ function dock(c, s) {
       box(c, -428, -238, 856, 4, '#e1884b')
       for (let l = -403; l < 384; l += 59) line(c, '#635461', 6, l, -201, l + 24, -232, l + 57, -201)
       for (let l = -300; l <= 300; l += 200) {
-        box(c, l - 25, -195, 50, 6, white)
-        glow(c, l, -192, 63, '#ffbb6485')
+        floodlight(c, l, -191, 314, '#ffbb64')
       }
       panel(c, -108, -243, 216, 53, ink, '#e4c29d')
       text(c, 'DOCK   0' + (Math.abs(n + 1) / 4 + 1), 0, -204, 32, white)
       c.restore()
     }
   }
+}
+function weather(c, tile, time) {
+  const cold = tile === 3
   const count = tile === 1 ? 270 : cold ? 156 : 62
+  c.beginPath()
   for (let i = 0; i < count; i++) {
-    const t = s.time * (0.6 + (i % 6) * 0.23)
+    const t = time * (0.6 + (i % 6) * 0.23)
     const x = (i * 171.8 + t * (cold ? 63 : 27)) % 1280
     if (tile === 1) {
       const y = (i * 227 + t * 736) % 760
-      line(c, '#b0eaff55', 0.9, x, y, x - 4, y + 21)
+      c.moveTo(x, y)
+      c.lineTo(x - 4, y + 21)
     } else {
       const y = (i * 197 + t * (cold ? 91 : -40)) % 735
-      disc(c, x, (735 + y) % 735, 1 + (i % 3) * 0.36, cold ? '#e4fcffb0' : '#ffbe61b0')
+      const r = 1 + (i % 3) * 0.36
+      c.moveTo(x + r, (735 + y) % 735)
+      c.arc(x, (735 + y) % 735, r, 0, TAU)
     }
+  }
+  if (tile === 1) {
+    c.strokeStyle = '#b0eaff55'
+    c.lineWidth = 0.9
+    c.stroke()
+  } else {
+    c.fillStyle = cold ? '#e4fcffb0' : '#ffbe61b0'
+    c.fill()
   }
 }
 function gun(c, t) {
@@ -397,8 +477,15 @@ function siege(c, s) {
   disc(c, x, y, 103, ink)
   for (let j = 0; j < 12; j++) arc(c, x, y, 91, accent, 9, 0.058, (j * TAU) / 12)
 }
-export function drawDock(c, s) {
-  dock(c, s)
+export function drawDock(c, s, reduced) {
+  const tiles = s.classic ? original : expanded
+  // Keep transitions live. Don't bake substitute type into a stop.
+  if (s.phase === 'ride' || s.rail !== s.stage || !document.fonts.check('32px Russo')) {
+    dock(c, s, tiles)
+  } else {
+    backdrop(c, 'harbours', s.stage + '-' + tiles[s.stage], layer => dock(layer, s, tiles))
+  }
+  weather(c, tiles[s.stage], reduced ? 0 : s.time)
 }
 export function dockActors(c, s, reduced) {
   if (s.boss) s.act ? siege(c, s) : warden(c, s)
@@ -421,7 +508,13 @@ export function dockActors(c, s, reduced) {
         if (t.kind === 'X') fuel(c)
         else trooper(c, t)
         c.restore()
-        disc(c, t.x - 32 * k, y, 107 * k, '#06061761', 19 * k)
+        at(c, t.x, y, k)
+        for (let i = 0; i < 9; i++)
+          box(c, -42 + Math.sin(i * 13) * 18, 14 + 8 * i, 69, 2, '#9cdfff23')
+        // Short, dense contact and a soft shadow away from the work lights.
+        c.scale(1, 0.21)
+        glow(c, (640 - t.x) / 10, 0, 123, '#060617e0')
+        c.restore()
       }
       disc(c, t.x, y, 68 * k, '#08081b93', 12 * k)
       if (t.kind === 'L' && t.charge > 0.38) line(c, '#ff341cca', 2, t.x - 38, t.y + 8, 640, 670)
