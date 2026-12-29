@@ -483,7 +483,12 @@ export function drawDock(c, s, reduced) {
   if (s.phase === 'ride' || s.rail !== s.stage || !document.fonts.check('32px Russo')) {
     dock(c, s, tiles)
   } else {
-    backdrop(c, 'harbours', s.stage + '-' + tiles[s.stage], layer => dock(layer, s, tiles))
+    // Simultaneous damage and recoil can shift the scenery by 9.4 units.
+    // Keep eight extra units beyond the camera's own six-unit vertical inset.
+    backdrop(c, 'harbours', s.stage + '-' + tiles[s.stage], layer => {
+      layer.translate(8, 8)
+      dock(layer, s, tiles)
+    }, -8, -8, 1296, 736)
   }
   weather(c, tiles[s.stage], reduced ? 0 : s.time)
 }

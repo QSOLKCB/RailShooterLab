@@ -103,6 +103,19 @@ CHECK = """async current => {
     }
   }
   if (current) {
+    // The damage flash and recoil together push the top edge down.
+    // No pixel may retain a previous frame under the shifted background.
+    for (const width of [960,1280,1600]) {
+      size(width)
+      const hit = dock(2279)
+      function repaint(color) {
+        c.fillStyle = color
+        c.fillRect(0,0,canvas.width,canvas.height)
+        return frame(hit,false)
+      }
+      if (repaint('#00ff00')!==repaint('#ff00ff'))
+        throw Error('Camera shake revealed previous pixels at '+width)
+    }
     // A camera pan reuses a sky. Resolution and variant must invalidate it.
     const {backdrop} = await import('./src/paint.js')
     let paints = 0

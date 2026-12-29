@@ -135,7 +135,7 @@ export function backdrop(c, id, variant, paint, x = 0, y = 0, w = 1280, h = 720)
 export function horizon(c, id, tile, dx, dy) {
   const img = document.getElementById(id)
   if (!img.naturalWidth || !img.complete) {
-    box(c, 0, 0, 1280, 720, ramp(c, 0, 720, '#0b1631', '#49576d', '#162032'))
+    box(c, -64 + dx, -36 + dy, 1408, 792, ramp(c, 0, 720, '#0b1631', '#49576d', '#162032'))
     return
   }
   const w = img.naturalWidth / 2,
