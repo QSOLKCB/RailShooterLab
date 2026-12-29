@@ -45,6 +45,8 @@ BENCH = """async runs => {
     const firing = run => ({...run,inputs:swap.inputs.map(([t,i])=>[t,{...i,fire:true}])})
     for (const [name,run,begin,count=1] of [
       ['dock',runs.pier,6760], ['walker',runs.pier,4670], ['formation',idle,490],
+      ['warden',runs.pier,2008], ['breaker',runs.pier,7770],
+      ['citadel',runs.star,5720], ['parallax',runs.star,12175],
       ['eclipse',runs.star,18700], ['blasts',runs.star,2230], ['switch',swap,240],
       ['pair',runs.star,18700,2],
       ['hand',firing(runs.pier),240], ['wing',firing(runs.star),240],
