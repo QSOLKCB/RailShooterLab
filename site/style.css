@@ -1344,3 +1344,60 @@ nav #reviewBtn {
 #signalTrack, .cueSheet b:first-child { color: #ffc653; stroke: #ffc653; }
 #actionTrack, .cueSheet b:nth-child(2) { color: #64edff; stroke: #64edff; }
 #sceneTrack, .cueSheet b:last-child { color: #bdacff; stroke: #bdacff; }
+
+#laneB:has(#roster) .letter { display: none; }
+#roster {
+  display: grid;
+  gap: 14px;
+  padding: 4px 12px 14px;
+}
+#roster section {
+  display: grid;
+  gap: 6px;
+  color: #ffab79;
+}
+#roster section + section { color: var(--ice); }
+#roster strong {
+  font: bold 13px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+#roster button {
+  display: flex;
+  height: auto;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px;
+  text-align: left;
+  font: 15px Russo, sans-serif;
+}
+#roster .solid {
+  grid-column: 1 / -1;
+  justify-content: center;
+  padding: 9px 4px;
+  font-size: 13px;
+}
+#roster button[aria-pressed=true] {
+  color: inherit;
+  border-color: currentColor;
+  background: #21304a;
+}
+#roster canvas { width: min(34%, 90px); aspect-ratio: 8/5; border-radius: 3px; }
+#roster small { display: block; }
+#chapters {
+  margin: 8px 0;
+  padding: 9px 12px;
+  background: #121c2c;
+  border-left: 3px solid #ffae63;
+}
+#chapters .controls { margin-top: 8px; }
+#chapters span { display: contents; }
+#chapters select { max-width: 100%; }
+#lead, #advice { color: #d1def1; }
+@media (max-width: 920px) {
+  #roster { grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  #roster button { font-size: 13px; gap: 5px; }
+  #roster canvas { width: min(34%, 55px); }
+  #roster small { display: none; }
+}

@@ -1,3 +1,5 @@
+import { tour, chapters } from './guardian-review.js'
+import { port, warning } from './guardians.js'
 import { compare, compatible, differences, inputAt, inspect } from './inspect.js'
 import { readFile } from './tape.js'
 import { flightPlan, chart } from './flight-plan.js'
@@ -42,7 +44,7 @@ function describe(s) {
 
 function detail(s, run) {
   const i = s.ticks - 1
-  const warnings = s.targets.filter(t => t.hp && t.charge > 0)
+  const warnings = s.boss ? [] : s.targets.filter(t => t.hp && t.charge > 0)
     .map(t => t.kind + ' ' + Math.floor(t.charge * 100) + '%')
   for (const t of s.targets) {
     if (!t.hp || !t.intent) continue
@@ -50,7 +52,13 @@ function detail(s, run) {
     const action = start > s.ticks ? 'waiting' : lock ? 'locked' : 'charging'
     warnings.push(t.kind + ' ' + action + ' · fires in ' + (fireAt - s.ticks))
   }
-  if (s.boss) warnings.push(s.boss.shields ? s.boss.shields + ' emitters' : 'Core open')
+  if (s.boss) {
+    const next = warning(s)
+    for (const t of s.targets)
+      warnings.push(port(t) + ' ' + t.hp + '/' + t.max + (t.shielded ? ' locked' : ''))
+    if (next?.wave) warnings.push('Shockwave in ' + next.wave + ' ticks')
+    if (next) warnings.push(next.name + ' in ' + next.ticks + ' ticks · ' + next.action)
+  }
   if (s.boss?.beam) warnings.push('Beam ' + Math.floor(s.boss.beam.charge * 100) + '%')
   return [
     i >= 0 ? 'Input ' + i + ' · ' + command(inputAt(run, i), s.game) : 'Initial state',
@@ -100,7 +108,7 @@ function machinery(parent, s) {
 export function setupReview(done, reduced, listen, muted) {
   const root = $('review'), slider = $('position'), sync = $('sync')
   const byTick = new Map()
-  let lanes = [], diff, generation = 0, frame = 0, events = [], filtered = []
+  let lanes = [], diff, follow, generation = 0, frame = 0, events = [], filtered = []
   const active = () => lanes.filter(l => sync.value === 'both' || l.id === sync.value)
   const current = () => Number(slider.value)
   const duration = () => Math.max(...active().map(l => l.run.ticks))
@@ -144,6 +152,7 @@ export function setupReview(done, reduced, listen, muted) {
     }
     $('now').textContent = labels.join(' · ')
     desk.draw()
+    follow?.(current())
   }
   function jump(tick) {
     pause()
@@ -258,22 +267,25 @@ export function setupReview(done, reduced, listen, muted) {
     jumpButton('jumps', 'First miss', events.find(e => e.kind === 'miss' || e.kind === 'locked' || (e.kind === 'plate' &&
       !byTick.get(e.tick).some(other => other.lane === e.lane && other.kind === 'hit')))?.tick)
     for (const e of events.filter(e => e.kind === 'boss')) jumpButton('jumps', e.lane + ' ' + e.label, e.tick)
+    follow = chapters(active(), tick, jump, jumpButton)
     draw(current())
     desk.reset()
   }
   sync.onchange = () => timeline(sync.value === 'both' ? current() : active()[0].state.ticks)
   $('export').onclick = () => download('review-events', {
     format: 'railshooterlab.diagnostics/1', hz: 120, comparison: diff,
-    recordings: lanes.map(({ id, run, events, sounds, soundtrack, windows, state }) => {
+    recordings: lanes.map(({ id, run, events, sounds, soundtrack, encounters, windows, state }) => {
       const { inputs, ...summary } = run
-      return { id, summary, events, sounds, soundtrack, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
+      return { id, summary, events, sounds, soundtrack, encounters, windows, state, flightPlan: flightPlan(state), lastInput: inputAt(run, state.ticks - 1) }
     }),
   })
 
-  function display(next, tick, demo) {
+  function display(next, tick, demo, menu) {
     const comparison = next.length === 2 ? compare(next[0].run, next[1].run) : null
     pause()
     desk.clear()
+    if ($('roster') !== menu) $('roster')?.remove()
+    $('chapters').open = !!menu
     lanes = next
     diff = comparison
     sync.hidden = !diff
@@ -305,6 +317,11 @@ export function setupReview(done, reduced, listen, muted) {
       l.detail = find('.detail')
       find('.meta').textContent = metadata(l.run)
     }
+    if (menu) {
+      $('laneB').querySelector('.empty').hidden = true
+      $('laneB').querySelector('.name').textContent = 'Six Guardians'
+      if (!menu.isConnected) $('laneB').append(menu)
+    }
     if (!lanes.length) return
     $('flightLegend').hidden = lanes[0].run.game !== 'star'
     $('pumpLegend').hidden = !lanes[0].run.scenery
@@ -314,7 +331,17 @@ export function setupReview(done, reduced, listen, muted) {
       ' · consequence ' + (diff.consequence ?? 'none') +
       (diff.final.length ? ' · final summaries differ' : ' · same final summary')) :
       'Open B with matching game, route, rules, preset and speed to compare.'
-    if (demo?.burstTick != null) {
+    if (menu) caption = 'Choose a guardian or compare two defences one tick apart. Try Last lock, Core open and Core hit. Enable Sound to hear the change.'
+    else if (demo?.guardian) {
+      const { guardian, start, input, impact, shield } = demo
+      const pier = lanes[0].run.game === 'pier'
+      jumpButton('jumps', 'Wind-up', start)
+      jumpButton('jumps', 'Defence', input)
+      jumpButton('jumps', 'Impact', impact)
+      caption = guardian + ' · A ' + (pier ? 'ducks' : 'rolls') + ' at input ' + input +
+        '. B waits one tick and ' + (shield ? 'spends its shield' : pier ? 'loses one armour point' : 'loses one hull point') +
+        ' at tick ' + impact + '.'
+    } else if (demo?.burstTick != null) {
       jumpButton('jumps', 'Crack', demo.crackTick)
       jumpButton('jumps', 'Rupture', demo.ruptureTick)
       jumpButton('jumps', 'Last input', demo.input)
@@ -378,6 +405,23 @@ export function setupReview(done, reduced, listen, muted) {
       const demo = example(game)
       display([inspect(demo.a), inspect(demo.b)], demo.impact, demo)
     }
+  }
+  $('guardians').onclick = () => {
+    pause()
+    $('overlay').checked = false
+    tour((lane, fight, menu) => {
+      generation++
+      // The first Warden volley starts behind cover. Open on gun B
+      // as the pilot rises. Wait for both barrels to show on Icebreaker.
+      const dock = lane.run.game === 'pier'
+      const a = fight.attacks.filter(e => e.impact)[dock && !fight.act ? 1 : 0]
+      const lead = dock && fight.act === 2 ? 24 : 36
+      const tick = a ? Math.max(a.start, a.impact - lead) : fight.entry
+      display([lane], tick, null, menu)
+    }, demo => {
+      generation++
+      display([inspect(demo.a), inspect(demo.b)], demo.impact, demo)
+    })
   }
   $('soundCheck').onclick = () => {
     generation++
@@ -446,6 +490,7 @@ export function setupReview(done, reduced, listen, muted) {
       desk.clear()
       root.hidden = true
       lanes = []
+      follow = chapters([], 0)
       events = filtered = []
       byTick.clear()
       diff = null
