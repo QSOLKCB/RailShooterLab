@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves the scenery and warning contrast in both campaigns.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns.
 
 ### First · Compare two runs in Review
 
@@ -30,7 +30,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Rendering · RSL-R005** — [The Visual Offensive](docs/RSL-R005.md) adds wet-deck lighting, shadows, more detailed escorts and ice, and tick-based explosions. The [recorded windows](tests/benchmark.py) alternate which renderer goes first at each tick. [Warning probes](tests/visuals.py) cover both motion settings. The optional WebGL 2 mesh experiment stays in tests.
 
-**Next experiment · RSL-R006** — Start The Armoury by comparing all eight weapons with the pinned Foundry models at gameplay scale. Reuse the weapon-switching window and both Review sizes to check material detail, animation, recoil and aim. Compare upgrade choices with players before changing combat rules.
+**Equipment · RSL-R006** — [The Armoury](docs/RSL-R006.md) compares the eight pinned profiles with both Review sizes, checks tracer alignment and adds local test fire. Players can preview all six ranks before starting and undo pending purchases while paused. All 576 [upgrade order trials](tests/orders.js) cleared under one defensive policy. Human choices, physical touch comfort and recognition during rapid swaps remain open. Keep the combat rules until those comparisons are available.
+
+**Next experiment · RSL-R007** — Start The Sound of Combat with a recording that includes a weapon switch, an incoming warning and a hit. Compare the existing cues with a pinned Demolab synthesis experiment at the same ticks. Check warning audibility during bursts, mute, pause and seek. Separate event timing and offline renders from physical speaker and headphone tests.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -56,7 +58,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002 and RSL-R005 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R006 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005 and RSL-R006 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R007 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
@@ -64,7 +66,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R003 — THE THINKING ENEMY | [Opt-in trial](docs/RSL-R003.md) · Coordinated decisions, formation spacing, defensive reactions, tactics and difficulty timing. |
 | RSL-R004 — CONTROLLED DEMOLITION | [Opt-in trial](docs/RSL-R004.md) · Deterministic scenery damage, procedural debris, a bounded chain reaction and interactive cover at Pump Station. |
 | RSL-R005 — THE VISUAL OFFENSIVE | [Implemented](docs/RSL-R005.md) · Environment geometry, depth, lighting, reflections, shadows, particles and explosions. Acceleration remains a benchmark experiment. |
-| RSL-R006 — THE ARMOURY | Refine all eight Foundry models, materials, animations, feedback, identities and mod decisions. |
+| RSL-R006 — THE ARMOURY | [Implemented](docs/RSL-R006.md) · Eight Foundry finishes, projected firing points, animated previews and mod comparisons. Human balance checks remain open. |
 | RSL-R007 — THE SOUND OF COMBAT | Evaluate Demolab synthesis, environmental sound, adaptive mixing, spatial cues and deterministic playback. |
 | RSL-R008 — THE SIX GUARDIANS | Distinguish the six bosses, clarify attack warnings and improve phases and encounters. |
 | RSL-R009 — THE FLIGHT ENVELOPE | Refine steering, banking, formations, projectile visibility, hazards and flight presentation. |

@@ -45,9 +45,13 @@ Choose **Armoury** on either poster to preview the four weapons and pick a start
 | 3 | **Heron H8** · 6 rounds. Scatter damages nearby enemies and spares nearby couriers. | **Kingfisher K7** · Chain a direct hit to two more nearby targets. |
 | 4 | **Peregrine S9** · 4 rounds. Pierce a closed riot plate or hit the optic for six damage. | **Puffin P6** · Plasma deals four damage on impact and two to nearby targets. |
 
-![Foundry side profiles and upgrade tracks in Pier Zero](docs/armoury.webp)
+Use the arrows to turn the selected model. **Test fire** shows one second of held fire against the opening wave. **Reduced** motion shows the first shot. Choose **Show model** to return. You can try all six mod ranks on the poster and use **Reset mods** to compare with stock. Only the starting weapon carries into a new run.
 
-**Mod points** come from kills. The counter shows your next milestone, up to six points per run. Choose **Armoury** in the header or pause menu, press **U** or tap **Mods**. Each point buys one rank. Each track has two ranks. Mods apply when you resume, carry between acts and reset on restart or act retry.
+The interval is the number of 120 Hz ticks between shots while ready to fire. For example, Kingfisher takes 27 ticks, then 24 and 21 with Capacitor. Times exclude supply boosts, reloads and the game speed setting. See [all eight models and the timing checks](docs/RSL-R006.md).
+
+![Heron H8 on the turntable with magazine, reload and armour comparisons](docs/armoury/pier-menu.webp)
+
+**Mod points** come from kills. The counter shows your next milestone, up to six points per run. Choose **Armoury** in the header or pause menu, press **U** or tap **Mods**. Each point buys one rank. Each track has two ranks. **Undo last** removes the most recent queued rank before play resumes. Mods apply on the next simulation tick, carry between acts and reset on restart or act retry.
 
 | Start | Pier Zero · kills per point | Starwake · kills per point |
 | --- | --- | --- |
