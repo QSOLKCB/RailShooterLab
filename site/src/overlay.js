@@ -1,3 +1,4 @@
+import { port } from './guardians.js'
 import { W, H, tall, targetRadius, boltRadius, landing, shipY, vulnerable } from './sim.js'
 import { line, text, arc, blue, white } from './paint.js'
 import { pressure, drum, tankReach } from './pump.js'
@@ -39,7 +40,7 @@ export function overlay(c, s) {
     }
     if (valve && t.neutral && t.age >= 0) continue // the pips and valve already label these targets
     const label = t.age < 0 ? 'WAIT' : t.shielded ? 'LOCK' :
-      t.kind === 'R' && t.charge < 0.55 ? 'PLATE' : t.kind + ' · ' + t.hp
+      t.kind === 'R' && t.charge < 0.55 ? 'PLATE' : (s.boss ? port(t) : t.kind) + ' · ' + t.hp
     let y = t.y
     while (labels.some(p => Math.abs(p.x - t.x) < 124 && Math.abs(p.y - y) < 23)) y += 24
     labels.push({ x: t.x, y })
@@ -49,7 +50,7 @@ export function overlay(c, s) {
   if (s.game === 'star') {
     line(c, blue, 2, s.x, s.y, s.x, shipY(s))
     arc(c, s.x, shipY(s), boltRadius, blue, 3)
-    for (const b of s.bolts) {
+    if (!s.end) for (const b of s.bolts) {
       const hit = landing(s, b)
       line(c, '#ffb8a0', 2, b.x, b.y, hit.x, hit.y)
       arc(c, hit.x, hit.y, boltRadius, '#ff9269', 3)
