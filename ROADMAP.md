@@ -2,7 +2,7 @@
 
 ## The refinement phase · After Double Feature
 
-Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns.
+Keep both nine-stage campaigns playable offline. Start with the question a player asks when a run ends one hit short. **Which input changed the outcome, and could I see the threat in time?** RSL-R001 introduced paired Review. RSL-R002 added combat feedback. RSL-R003 and RSL-R004 offer separate trials for coordinated attacks and Pump Station demolition. RSL-R005 improves scenery and warning contrast. RSL-R006 adds weapon inspection, test fire and mod previews in both campaigns. RSL-R007 adds positional sound, warning priority and a local cue sheet.
 
 ### First · Compare two runs in Review
 
@@ -32,7 +32,9 @@ Keep both nine-stage campaigns playable offline. Start with the question a playe
 
 **Equipment · RSL-R006** — [The Armoury](docs/RSL-R006.md) compares the eight pinned profiles with both Review sizes, checks tracer alignment and adds local test fire. Players can preview all six ranks before starting and undo pending purchases while paused. All 576 [upgrade order trials](tests/orders.js) cleared under one defensive policy. Human choices, physical touch comfort and recognition during rapid swaps remain open. Keep the combat rules until those comparisons are available.
 
-**Next experiment · RSL-R007** — Start The Sound of Combat with a recording that includes a weapon switch, an incoming warning and a hit. Compare the existing cues with a pinned Demolab synthesis experiment at the same ticks. Check warning audibility during bursts, mute, pause and seek. Separate event timing and offline renders from physical speaker and headphone tests.
+**Audio · RSL-R007** — [The Sound of Combat](docs/RSL-R007.md) compares Classic and a local Demolab adaptation on the same inputs. In Review → Sound check, Swift and the left sentry start together at tick 214. Ducking reduced competing audio by 6.07 dB RMS over the first 100 ms in this example. Mute, pause, seek and WAV checks passed in headless Chromium. Test whether players hear and locate the warning on physical speakers and headphones.
+
+**Next experiment · RSL-R008** — Start The Six Guardians with a recording of each boss. Compare the last shielded volley with the first vulnerable tick. Check emitter loss, warning shapes, sound, phase changes and final-hit timing on the same inputs before adjusting an encounter.
 
 Keep presentation changes independent of the simulation. For altered combat rules, retain the old replay path and version the new rules before recording them.
 
@@ -54,11 +56,11 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | Input | Pointer, keyboard and emulated touch | Check physical phones in both orientations, pointer interruption and simultaneous steering and roll. Investigate calibrated light-gun and gamepad support. |
 | Rendering | Canvas 2D with software meshes, a bounded view cache and eight panoramas | Measure median and tail frame times on integrated GPUs and low-power CPUs. Repeat the WebGL 2 mesh comparison on physical GPUs at the same tick and camera. |
 | Replays | Local import, verified comparison and JSON export for the first ten minutes | Check long imports on low-memory phones and compare event navigation with human reviewers. |
-| Sound | Local Web Audio effects | Listen on speakers and headphones. Measure latency and recovery after switching tabs. |
+| Sound | Combat stereo, mono, Classic and offline WAV | Compare warning recognition during bursts. Measure latency and recovery after switching tabs. |
 
 ## Proposed mission sequence
 
-**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005 and RSL-R006 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R007 onwards remain proposals alongside the experiments above.
+**Rail Shooter Lab v1.1.0 — ONE TICK LATER** is a proposed programme. RSL-R001, RSL-R002, RSL-R005, RSL-R006 and RSL-R007 are implemented in this source tree. RSL-R003 and RSL-R004 are opt-in trials. RSL-R008 onwards remain proposals alongside the experiments above.
 
 | Mission | Work |
 | --- | --- |
@@ -67,7 +69,7 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 | RSL-R004 — CONTROLLED DEMOLITION | [Opt-in trial](docs/RSL-R004.md) · Deterministic scenery damage, procedural debris, a bounded chain reaction and interactive cover at Pump Station. |
 | RSL-R005 — THE VISUAL OFFENSIVE | [Implemented](docs/RSL-R005.md) · Environment geometry, depth, lighting, reflections, shadows, particles and explosions. Acceleration remains a benchmark experiment. |
 | RSL-R006 — THE ARMOURY | [Implemented](docs/RSL-R006.md) · Eight Foundry finishes, projected firing points, animated previews and mod comparisons. Human balance checks remain open. |
-| RSL-R007 — THE SOUND OF COMBAT | Evaluate Demolab synthesis, environmental sound, adaptive mixing, spatial cues and deterministic playback. |
+| RSL-R007 — THE SOUND OF COMBAT | [Implemented](docs/RSL-R007.md) · Demolab synthesis techniques, environmental effects, adaptive stereo and deterministic offline rendering. Physical listening tests remain open. |
 | RSL-R008 — THE SIX GUARDIANS | Distinguish the six bosses, clarify attack warnings and improve phases and encounters. |
 | RSL-R009 — THE FLIGHT ENVELOPE | Refine steering, banking, formations, projectile visibility, hazards and flight presentation. |
 | RSL-R010 — THE ARCADE CABINET | Improve mouse, keyboard, touch and gamepad operation. Investigate calibrated light guns, fullscreen, accessibility and local cabinets. |
@@ -82,5 +84,6 @@ The [release pilots](docs/RELEASE-CHECKS.md) favoured Swift for speed and Puffin
 - Play the [Pump Station fork](docs/RSL-R004.md#human-playtest) on physical devices with all four weapons. Check whether players recognise the valve, understand the shutter and have time to divert pressure while recovering from a shot. Scripted inputs and emulated touch cannot establish fairness. The standard tank remains a single blast. Destruction beyond the first Pump Station wave and combined tactics and demolition rules are untested proposals.
 - Repeat the [visual checks](docs/CHECKS.md#rsl-r005-qualification) on integrated GPUs and low-power phones. Check moving dock approaches, Aurora Belt and paired Review for frame pacing and memory pressure. SwiftShader cannot establish a hardware advantage. Pixel samples cannot establish that a player recognised a threat.
 - Human judgement of upgrade choices and difficulty remains outstanding.
-- Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark. The event log records simulation cues. Sample-identical mixing and a full deterministic audio renderer remain future experiments.
+- Import verification runs synchronously after file reading. Test responsiveness with two ten-minute files on small devices. Check prolonged memory use beyond the short benchmark.
+- The [sound checks](docs/CHECKS.md#rsl-r007-qualification) verify offline PCM bytes. Live Web Audio scheduling, device resampling, slow playback and interruptions can change output. Check gaps on slow devices, stereo direction, mono clarity and listening fatigue during long bursts. Classic retains its random noise and has no deterministic export.
 - The project-relative test used a local HTTP mount. Live Pages deployment remains a post-merge check. No release, tag change or production deployment is part of this mission.

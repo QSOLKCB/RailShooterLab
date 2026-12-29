@@ -245,3 +245,31 @@ RSL_FOUNDRY="$out/foundry" uv run --no-project --with playwright python tests/ar
 - [Control checks](../tests/armoury.py) use touch and keyboard, including the disconnected HTML with reduced motion. The [campaign driver](../tests/browser.py) queues Plating, tests the weapon, returns to pause, undoes the purchase, spends the point on track zero and verifies the sole purchase in the downloaded tape.
 - [Order trials](../tests/orders.js) use the defensive Expert policy. The three digits are track indices in menu order. Complete both ranks before moving to the next digit. Group by game and first track for the [reported measurements](RSL-R006.md). Each row gives the actual seed, post-purchase state ticks and outcome. Compare identical seeds and weapons.
 - In the paired benchmark, `switch` keeps the old Pier window. `hand` and `wing` switch every 18 ticks with fire held. `handPair` and `wingPair` repeat those inputs on two 960 × 540 canvases. The short windows use synthetic control prefixes, separate from verified completed runs.
+
+## RSL-R007 qualification
+
+Run from the repository root. The archive lets [the browser check](../tests/sound.py) compare the original Web Audio voices and capture the same inputs at tick 214. Omit the archive and unset `RSL_COMPARE` to test the current checkout alone. Follow the Chromium setup above.
+
+```sh
+out=$(mktemp -d)
+bun test tests/sound.test.js
+bun tests/mix.js
+bun tools/build.js
+bun tools/example.js sound A > "$out/switch.json"
+bun tools/replay.js "$out/switch.json"
+for mix in combat mono flat signal action scene; do
+  bun tools/sound.js "$out/switch.json" 0 600 "$mix" > "$out/$mix.wav"
+done
+bun tools/sound.js "$out/switch.json" --full > "$out/run.wav"
+bun tests/marathon.js > "$out/limit.json"
+bun tools/sound.js "$out/limit.json" --full > "$out/limit.wav"
+sha256sum "$out/combat.wav" "$out/run.wav" "$out/limit.wav"
+mkdir "$out/base"
+git archive b0e33508792baceab2212d4376f0b296ed701ab2 | tar -x -C "$out/base"
+RSL_COMPARE="$out/base" uv run --no-project --with playwright python tests/sound.py
+```
+
+- [Sound](../tools/sound.js) accepts a verified Run JSON of at most 16 MiB and 72,000 ticks. Give a zero-based input offset, 1–600 ticks and a mix. The default is up to five seconds of Combat stereo from input 0. Use `--full` followed by an optional mix for the whole recording including a second of release. Allow 116 MB for the maximum WAV. A failed verification must write no audio.
+- [Mixer probes](../tests/mix.js) give signed PCM peaks, individual samples at the ceiling, left and right RMS in dBFS, counts and SHA-256 per clip. Timings in milliseconds are median, p95, p99 and maximum for 1,500 two-tick calls per window. Repeat on an idle host for performance comparisons.
+- [Sound tests](../tests/sound.test.js) check pan, overlapping shots, warning priority, the valve boundary, hashes, arbitrary cut points, legacy cue order and final tails. Compare the [render hashes](RSL-R007.md#offline-renders) exactly. The [Web Audio check](../tests/sound-render.js) uses a separate floating-point tolerance.
+- Open **Review → Sound check** and enable **Sound**. Play through tick 214 from the switch. Compare Combat, No ducking and Classic. Press M, pause, scrub, switch lanes in Pump Station and try the standalone file offline. Confirm the WAV is independent of speaker volume. Save listening notes separately from generated sample measurements.

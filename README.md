@@ -87,7 +87,7 @@ Clear three waves at each regular stop. A full warning ring means the enemy fire
 
 The last round automatically sends you into cover to reload. The clock keeps running while you hide. Mouse aim uses a centred browser cursor. Recoil moves the weapon, and camera shake moves the scenery. Targets and hit tests stay aligned with the cursor.
 
-In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced**. Reduced motion overrides camera shake, suppresses recoil and roll spin, and tones down blasts and damage flashes. It also holds the weather and Starwake scenery still within each stage. Pier Zero still travels between stops. It keeps attack timers, aim, steering and roll protection intact. Review uses the same preference with shake and sound off.
+In **Lab settings → Motion**, choose **Follow system**, **Full** or **Reduced**. Reduced motion overrides camera shake, suppresses recoil and roll spin, and tones down blasts and damage flashes. It also holds the weather and Starwake scenery still within each stage. Pier Zero still travels between stops. It keeps attack timers, aim, steering and roll protection intact. Review follows this preference and keeps shake off.
 
 ## Starwake
 
@@ -139,11 +139,20 @@ Choose **Review** from the arcade, or finish a run and select **Review** in Resu
 - **Open A** reads a local Run JSON. Drop one file on each pane or drop two on A. **Open B** accepts a different loadout or duration with the same game, start, recording rules, difficulty and speed. Remove B before changing A to an incompatible game. Each file must be at most 16 MiB and finish within 72,000 ticks. The entire result must match playback. A failed import keeps the existing review.
 - Play linked, or choose **A only** or **B only** to hold the other pane. Relinking uses the active tick. The shorter run freezes at its end. Scrub, rewind, step or select a playback multiplier down to ⅒×. **First miss** finds the first volley without hit credit, including a stopped plate shot. The event filter and arrows reach individual attacks and boss phases.
 - **Inspect** draws collision outlines and lists the sight, input samples, cooldowns and mod ranks. Input 0 produces state 1. **All differences** shows first changes by category and compares both final summaries. **Events JSON** exports local diagnostics including input samples at the displayed states. Use each pane's **Run JSON** to save a playable file.
-- Review is silent and uses a steady camera. Imported files stay in memory and never affect best scores. Verifying a summary establishes consistency with the rules. It cannot establish who played the run.
+- Review starts muted and uses a steady camera. Imported files stay in memory and never affect best scores. Verifying a summary establishes consistency with the rules. It cannot establish who played the run.
 
 In Starwake, **Inspect** plots incoming shots at your current altitude. Read down by impact tick. Red spans mark danger and the cyan line shows one possible route at pointer speed. New shots can change the route. If there is no horizontal path, you may still be able to change altitude, roll or use a nova.
 
 See [The Deciding Tick](docs/RSL-R001.md) for the cover and roll examples and [The Thinking Enemy](docs/RSL-R003.md) for the steering experiment and how to compare standard and trial playtests.
+
+## The Sound of Combat
+
+In **Lab settings → Sound**, choose **Combat stereo** (default), **Combat mono** or the original **Classic** effects. Combat places shots across the screen and lowers gunfire and scenery during warnings. Try **Test fire** in the Armoury to hear a weapon in isolation.
+
+1. Open **Review → Sound check**, enable **Sound** and press **Play**. The synthetic Pier Zero run starts playing from half a second before the first warning. Listen for the switch to Swift, then the sentry on the left as the burst begins. Press **M** if the cabinet is muted.
+2. Pause and choose **Warning**. The cue sheet shows the wind-up, shot and miss together at tick 214. Step back once to play through that tick. Compare **No ducking**, **Warnings only** and **Classic**. Seeking is silent. Slowing play lowers Combat pitch.
+3. Try **Pump Station**. With both runs linked, open **Sound of Combat** and switch between **Listen to A** and **Listen to B**. At tick 600 the valve vents in A and the drum bursts in B. Independent playback follows the active recording.
+4. **Save WAV** renders the displayed window locally at normal game speed, even with the cabinet muted. **Classic** is playback only. **Events JSON** includes the cue sheet. See [the listening experiment](docs/RSL-R007.md) for the measurements and [Bun commands](docs/CHECKS.md#rsl-r007-qualification) for complete soundtracks.
 
 ## Try an experiment
 
@@ -180,7 +189,9 @@ See [v1.0.0 release checks and balance results](docs/RELEASE-CHECKS.md), [verifi
 
 The [software pass](site/src/mesh.js) uses the [3DLab triangle span walker](https://github.com/QSOLKCB/3DLab/blob/70b391ba1f1365edec0525ec76504e5c8eff4cdc/site/src/spans.js) with reciprocal depth and directional lighting. [GameTricks](https://github.com/QSOLKCB/GameTricks/tree/297dc59b725ed71bc5f12805278798793d66ae38) supplied the angle selection and independent weapon projection techniques. The [models](site/src/models.js) render into small, reusable views with a six-million-pixel cache limit. See [NOTICE](NOTICE) for sources and the eight original background paintings.
 
-These projects informed the design through their published descriptions. Both campaigns use original code, artwork, encounter layouts and sound effects.
+The [Combat synthesizer](site/src/synth.js) and [stereo mixer](site/src/mix.js) adapt phase sweeps, seeded noise and spatial mixing from [Demolab](https://github.com/QSOLKCB/Demolab/tree/a15ae17a4df1c488b1b60273304dfaeb9cd20cb8). All forty effects are generated locally.
+
+The following projects informed the design through their published descriptions. Both campaigns use original code, artwork, encounter layouts and sound effects.
 
 | Reference | Idea explored here |
 | --- | --- |

@@ -68,3 +68,9 @@ The original evidence above remains the Double Feature release record. [RSL-R001
 ## RSL-R006 · Development checks
 
 [The Armoury](RSL-R006.md) adds eight model comparisons, isolated test fire and upgrade previews. Standard and both trial sweeps matched the PR #7 merge byte for byte. Expert Osprey again cleared 13/24 basic and 24/24 defensive runs. All 576 defensive Expert [upgrade order trials](../tests/orders.js) cleared. That policy cannot establish a human preference or justify retuning the weapons. Physical controls, recognition during swaps and listening tests remain open. The historical release evidence above stands.
+
+## RSL-R007 · Development checks
+
+[The Sound of Combat](RSL-R007.md) adds local stereo and mono effects, a Classic comparison and verified offline WAV rendering. Against the PR #8 merge, 84 complete pilot recordings and all three 24-seed sweeps matched byte for byte. Expert Osprey remained at 13/24 basic and 24/24 defensive clears. Recording formats 1–6 retain their rules.
+
+The [sound checks](CHECKS.md#rsl-r007-qualification) matched browser and CLI PCM and measured competing audio during the first Swift burst. Headless Chromium covered interruption, mute, pause and seek. Hearing the warning, identifying its direction and recovering after physical output changes still need listening tests. These are development results. The v1.0.0 evidence above remains unchanged.
