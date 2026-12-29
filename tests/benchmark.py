@@ -1,4 +1,5 @@
 """Measure fixed simulation windows, including Canvas 2D readback. No vsync or display claims."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -27,6 +28,7 @@ BENCH = """async runs => {
     ['dock',runs.pier,6760], ['walker',runs.pier,4670], ['formation',idle,490],
     ['eclipse',runs.star,18700], ['blasts',runs.star,2230], ['switch',swap,240],
     ['pair',runs.star,18700,2],
+    ...(runs.A ? [['tank',runs.A,470], ['burst',runs.B,590], ['shutter',runs.A,620]] : []),
   ]) {
     const views=Array.from({length:count},()=>{
       const canvas=document.createElement('canvas')
@@ -53,7 +55,7 @@ BENCH = """async runs => {
       bolts=Math.max(bolts,s.bolts.length)
       targets=Math.max(targets,s.targets.filter(t=>t.hp&&t.age>=0).length)
       effects=Math.max(effects,s.effects.length)
-      sparks=Math.max(sparks,s.effects.filter(e=>e.kind==='explosion').length*26)
+      sparks=Math.max(sparks,s.effects.filter(e=>e.kind==='explosion'&&!e.fuel).length*26)
     }
     results[name]={frame:stats(frame),sim:stats(sim),draw:stats(draw),bolts,targets,effects,sparks}
   }
@@ -68,9 +70,28 @@ BENCH = """async runs => {
   return results
 }"""
 
+HERE = Path(__file__).resolve().parents[1]
+
+
+def pump_prefix(lane, version):
+    # Reuse exactly the same controls on the archived standard simulation.
+    # Only copy the input prefix, never the trial's score or completion fields.
+    run = json.loads(subprocess.check_output(['bun', 'tools/example.js', 'demolition', lane], cwd=HERE))
+    prefix = {key: run[key] for key in ('game', 'mode', 'speed', 'start')}
+    if version == '6':
+        prefix['scenery'] = run['scenery']
+    prefix.update(format='railshooterlab.run/' + version, ticks=740,
+                  inputs=[row for row in run['inputs'] if row[0] < 740])
+    return prefix
+
+
 if __name__ == '__main__':
     runs = {g: json.loads(subprocess.check_output(['bun', 'tests/pilot.js', g], cwd=ROOT))
             for g in ['pier', 'star']}
+    pump = os.environ.get('RSL_PUMP')
+    if pump:
+        assert pump in ('4', '6')
+        runs.update({lane: pump_prefix(lane, pump) for lane in 'AB'})
     with sync_playwright() as p, serve() as base:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
                                     args=['--disable-gpu', '--enable-precise-memory-info'])
@@ -87,6 +108,21 @@ if __name__ == '__main__':
         results = page.evaluate(BENCH, runs)
         warm = heap()
         repeat = page.evaluate(BENCH, runs)
-        print(json.dumps(dict(version=browser.version, system=platform.platform(),
-                              heap=[before, warm, heap()], first=results, repeat=repeat)))
+        report = dict(version=browser.version, system=platform.platform(),
+                      heap=[before, warm, heap()], first=results, repeat=repeat)
+        if pump:
+            report['pumpRules'] = int(pump)
+            image = page.evaluate("""async run => {
+                const {reader} = await import('./src/tape.js')
+                const {render} = await import('./src/view.js')
+                const canvas = document.createElement('canvas')
+                canvas.width=1280
+                canvas.height=720
+                render(canvas.getContext('2d'),reader(run)(530),false)
+                return canvas.toDataURL('image/webp',0.9).split(',')[1]
+            }""", runs['A'])
+            out = HERE / 'build/browser-checks'
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f'pump-rules-{pump}.webp').write_bytes(base64.b64decode(image))
+        print(json.dumps(report))
         browser.close()
