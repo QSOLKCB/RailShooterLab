@@ -98,3 +98,25 @@ RSL_BASE="$out/baseline" uv run --no-project --with playwright python tests/benc
 [Browser Review](../tests/review.py) exercises a project-relative URL and a network-disabled file, including both comparisons, independent and linked clocks, downloads, file limits, failed replacements, storage isolation, legacy imports, repeated restarts and a pause during The Warden. [Precision](../tests/precision.py) covers CSS corners, edges and centres through the recorded command path. Cabinet tests now include the optic cue and simulated audio interruption.
 
 [Benchmark](../tests/benchmark.py) emits arrays in milliseconds ordered by median, p95, p99 and maximum. It measures CPU work through a Canvas pixel readback and reports garbage-collected JavaScript heap sizes in bytes. Run both revisions back to back with the same browser. Avoid other workloads. The paired window draws the same recording twice even on a revision without the comparison UI.
+
+## RSL-R002 qualification
+
+Run the regular checks above first. [Impact tests](../tests/impact.test.js) exercise the plate opening boundary, legacy credit, mixed scatter hits, fuel, locked cores, damage attribution, projectile landings and roll expiry. [Cabinet checks](../tests/cabinet.py) now exercise 24 individual effects, mute and simulated interruption.
+
+```sh
+out=$(mktemp -d)
+mkdir "$out/base"
+git archive eaf4c45af2b24190cd247a589c546ee16b8dd430 | tar -x -C "$out/base"
+bun tests/spacing.js > "$out/spacing.jsonl"
+RSL_BASE="$out/base" uv run --no-project --with playwright python tests/impact.py
+uv run --no-project --with playwright python tests/impact.py
+RSL_BASE="$out/base" uv run --no-project --with playwright python tests/benchmark.py > "$out/before.json"
+uv run --no-project --with playwright python tests/benchmark.py > "$out/after.json"
+(cd "$out/base" && bun tests/balance.js 4 24 12 > "$out/before.jsonl")
+bun tests/balance.js 4 24 12 > "$out/after.jsonl"
+cmp "$out/before.jsonl" "$out/after.jsonl"
+```
+
+[Frame checks](../tests/impact.py) put synthetic captures in `build/impact/before` and `build/impact/after`. They compare lossless frames across a rewind in the same browser, check both beam bands and the four Pier Zero tracers under recoil, and exercise stored motion settings online and offline. The WebP files are review copies. Cross-machine pixel equality is outside the test.
+
+[Spacing](../tests/spacing.js) runs five steering traces per preset twice. Only the test variant changes enemy shot times. It emits one JSON object per trial, including attack count, warning ticks, overlap ticks, minimum gap in sight-plane pixels, damage and ticks unavailable to fire. See [RSL-R002](RSL-R002.md) for interpretation and limits.
