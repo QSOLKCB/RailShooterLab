@@ -2,7 +2,8 @@ import { weapons, tracks, threshold, credits, spacing } from './arsenal.js'
 import { previewModel } from './foundry.js'
 import { create, step, summary, clamp, names, STEP, W, H, presets, starts, stages, interceptGoal } from './sim.js'
 import { render } from './view.js'
-import { reader, record, speeds } from './tape.js'
+import { record, speeds } from './tape.js'
+import { setupReview } from './review.js'
 import { audio, sound } from './audio.js'
 
 const $ = (q) => document.querySelector(q)
@@ -13,7 +14,7 @@ const popup = $('dialog'),
 const key = 'qsol.railshooterlab.1'
 let state = null,
   tape = [],
-  preview = null,
+  preview = false,
   paused = false,
   selected = 0,
   frame = 0,
@@ -332,38 +333,30 @@ function recording() {
   if (!tape) return { ...result, rules: result.format, format: 'railshooterlab.stats/1' }
   return { ...result, inputs: tape }
 }
-const review = $('#review'),
-  slider = $('#position')
-function scrub() {
-  const view = preview(Number(slider.value))
-  $('#counter').textContent = view.ticks + ' / ' + state.ticks
-  render(c, view, shake)
-}
+const review = setupReview(closeReview)
 function showReview() {
   popup.close()
-  preview = reader(recording())
-  review.hidden = false
-  slider.max = state.ticks
-  slider.value = Math.max(0, state.ticks - 120)
-  resize()
-  slider.focus()
+  preview = true
+  $('#arcade').hidden = $('#cabinet').hidden = true
+  document.body.classList.remove('playing')
+  document.body.classList.add('reviewing')
+  review.open(state ? recording() : null)
 }
+$('#reviewBtn').onclick = showReview
 function closeReview() {
-  review.hidden = true
-  preview = null
-  resize()
-  end()
+  review.close()
+  preview = false
+  document.body.classList.remove('reviewing')
+  if (state) {
+    document.body.classList.add('playing')
+    $('#cabinet').hidden = false
+    resize()
+    end()
+  } else {
+    $('#arcade').hidden = false
+    $('#reviewBtn').focus()
+  }
 }
-$('#prev').onclick = () => {
-  slider.stepDown()
-  scrub()
-}
-$('#next').onclick = () => {
-  slider.stepUp()
-  scrub()
-}
-$('#done').onclick = closeReview
-slider.oninput = scrub
 function report() {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(recording()) + '\n'], { type: 'application/json' }),
@@ -381,7 +374,7 @@ function end() {
     k = recordKey(s.game),
     best = state.newBest ?? s.score > (Number(saved[k]) || 0)
   state.newBest = best
-  if (best) {
+  if (best && saved[k] !== s.score) {
     saved[k] = s.score
     save()
   }
@@ -470,11 +463,14 @@ function menu() {
   cards[selected].querySelector('.start').focus({ preventScroll: true })
 }
 function resize() {
-  if (!state) return
+  if (!state || preview) return
   const area = $('#cabinet')
-  const height =
-    area.clientHeight - $('.touch').offsetHeight - $('.hints').offsetHeight - review.offsetHeight
-  const w = Math.max(1, Math.min(area.clientWidth, (height * W) / H))
+  // Keep fractional CSS pixels. Integer offsetHeight can overestimate
+  // available height and let flex shrink only the canvas's vertical axis.
+  const bounds = area.getBoundingClientRect()
+  const height = bounds.height - $('.touch').getBoundingClientRect().height -
+    $('.hints').getBoundingClientRect().height
+  const w = Math.max(1, Math.min(bounds.width, (height * W) / H))
   canvas.style.width = w + 'px'
   canvas.style.height = (w * H) / W + 'px'
   const res = w < 740 ? 960 : w > 1540 ? 1600 : 1280
@@ -484,8 +480,7 @@ function resize() {
   }
   // A stationary pointer may now cover a different part of the playfield.
   if (mouse && state.game === 'pier') point(mouse)
-  if (preview) scrub()
-  else render(c, state, shake, !!mouse)
+  render(c, state, shake, !!mouse)
 }
 new ResizeObserver(resize).observe($('#cabinet'))
 window.addEventListener('resize', resize)
@@ -716,6 +711,7 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => held.delete(e.code))
 function onBlur() {
+  if (preview) review.pause()
   resetInput()
   if (state && !state.end && !paused) pause()
 }

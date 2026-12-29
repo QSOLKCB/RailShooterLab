@@ -1,0 +1,41 @@
+import { W, H, tall, targetRadius, boltRadius, landing, shipY, vulnerable } from './sim.js'
+import { line, text, arc, blue, white } from './paint.js'
+
+// Draw only on review canvases, above the HUD and outside camera shake.
+export function overlay(c, s) {
+  c.save()
+  c.scale(c.canvas.width / W, c.canvas.height / H)
+  for (const t of s.targets) {
+    if (!t.hp) continue
+    const radius = targetRadius(s, t)
+    const color = vulnerable(t) ? '#ffe576' : '#acb8d2'
+    c.strokeStyle = color
+    c.lineWidth = 3
+    if (!vulnerable(t)) c.setLineDash([8, 6])
+    c.beginPath()
+    c.ellipse(t.x, t.y, radius, radius * (tall(t) ? 1.44 : 1), 0, 0, Math.PI * 2)
+    c.stroke()
+    c.setLineDash([])
+    if (tall(t) && t.kind !== 'X') {
+      const y = t.y - t.r * 0.52
+      const half = radius * Math.sqrt(1 - ((t.y - y) / (1.44 * radius)) ** 2)
+      line(c, color, 2, t.x - half, y, t.x + half, y)
+    }
+    const label = t.age < 0 ? 'WAIT' : t.shielded ? 'LOCK' :
+      t.kind === 'R' && t.charge < 0.55 ? 'PLATE' : t.kind + ' · ' + t.hp
+    text(c, label, t.x + 1, t.y + 7, 19, '#060912', 'center', true)
+    text(c, label, t.x, t.y + 6, 19, white, 'center', true)
+  }
+  if (s.game === 'star') {
+    line(c, blue, 2, s.x, s.y, s.x, shipY(s))
+    arc(c, s.x, shipY(s), boltRadius, blue, 3)
+    for (const b of s.bolts) {
+      const hit = landing(s, b)
+      line(c, '#ffb8a0', 2, b.x, b.y, hit.x, hit.y)
+      arc(c, hit.x, hit.y, boltRadius, '#ff9269', 3)
+      text(c, '+' + hit.ticks, b.x, b.y - 26, 20, white, 'center', true)
+    }
+  }
+  arc(c, s.x, s.y, 8, white, 3)
+  c.restore()
+}

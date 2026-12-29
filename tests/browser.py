@@ -11,7 +11,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'build'
+OUT = ROOT / 'build' / 'browser-checks'
 
 
 class Static(SimpleHTTPRequestHandler):
@@ -321,10 +321,10 @@ def interruptions(page):
 
 
 if __name__=='__main__':
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p, serve() as base:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--disable-gpu'])
-        for url in [base, (OUT/'RailShooterLab.html').as_uri()]:
+        for url in [base, (ROOT/'build/RailShooterLab.html').as_uri()]:
             for mode in ['interruptions','desktop','touch','aim','armoury','pilot']:
                 mobile=mode in ('touch','interruptions')
                 page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':800},has_touch=mobile, device_scale_factor=1.25 if mode=='aim' else 1)

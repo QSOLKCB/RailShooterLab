@@ -26,6 +26,7 @@
 <header>
   <h1><img src="assets/mark.svg" alt=""><span>Rail Shooter <b>Lab</b></span></h1>
   <nav aria-label="Arcade options">
+    <button id="reviewBtn" aria-label="Review recordings" title="Review recordings"><svg><use href="#play"/></svg><span>Review</span></button>
     <button id="settings"><svg><use href="#sliders"/></svg><span>Lab settings</span></button>
     <button id="volume" title="Mute sound (M)" aria-label="Mute sound"><svg><use href="#sound"/></svg></button>
     <button id="screen" title="Fullscreen (F)" aria-label="Enter fullscreen"><svg><use href="#full"/></svg></button>
@@ -76,15 +77,79 @@
 </main>
 <div id="cabinet" hidden>
   <canvas width="1280" height="720" tabindex="0" aria-label="Game display"></canvas>
-  <div id="review" hidden>
-    <button id="prev" aria-label="Previous tick">−</button>
-    <input type="range" min="0" step="1" id="position" aria-label="Review tick">
-    <button id="next" aria-label="Next tick">+</button>
-    <output id="counter"></output><button id="done">Results</button>
-  </div>
   <div class="touch"><button id="cycle">Swap</button><button id="guard"></button><button id="bomb">Nova</button><button id="mods">Mods</button></div>
   <div class="hints"></div>
 </div>
+<main id="review" hidden>
+  <div class="reviewHead">
+    <h2>Run review</h2>
+    <span>120 Hz</span>
+    <div class="examples">
+      <small>One tick later</small>
+      <button id="pierExample">Pier Zero</button>
+      <button id="starExample">Starwake</button>
+    </div>
+    <button id="done">Arcade</button>
+  </div>
+  <div id="message" role="status"></div>
+  <p id="intro">Open a local Run JSON or try a one-tick example. Files stay on this device.</p>
+  <div id="lanes">
+    <section id="laneA" class="lane" aria-label="Recording A"></section>
+    <section id="laneB" class="lane" aria-label="Recording B"></section>
+  </div>
+  <template id="slotTemplate">
+    <div class="slotBar">
+      <b class="letter"></b><strong class="name"></strong>
+      <button class="open"></button><input hidden type="file" accept=".json,application/json">
+      <button class="save" hidden>Run JSON</button>
+      <button class="remove" hidden>Remove B</button>
+    </div>
+    <div class="empty">Drop Run JSON here<br><small>16 MiB max · 72,000 ticks</small></div>
+    <div class="loaded" hidden>
+      <div class="meta"></div>
+      <canvas width="960" height="540"></canvas>
+      <div class="telemetry"></div>
+      <div class="detail" hidden></div>
+    </div>
+  </template>
+  <div id="transport" hidden>
+    <div class="controls">
+      <button id="toggle" class="solid">Play</button>
+      <button id="rewind" aria-label="Rewind to start">|◀</button>
+      <button id="prev" aria-label="Previous tick">−</button>
+      <button id="next" aria-label="Next tick">+</button>
+      <select id="rate" aria-label="Playback rate">
+        <option value="1">1×</option><option value=".5">½×</option>
+        <option value=".25">¼×</option><option value=".1">⅒×</option>
+      </select>
+      <select id="sync" aria-label="Playback lanes" hidden>
+        <option value="both">Linked</option><option value="A">A only</option><option value="B">B only</option>
+      </select>
+      <output id="counter"></output>
+      <label><input type="checkbox" id="overlay"> Inspect</label>
+      <button id="export">Events JSON</button>
+    </div>
+    <div class="rail">
+      <div id="marks" aria-hidden="true"></div>
+      <input type="range" min="0" step="1" id="position" aria-label="Review tick">
+    </div>
+    <div id="decision"></div>
+    <div id="jumps"></div>
+    <div id="timeline">
+      <select id="kind" aria-label="Event filter"></select>
+      <button id="earlier" aria-label="Previous event">‹</button>
+      <select id="event" aria-label="Jump to event"></select>
+      <button id="later" aria-label="Next event">›</button>
+      <output id="now"></output>
+    </div>
+    <details id="analysis" hidden>
+      <summary>All differences</summary>
+      <div id="groups"></div>
+      <p id="final"></p>
+    </details>
+    <p class="legend">Input n acts from tick n to n + 1. The counter shows completed ticks. Marks show warnings, damage and bosses.</p>
+  </div>
+</main>
 <dialog aria-labelledby="heading">
   <form method="dialog"><button class="close" aria-label="Close"><svg><use href="#close"/></svg></button></form>
   <small id="eyebrow"></small>

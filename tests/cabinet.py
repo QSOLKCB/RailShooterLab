@@ -76,6 +76,7 @@ def check_speed(browser, url, game, speed):
 
 
 if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p, serve() as base:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--disable-gpu'])
         page = browser.new_page()
@@ -84,5 +85,5 @@ if __name__ == '__main__':
         page.close()
         for game in ['pier', 'star']:
             for speed in [70, 85, 100, 115, 130]:
-                check_speed(browser, (OUT/'RailShooterLab.html').as_uri(), game, speed)
+                check_speed(browser, (ROOT/'build/RailShooterLab.html').as_uri(), game, speed)
         browser.close()
