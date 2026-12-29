@@ -249,18 +249,27 @@ function blast(s, t) {
     fx(s, 'rupture', t.x, t.y, 1.2)
   }
   s.events.push('blast')
+  return explosion
 }
 // Neither fuel nor a pressure burst can propagate through neutral scenery.
 // Check visibility at resolution, including for the delayed second blast.
-function splash(s, origin, radius) {
+function splash(s, origin, radius, explosion) {
+  const samples = atPump(s) ? [] : null
   for (const other of s.targets) {
-    if (
-      !other.neutral &&
-      (s.version >= 4 ? vulnerable(other) : other.hp) &&
-      Math.hypot(origin.x - other.x, origin.y - other.y) < radius
-    )
-      impact(s, other, 4)
+    if (other === origin || !other.hp) continue
+    const distance = Math.hypot(origin.x - other.x, origin.y - other.y)
+    const eligible = !other.neutral && (s.version < 4 || vulnerable(other))
+    const before = other.hp
+    if (eligible && distance < radius) impact(s, other, 4)
+    // Capture the actual sample before movement, scatter or wave cleanup
+    // can change the evidence. No decision reads this diagnostic data.
+    if (samples) samples.push({
+      kind: other.kind, lane: other.lane, distance, damage: before - other.hp,
+      result: other.neutral ? 'neutral' : other.age < 0 ? 'waiting' :
+        other.shielded ? 'shielded' : distance < radius ? 'hit' : 'outside',
+    })
   }
+  if (samples) explosion.splash = samples
 }
 function impact(s, t, dmg) {
   if (t.hp <= 0) return
@@ -276,7 +285,7 @@ function impact(s, t, dmg) {
     s.events.push('vent')
     return
   }
-  blast(s, t)
+  const explosion = blast(s, t)
   if (t.kind === '+') {
     s.combo = 0
     s.chain = 0
@@ -286,7 +295,7 @@ function impact(s, t, dmg) {
     if (!s.clock) finish(s, false, 'Time expired')
     announce(s, 'Courier hit   −4 s')
   } else if (t.kind === 'X') {
-    splash(s, t, tankReach)
+    splash(s, t, tankReach, explosion)
     if (atPump(s)) {
       s.pump.ruptureTick = s.ticks
       s.targets.push(target('valve', drum.x, drum.y, drum.r, 1))
@@ -630,8 +639,8 @@ function dock(s, i) {
   if (pressure(s) === 'primed' && remaining(s) === 0) {
     s.pump.burstTick = s.ticks
     const valve = s.targets.find(t => t.kind === 'valve')
-    blast(s, valve)
-    splash(s, valve, drum.reach)
+    const explosion = blast(s, valve)
+    splash(s, valve, drum.reach, explosion)
   }
   if (s.boss && s.act === 1) {
     const b = s.boss

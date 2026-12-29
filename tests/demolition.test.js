@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test'
 import { create, step, pick, summary, vulnerable } from '../site/src/sim.js'
 import { drum, fuseTicks, pressure } from '../site/src/pump.js'
 import { reader, verify } from '../site/src/tape.js'
-import { compatible } from '../site/src/inspect.js'
+import { compare, compatible, inspect } from '../site/src/inspect.js'
 import { pilot } from './pilot.js'
+import { demolition } from '../site/src/examples.js'
 
 const tank = { x: 520, y: 451, fire: true }
 const vent = { x: drum.x, y: drum.y, fire: true }
@@ -103,6 +104,22 @@ test('a last-tick shot vents before the burst and before incoming fire', () => {
   }
 })
 
+test('blast samples distinguish the moving heavy crossing the radius from the delayed drum hit', () => {
+  for (const tick of [328, 329, 364, 365]) {
+    const s = station()
+    step(s, tank)
+    advance(s, tick - 1)
+    step(s, tank)
+    const sample = s.effects.find(e => e.splash).splash.find(t => t.kind === 'H')
+    const inside = tick === 329 || tick === 364
+    expect(sample.distance < 365).toBe(inside)
+    expect(sample.damage).toBe(inside ? 3 : 0)
+    advance(s, tick + fuseTicks)
+    const drum = s.effects.find(e => e.splash)
+    expect(drum.splash.some(t => t.kind === 'H' && t.damage === 3)).toBe(!inside)
+  }
+})
+
 test('a blocked or reloading shooter cannot vent a primed drum', () => {
   for (const field of ['reload', 'cover', 'fireDelay']) {
     const s = station()
@@ -168,4 +185,24 @@ test('trial rules require an eligible recording and verified demolition timings'
   for (const v of [4, 5]) expect(() => compatible(run, pilot('pier', 'Arcade', 24, 3, { version: v }))).toThrow('rules')
   for (const change of [{ format: 'railshooterlab.run/7' }, { scenery: null }, { tactics: 'coordinated' },
     { ventTick: 9 }, { burstTick: 500 }, { crackTick: -1 }]) expect(() => verify({ ...run, ...change })).toThrow()
+})
+
+test('a single late command crosses both the pressure deadline and a replay checkpoint', () => {
+  const { a, b, input, impact, crackTick, ruptureTick, burstTick } = demolition()
+  expect([crackTick, ruptureTick, input, burstTick, impact]).toEqual([270, 504, 599, 600, 727])
+  expect(compare(a, b)).toMatchObject({ input, state: burstTick, consequence: burstTick,
+    damage: impact, first: { scenery: burstTick, score: burstTick, health: impact } })
+  for (const run of [a, b]) {
+    const { seek, events } = inspect(JSON.parse(JSON.stringify(run)))
+    expect(events.filter(e => e.kind === 'fuel').map(e => e.tick)).toEqual([270, 504, 600, run.clearTick])
+    expect(events.find(e => e.deadline)).toMatchObject({ deadline: 600, radius: 365 })
+    expect(events.find(e => e.deadline).targets.find(t => t.kind === 'V')).toMatchObject({ damage: 2, result: 'hit' })
+    expect(events.find(e => e.shutter)?.tick).toBe(run === a ? 727 : undefined)
+    expect(pressure(seek(599))).toBe('primed')
+    expect(pressure(seek(600))).toBe(run === a ? 'raised' : 'spent')
+    expect(seek(727).hp).toBe(run === a ? 6 : 5)
+    for (const n of [728, 601, 599, 600, 6000, 600, 505, 270, 269, 0, 600, run.ticks])
+      expect(seek(n)).toEqual(reader(run)(n))
+    expect(compare(run, structuredClone(run)).first).toEqual({})
+  }
 })

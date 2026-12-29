@@ -3,6 +3,7 @@
 import { pilot } from './pilot.js'
 import { create, step } from './sim.js'
 import { reader } from './tape.js'
+import { drum } from './pump.js'
 
 function recovery() {
   const s = create('star')
@@ -77,4 +78,41 @@ export function crossfire() {
   const a = run(input), b = run(input + 1)
   if (reader(a)(impact).damage || !reader(b)(impact).damage) throw Error('No decisive steering input')
   return { a, b, lock, fireAt, impact, input }
+}
+
+// Find both tank shots and the last valve input from a live encounter.
+// Keep cover identical even when the pressure burst eliminates the heavy.
+export function demolition() {
+  const probe = create('pier', 'Arcade', 3, 6)
+  const shots = new Set()
+  let aim
+  while (!probe.end && !probe.pump.burstTick) {
+    const tank = probe.targets.find(t => t.kind === 'X' && t.age >= 0)
+    const heavy = probe.targets.find(t => t.kind === 'H')
+    const fire = !!tank && (tank.hp === 2 || (tank.hp === 1 && heavy.charge >= 0.62))
+    if (fire) {
+      shots.add(probe.ticks)
+      aim = { x: tank.x, y: tank.y }
+    }
+    step(probe, { ...aim, fire })
+  }
+  const { crackTick, ruptureTick, burstTick } = probe.pump
+  if (!burstTick) throw Error('No pressure burst')
+  const input = burstTick - 1
+  // Resume the regular pilot after the surviving sentry's first shot.
+  while (!probe.end && !probe.damage) step(probe)
+  const impact = probe.ticks
+  const run = press => pilot('pier', 'Arcade', 24, 3, {
+    version: 6,
+    control(s, i) {
+      const n = s.ticks
+      if (n >= impact) return i
+      const { x, y } = n < ruptureTick ? aim : drum
+      return { ...i, x, y, fire: shots.has(n) || n === press, guard: n >= burstTick + 10 && n <= burstTick + 36 }
+    },
+  })
+  const a = run(input), b = run(input + 1)
+  if (a.ventTick !== burstTick || b.burstTick !== burstTick || a.blockTick !== impact || !reader(b)(impact).damage)
+    throw Error('No decisive valve input')
+  return { a, b, input, impact, crackTick, ruptureTick, burstTick }
 }

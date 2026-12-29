@@ -1,10 +1,25 @@
 import { W, H, tall, targetRadius, boltRadius, landing, shipY, vulnerable } from './sim.js'
 import { line, text, arc, blue, white } from './paint.js'
+import { pressure, drum, tankReach } from './pump.js'
 
 // Draw only on review canvases, above the HUD and outside camera shake.
 export function overlay(c, s) {
   c.save()
   c.scale(c.canvas.width / W, c.canvas.height / H)
+  const valve = pressure(s)
+  if (valve) {
+    const tank = s.targets.find(t => t.kind === 'X')
+    if (tank.age >= 0 && (tank.hp || valve === 'primed')) {
+      const origin = tank.hp ? tank : drum
+      c.save()
+      c.beginPath()
+      c.rect(0, 140, W, 475)
+      c.clip()
+      c.setLineDash([9, 9])
+      arc(c, origin.x, origin.y, tank.hp ? tankReach : drum.reach, '#ffe576', 3)
+      c.restore()
+    }
+  }
   const labels = []
   for (const t of s.targets) {
     if (!t.hp) continue
@@ -22,6 +37,7 @@ export function overlay(c, s) {
       const half = radius * Math.sqrt(1 - ((t.y - y) / (1.44 * radius)) ** 2)
       line(c, color, 2, t.x - half, y, t.x + half, y)
     }
+    if (valve && t.neutral && t.age >= 0) continue // the pips and valve already label these targets
     const label = t.age < 0 ? 'WAIT' : t.shielded ? 'LOCK' :
       t.kind === 'R' && t.charge < 0.55 ? 'PLATE' : t.kind + ' · ' + t.hp
     let y = t.y
