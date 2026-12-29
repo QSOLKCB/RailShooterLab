@@ -1,13 +1,17 @@
 import { arrivals, shipY } from './sim.js'
-import { steering, boltRadius, beamRadius, left, right } from './routes.js'
+import { altitude, steering, boltRadius, beamRadius, left, right } from './routes.js'
 
 // A read-only slice of the recorded state. Never feed this recommendation
 // into live controls. New shots or a change in altitude invalidate the path.
 export function flightPlan(s) {
   if (s.game !== 'star' || s.end) return null
   const threats = arrivals(s)
+  // The leading entries correspond one-to-one with live projectiles.
+  s.bolts.forEach((b, index) => {
+    if (b.mine) threats[index].mine = true
+  })
   const plan = steering(s.x, shipY(s), threats)
-  return plan && { ...plan, threats }
+  return plan && { ...plan, threats, vertical: altitude(s.x, shipY(s), threats) }
 }
 
 function svg(tag, attributes) {
@@ -28,6 +32,12 @@ export function chart(parent, s, plan) {
   const first = path?.find(p => p.x !== s.x)
   if (first) info.textContent += ' · ' + (first.x > s.x ? 'Right' : 'Left') +
     ' to x ' + Math.round(first.x) + ' by +' + first.ticks
+  const vertical = plan.vertical
+  if (!path && vertical.path) {
+    const move = vertical.path.find(p => p.y !== shipY(s))
+    if (move) info.textContent += ' · ' + (move.y < shipY(s) ? 'Climb' : 'Dive') +
+      ' to hull y ' + Math.round(move.y) + ' by +' + move.ticks
+  }
   const times = [...new Set(threats.map(t => t.ticks))].sort((a, b) => a - b)
   const x = value => 66 + (value - left) * 550 / (right - left)
   const y = ticks => 14 + (times.indexOf(ticks) + 1) * 21
