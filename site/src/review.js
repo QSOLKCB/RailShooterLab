@@ -199,7 +199,7 @@ export function setupReview(done) {
         k + ' ' + lanes[0].run[k] + ' → ' + lanes[1].run[k]).join(' / ') : 'Identical final summaries'
     }
     jumpButton('jumps', 'First damage', events.find(e => e.kind === 'damage')?.tick)
-    jumpButton('jumps', 'First miss', events.find(e => e.kind === 'miss' || (e.kind === 'plate' &&
+    jumpButton('jumps', 'First miss', events.find(e => e.kind === 'miss' || e.kind === 'locked' || (e.kind === 'plate' &&
       !byTick.get(e.tick).some(other => other.lane === e.lane && other.kind === 'hit')))?.tick)
     for (const e of events.filter(e => e.kind === 'boss')) jumpButton('jumps', e.lane + ' ' + e.label, e.tick)
     draw(current())

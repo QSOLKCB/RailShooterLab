@@ -1,4 +1,5 @@
 import { equipped, capacity, credits, maxHP, powers, nextPoint } from './arsenal.js'
+import { contacts, feedback } from './impact.js'
 import { cannons, muzzle } from './models.js'
 import { drawDock, dockActors, foreground } from './dock.js'
 import { drawOrbit, orbitActors } from './orbit.js'
@@ -71,24 +72,33 @@ function markers(c, s, pier) {
     }
   }
 }
-function effects(c, s, pier) {
+function effects(c, s, pier, reduced) {
   for (const e of s.effects) {
+    if (e.kind === 'shot' && (e.slot !== s.slot || e.volley !== s.shots)) continue
+    if (e.kind === 'defence' || e.kind === 'contact' || e.kind === 'rupture') continue
     const { x, y } = e,
       t = 1 - e.life / e.max
     c.save()
     c.globalAlpha = Math.min(1, (1 - t) * 2)
     if (e.kind === 'sweep') {
       box(c, 0, y - 91, W, 182, '#ff4c32ae')
-      box(c, 0, y - 70 * (1 - t), W, 140 * (1 - t), white)
+      if (!reduced) box(c, 0, y - 70 * (1 - t), W, 140 * (1 - t), white)
     } else if (e.kind === 'beam') {
       box(c, x - 91, 0, 182, H, '#ff3a22b0')
-      box(c, x - 66 * (1 - t), 0, 132 * (1 - t), H, '#ffe072ce')
-      box(c, x - 36 * (1 - t), 0, 72 * (1 - t), H, white)
+      if (!reduced) box(c, x - 66 * (1 - t), 0, 132 * (1 - t), H, '#ffe072ce')
+      if (!reduced) box(c, x - 36 * (1 - t), 0, 72 * (1 - t), H, white)
     } else if (e.kind === 'text') {
-      text(c, e.text, x + 2, y - t * 70 + 2, 24, ink)
-      text(c, e.text, x, y - t * 70, 24, e.color)
+      const rise = reduced ? 0 : t * 70
+      text(c, e.text, x + 2, y - rise + 2, 24, ink)
+      text(c, e.text, x, y - rise, 24, e.color)
     } else if (e.kind === 'explosion') {
       const rnd = seed(79)
+      if (e.fuel || reduced) {
+        arc(c, x, y, reduced ? 35 : 20 + 123 * Math.sqrt(t), '#ffce4b', 5)
+        glow(c, x, y, 59, '#ff6424')
+        c.restore()
+        continue
+      }
       glow(c, x, y, 165 * e.size, '#ff4317')
       for (let i = 0; i < 26; i++) {
         const a = rnd() * TAU,
@@ -104,12 +114,12 @@ function effects(c, s, pier) {
       line(c, white, 4, x, y, 640, 670)
       glow(c, x, y, 160, '#ff4e1e')
     } else if (e.kind === 'burst') {
-      arc(c, x, y, 8 + t * e.size, e.color, 6 * (1 - t))
+      arc(c, x, y, reduced ? e.size : 8 + t * e.size, e.color, 6 * (1 - t))
       glow(c, x, y, e.size, e.color + '59')
     } else if (e.kind === 'link') {
       let ax = e.ox,
         ay = e.oy
-      const jitter = seed(1 + Math.floor(s.time * 25))
+      const jitter = seed(reduced ? 1 : 1 + Math.floor(s.time * 25))
       for (let i = 1; i <= 9; i++) {
         const bx = e.ox + ((x - e.ox) * i) / 9 + (i === 9 ? 0 : 24 * jitter() - 12),
           by = e.oy + ((y - e.oy) * i) / 9 + (i === 9 ? 0 : 24 * jitter() - 12)
@@ -120,23 +130,18 @@ function effects(c, s, pier) {
       }
     } else if (e.kind === 'shot') {
       const emit = (ox, oy) => {
-        line(c, e.color, 7, ox, oy, x, y)
+        const width = pier ? [6, 4, 10, 8][e.slot] : [5, 4, 7, 11][e.slot]
+        if (!reduced && t < 0.5) glow(c, ox, oy, 38, e.color)
+        line(c, e.color, width, ox, oy, x, y)
         line(c, white, 2, ox, oy, x, y)
       }
-      if (pier) emit(...muzzle(s))
+      if (pier) emit(...muzzle(s, reduced))
       else
         for (const d of [-1, 1]) {
-          const [dx, dy] = cannons(s, d)
+          const [dx, dy] = cannons(s, d, reduced)
           emit(s.x + dx, shipY(s) + dy)
         }
       glow(c, x, y, 42, e.color)
-      if (e.result === 'plate') {
-        for (const dy of [-6, 6]) line(c, '#ffd76a', 5, x - 19, y + dy, x + 19, y + dy)
-      } else if (e.result === 'miss') {
-        for (const d of [-1, 1]) line(c, white, 3, x + d * 24, y, x + d * 34, y)
-      } else if (e.result === 'optic') {
-        arc(c, x, y, 21 + 15 * t, '#ffdf80', 4)
-      }
     }
     c.restore()
   }
@@ -184,7 +189,7 @@ function loadout(c, s, pier) {
     text(c, active.join('  '), 168, 610, 17, '#ffe176', 'center', true)
   }
 }
-function hud(c, s, pier, mouse) {
+function hud(c, s, pier, mouse, reduced) {
   const tint = pier ? '#ff8547' : blue
   const stage = stages(s)[s.stage]
   box(c, 0, 0, W, 115, ramp(c, 0, 115, '#050815e6', '#05081500'))
@@ -302,43 +307,26 @@ function hud(c, s, pier, mouse) {
       // Mark the exposed optic when the pointer is over the closed plate.
       arc(c, aim.x, aim.y - aim.r * 0.85, 17, '#ffe685', 3)
     }
-    const color = s.hit
-      ? '#ffffff'
-      : aim?.neutral && aim.kind === '+'
-        ? '#4fffc8'
-        : aim
-          ? '#ff5a30'
-          : pier
-            ? white
-            : blue
-    if (mouse) {
-      if (s.hit)
-        for (let n = 0; n < 4; n++) {
-          at(c, x, y, 1, (n * TAU) / 4)
-          line(c, white, 4, 12, 12, 20, 20)
-          c.restore()
-        }
-      return
-    }
-    const r = (pier ? 19 : 25) + s.kick * 54
+    const color = aim?.kind === '+' ? '#4fffc8' : aim ? '#ff5a30' : pier ? white : blue
+    if (mouse) return
+    const r = (pier ? 19 : 25) + (reduced ? 0 : s.kick * 54)
     arc(c, x, y, r, ink, 5)
     arc(c, x, y, r, color, 2)
     for (let i = 0; i < 4; i++) {
       at(c, x, y, 1, (i * TAU) / 4)
       line(c, ink, 5, 0, r - 7, 0, r + 9)
       line(c, color, 2, 0, r - 7, 0, r + 9)
-      if (s.hit) line(c, white, 4, 6, 6, 17, 17)
       c.restore()
     }
     disc(c, x, y, 4, ink)
     disc(c, x, y, 2.5, color)
   }
 }
-export function render(c, s, shake = true, mouse = false) {
+export function render(c, s, shake = true, mouse = false, reduced = false) {
   c.save()
   c.scale(c.canvas.width / W, c.canvas.height / H)
   const pier = s.game === 'pier'
-  const force = shake ? s.flash * 20 + s.kick * 18 : 0
+  const force = shake && !reduced ? s.flash * 20 + s.kick * 18 : 0
   c.save()
   if (force) {
     c.translate(Math.sin(s.time * 178) * force, Math.sin(s.time * 229) * force)
@@ -353,10 +341,11 @@ export function render(c, s, shake = true, mouse = false) {
   if (s.supply) cargo(c, s, pier)
   if (pier) dockActors(c, s)
   else orbitActors(c, s)
-  effects(c, s, pier)
+  effects(c, s, pier, reduced)
+  contacts(c, s, reduced)
   markers(c, s, pier)
   if (pier) foreground(c, s)
-  if (s.flash > 0) {
+  if (s.flash > 0 && !reduced) {
     const g = c.createRadialGradient(640, 360, 180, 640, 360, 650)
     g.addColorStop(0, '#fe000000')
     g.addColorStop(1, '#ff1d0bc0')
@@ -364,6 +353,7 @@ export function render(c, s, shake = true, mouse = false) {
     box(c, 0, 0, W, H, g)
     c.globalAlpha = 1
   }
-  hud(c, s, pier, mouse)
+  feedback(c, s, pier)
+  hud(c, s, pier, mouse, reduced)
   c.restore()
 }

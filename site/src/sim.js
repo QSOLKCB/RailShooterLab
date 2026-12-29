@@ -179,7 +179,9 @@ export function create(game, difficulty = 'Arcade', start = 0, version = start =
   return s
 }
 function fx(s, kind, x, y, life = 0.3, size = 1, color = '#ff9e45', text = '') {
-  s.effects.push({ kind, x, y, life, max: life, size, color, text })
+  const effect = { kind, x, y, life, max: life, size, color, text }
+  s.effects.push(effect)
+  return effect
 }
 function announce(s, text) {
   s.banner = text
@@ -194,8 +196,18 @@ function finish(s, won, reason) {
   if (won) s.score += s.hp * 250 + (s.game === 'pier' ? Math.ceil(s.clock) * 15 : s.bombs * 500)
   s.events.push(won ? 'won' : 'lost')
 }
-function hurt(s) {
+// Capture the cause while it still exists. No rendering option feeds back
+// into resolution, and a later bolt in the same tick cannot steal the cue.
+function defence(s, result, source, x, y) {
+  const cue = fx(s, 'defence', x, y, 0.48)
+  cue.result = result
+  cue.source = source
+  cue.playerX = s.game === 'pier' ? 640 : s.x
+  cue.playerY = s.game === 'pier' ? 650 : shipY(s)
+}
+function hurt(s, source, x, y) {
   if (s.safe > 0 || s.roll > 0) return
+  defence(s, s.shield ? 'shield' : 'damage', source, x, y)
   if (s.shield) {
     s.shield = false
     s.safe = 1.12
@@ -222,7 +234,11 @@ function reward(s, t, base) {
 }
 function blast(s, t) {
   t.hp = 0
-  fx(s, 'explosion', t.x, t.y, 0.56, t.r / 48)
+  const explosion = fx(s, 'explosion', t.x, t.y, 0.56, t.r / 48)
+  if (t.kind === 'X' && !s.classic && s.stage === 3 && !s.wave) {
+    explosion.fuel = true
+    fx(s, 'rupture', t.x, t.y, 1.2)
+  }
   s.events.push('blast')
 }
 function impact(s, t, dmg) {
@@ -364,6 +380,12 @@ export function pick(s, x, y) {
   }
   return best
 }
+// Contact marks belong to the resolved volley, not the next input sample.
+function contact(s, result, at = s) {
+  const mark = fx(s, 'contact', at.x, at.y, result === 'miss' ? 0.14 : 0.24)
+  mark.result = result
+  mark.volley = s.shots
+}
 function fire(s, pier) {
   const w = equipped(s)
   s.shots++
@@ -372,10 +394,14 @@ function fire(s, pier) {
   s.kick = 0.1
   s.events.push(w.tone)
   const color = s.arsenal ? w.color : pier ? '#ffda83' : '#6dfaff'
-  const shot = (x, y) => fx(s, 'shot', x, y, 0.102, 1, color)
+  const shot = (x, y) => {
+    const tracer = fx(s, 'shot', x, y, 0.102, 1, color)
+    tracer.slot = s.slot
+    tracer.volley = s.shots
+  }
   shot(s.x, s.y)
-  const tracer = s.effects.at(-1)
   if (pier && s.supply && Math.hypot(s.supply.x - s.x, s.supply.y - s.y) <= 41) {
+    contact(s, 'supply')
     announce(s, collect(s))
     s.hits++
     s.hit = 0.125
@@ -422,26 +448,36 @@ function fire(s, pier) {
     }
   }
   let connected = s.version !== 4 && hits.size > 0
+  let damaged = false, plate = false, optic = false
   for (const [t, damage] of hits) {
     if (s.end || !vulnerable(t)) continue
     const crit = pier && t === primary && tall(t) && t.kind !== 'X' && s.y < t.y - t.r * 0.52
     if (crit) {
-      tracer.result = 'optic'
-      s.events.push('optic')
+      optic = true
       s.critical++
       if (s.arsenal && s.slot === 0) s.score += 100
-      fx(s, 'text', s.x, s.y - 60, 0.5, 1, '#ffd37e', s.arsenal && s.slot === 0 ? 'OPTIC +100' : 'OPTIC')
+      if (s.arsenal && s.slot === 0) fx(s, 'text', s.x, s.y - 76, 0.5, 1, '#ffd37e', '+100')
     }
     if (t.kind === 'R' && !crit && s.slot !== 3 && t.charge < 0.55) {
-      if (t === primary) tracer.result = 'plate'
-      fx(s, 'text', t.x, t.y - 76, 0.42, 1, '#ffdf80', 'AIM HIGH')
-      s.events.push('block')
+      plate = true
+      contact(s, 'plate', t === primary ? s : t)
       continue
     }
+    contact(s, crit ? 'optic' : t.kind === '+' ? 'courier' : 'hit', t === primary ? s : t)
+    damaged = true
     connected = true
     impact(s, t, (damage + (crit ? 2 : 0)) * (s.surge ? 2 : 1))
   }
-  if (!connected && !tracer.result && pier) tracer.result = 'miss'
+  // Preserve legacy plate credit, but only make a hit sound on real contact.
+  if (plate) s.events.push('plate')
+  if (damaged) s.events.push(optic ? 'optic' : 'hit')
+  else if (!plate) {
+    const locked = s.targets.some(t => t.shielded && t.hp && t.age >= 0 &&
+      Math.hypot(t.x - s.x, t.y - s.y) <= targetRadius(s, t))
+    const result = locked ? 'locked' : 'miss'
+    contact(s, result)
+    s.events.push(result)
+  }
   if (connected) {
     s.hits++
     s.hit = 0.125
@@ -492,10 +528,12 @@ function dockWave(s) {
 }
 function incoming(s, t) {
   fx(s, 'incoming', t.x, t.y, 0.22)
+  const source = t === s.boss ? 'shockwave' : t.kind
   if (protectedByCover(s)) {
+    defence(s, 'cover', source, t.x, t.y)
     s.blocked++
     s.events.push('block')
-  } else hurt(s)
+  } else hurt(s, source, t.x, t.y)
 }
 const complete = (s, fraction) => fraction >= (s.version === 4 ? 1 - 1e-10 : 1)
 function dock(s, i) {
@@ -642,7 +680,7 @@ export function shipY(s) {
   return s.y + 136
 }
 function hostile(s, t, offset = 0) {
-  s.bolts.push({ x: t.x, y: t.y, ox: t.x, oy: t.y, tx: s.x + offset, ty: shipY(s), p: 0 })
+  s.bolts.push({ source: t.kind, x: t.x, y: t.y, ox: t.x, oy: t.y, tx: s.x + offset, ty: shipY(s), p: 0 })
 }
 const boltStep = (s, b) => STEP / (b.mine ? 2 * s.tune.travel : s.tune.travel)
 // The final integration may overshoot p=1. Predict that exact sample,
@@ -655,6 +693,10 @@ export function landing(s, b) {
     ticks++
   }
   return { x: b.ox + (b.tx - b.ox) * p, y: b.oy + (b.ty - b.oy) * p, ticks }
+}
+export function canLaunch(s, t) {
+  return s.version !== 4 ||
+    (t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, 492 + t.r + 17))
 }
 function pilots(s) {
   for (const t of s.targets) {
@@ -711,8 +753,7 @@ function pilots(s) {
       (t.kind === 'bomber' ? 69 : t.kind === 'ace' ? 57 : 39) *
       (0.38 + spread * 0.65 + Math.max(0, a - 4.6) * 0.55)
     // An exiting ship must still be on screen and reachable by the sight.
-    const reachable = t.x >= 0 && t.x <= W && t.y >= 0 && t.y <= Math.min(H, 492 + t.r + 17)
-    if (a >= t.shot && (s.version !== 4 || reachable)) {
+    if (a >= t.shot && canLaunch(s, t)) {
       if (t.kind === 'lancer') {
         hostile(s, t, -72)
         hostile(s, t, 72)
@@ -749,8 +790,10 @@ function corridor(s) {
     const distance = beam.horizontal
       ? Math.abs(shipY(s) - beam.y)
       : Math.min(Math.abs(s.x - beam.x), beam.twin ? Math.abs(s.x - (1280 - beam.x)) : Infinity)
-    if (distance < beamRadius && !s.roll) hurt(s)
-    else s.dodged++
+    if (distance < beamRadius && !s.roll) {
+      const mirror = beam.twin && Math.abs(s.x - (W - beam.x)) < Math.abs(s.x - beam.x)
+      hurt(s, beam.horizontal ? 'sweep' : 'beam', mirror ? W - beam.x : beam.x, beam.y)
+    } else s.dodged++
     b.beam = null
   }
 }
@@ -858,7 +901,8 @@ function flight(s, i) {
     b.x = b.ox + (b.tx - b.ox) * b.p
     b.y = b.oy + (b.ty - b.oy) * b.p
     if (!complete(s, b.p)) return true
-    if (Math.hypot(b.x - s.x, b.y - shipY(s)) < boltRadius && !s.roll) hurt(s)
+    if (Math.hypot(b.x - s.x, b.y - shipY(s)) < boltRadius && !s.roll)
+      hurt(s, b.mine ? 'mine' : 'bolt', b.ox, b.oy)
     else s.dodged++
     return false
   })
